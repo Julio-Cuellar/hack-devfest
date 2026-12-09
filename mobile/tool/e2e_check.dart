@@ -88,6 +88,71 @@ Future<void> main() async {
   final blk = await acct.createOrder(supplierId: sup.id, amount: '10.00', requestedDestination: alt);
   _check('destino alterado => blocked', blk.status == 'blocked');
 
+  // --- Proveedores: alta y verificación ---
+  final marca = DateTime.now().millisecondsSinceEpoch.toRadixString(16).toUpperCase();
+  final dest0 = '0x7A${marca.padLeft(38, '0')}';
+  final nuevoDet = await acct.createSupplier(
+      name: 'Proveedor E2E $marca',
+      network: 'EVM · red de prueba (por confirmar)',
+      asset: 'USDC (prueba)',
+      registeredDestination: dest0);
+  final nuevo = nuevoDet.supplier;
+  _check('alta: queda pendiente de verificación', nuevo.status == 'pending_verification' && !nuevo.isVerified);
+  final eNoVer = await _espera(() => acct.createOrder(
+      supplierId: nuevo.id, amount: '5.00', requestedDestination: dest0));
+  _check('orden con proveedor sin verificar da 422 en supplierId',
+      eNoVer?.statusCode == 422 && eNoVer!.fields.containsKey('supplierId'), eNoVer?.message ?? 'sin error');
+  final eVer403 = await _espera(() => acct.verifySupplier(nuevo.id));
+  _check('contador no puede verificar (403)', eVer403?.statusCode == 403);
+  final ver = (await owner.verifySupplier(nuevo.id)).supplier;
+  _check('dueño verifica', ver.status == 'verified' && ver.isVerified);
+  final detNuevo = await owner.supplier(nuevo.id);
+  _check('historial: alta y verificación',
+      detNuevo.events.map((e) => e.type).toList().join(',') == 'supplier_created,supplier_verified',
+      detNuevo.events.map((e) => e.type).join(','));
+
+  // --- Cambio de cuenta: solicitud, aprobación y bloqueo condicional ---
+  final destNueva = '0x7A${'${marca}B'.padLeft(38, '0')}';
+  final ordCoincide = await acct.createOrder(supplierId: nuevo.id, amount: '7.00', requestedDestination: dest0);
+  _check('orden previa pending', ordCoincide.status == 'pending');
+  final sol = await acct.requestDestinationChange(nuevo.id, newDestination: destNueva, reason: 'Cambio de banco');
+  _check('solicitud de cambio queda pendiente', sol.supplier.pendingChange != null);
+  final eDup = await _espera(() => acct.requestDestinationChange(
+      nuevo.id, newDestination: '0x7A${'${marca}C'.padLeft(38, '0')}', reason: 'otra'));
+  _check('segunda solicitud da 409', eDup?.statusCode == 409, eDup?.message ?? 'sin error');
+  final eApr403 = await _espera(() => acct.approveDestinationChange(nuevo.id, sol.supplier.pendingChange!.id));
+  _check('contador no puede aprobar (403)', eApr403?.statusCode == 403);
+  final apr = await owner.approveDestinationChange(nuevo.id, sol.supplier.pendingChange!.id);
+  _check('aprobar cambia la cuenta y bloquea la orden con la cuenta anterior',
+      apr.supplier.supplier.registeredDestination.toLowerCase() == destNueva.toLowerCase() && apr.blockedOrders == 1,
+      'bloqueadas=${apr.blockedOrders}');
+  final tras = await owner.order(ordCoincide.id);
+  _check('la orden anterior quedó bloqueada', tras.status == 'blocked');
+  final eRe = await _espera(() => owner.approveDestinationChange(nuevo.id, sol.supplier.pendingChange!.id));
+  _check('aprobar dos veces da 409', eRe?.statusCode == 409);
+
+  // --- Asesor ---
+  final est = await acct.advisorStatus();
+  _check('asesor conectado', est.connected && est.label.isNotEmpty, est.label);
+  final cobr = await acct.advise(form: AdvisorForm.collection());
+  _check('asesor: cobranza orienta sin semáforo', cobr.kind == 'cobranza' && cobr.text.isNotEmpty);
+  final tienda = await acct.advise(
+      form: AdvisorForm.store(
+          cashPrice: '7999.00', payment: '149.00', periodicity: 'semanal', numberOfPayments: 104));
+  _check('asesor: compra en abonos cara sale en rojo', tienda.action == 'answer' && tienda.semaphore == 'red');
+  final prest = await acct.advise(
+      form: AdvisorForm.loan(
+          lenderName: 'Marca de Ejemplo',
+          offeredAmount: '3000',
+          depositedAmount: '2100',
+          totalToPay: '3600',
+          termDays: 7,
+          asksAdvance: true,
+          pressure: true));
+  _check('asesor: préstamo con anticipo sale en rojo', prest.semaphore == 'red');
+  final eAdv = await _espera(() => acct.advise());
+  _check('asesor sin entrada da 422', eAdv?.statusCode == 422, eAdv?.message ?? 'sin error');
+
   stdout.writeln(_fallos == 0 ? '\nTODO OK' : '\n$_fallos comprobaciones fallaron');
   exit(_fallos == 0 ? 0 : 1);
 }
