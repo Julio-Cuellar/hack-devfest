@@ -1,1 +1,1 @@
-Build de 689218b (feat/producto-final), modo demo con datos guardados en el navegador y revisión de Tangem simulada. Sin backend.
+Build de 703e22ce1cb57a6682a3975acc42ed044916cabd (feat/rediseno-final), modo mock con simulacion visible. Sin backend.
