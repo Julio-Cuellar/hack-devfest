@@ -17,6 +17,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import mx.boveda.backend.common.GlobalExceptionHandler;
+import mx.boveda.backend.auth.AuthSessionRepository;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 
@@ -31,8 +33,9 @@ public class SecurityConfig {
     @Bean
     BearerTokenAuthenticationFilter bearerTokenAuthenticationFilter(
             @Value("${boveda.security.owner-token:}") String ownerToken,
-            @Value("${boveda.security.accountant-token:}") String accountantToken) {
-        return new BearerTokenAuthenticationFilter(ownerToken, accountantToken);
+            @Value("${boveda.security.accountant-token:}") String accountantToken,
+            AuthSessionRepository sessions, Clock authClock) {
+        return new BearerTokenAuthenticationFilter(ownerToken, accountantToken, sessions, authClock);
     }
 
     @Bean
