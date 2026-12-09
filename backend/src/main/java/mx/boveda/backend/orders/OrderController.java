@@ -1,7 +1,13 @@
 package mx.boveda.backend.orders;
 
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import mx.boveda.backend.common.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,5 +30,30 @@ public class OrderController {
     @PreAuthorize("hasRole('ACCOUNTANT')")
     public OrderResponse create(@RequestBody(required = false) CreateOrderRequest request) {
         return service.create(request == null ? new CreateOrderRequest(null, null, null) : request);
+    }
+
+    @GetMapping
+    public Map<String, List<OrderResponse>> list() {
+        return Map.of("items", service.list());
+    }
+
+    @GetMapping("/{id}")
+    public OrderResponse detail(@PathVariable String id) {
+        return service.detail(parseId(id));
+    }
+
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("hasRole('OWNER')")
+    public OrderResponse reject(@PathVariable String id, @RequestBody(required = false) RejectOrderRequest request) {
+        return service.reject(parseId(id), request == null ? null : request.reason());
+    }
+
+    /** Un id que no es UUID no puede existir: se responde 404 con el formato único de error. */
+    static UUID parseId(String raw) {
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException e) {
+            throw OrderService.orderNotFound();
+        }
     }
 }

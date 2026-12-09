@@ -1,6 +1,8 @@
 package mx.boveda.backend.orders;
 
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -26,8 +28,11 @@ public class OrderService {
     private final PaymentOrderRepository orders;
     private final OrderEventRepository events;
     private final SupplierRepository suppliers;
+    private final EntityManager entityManager;
 
-    public OrderService(PaymentOrderRepository orders, OrderEventRepository events, SupplierRepository suppliers) {
+    public OrderService(PaymentOrderRepository orders, OrderEventRepository events, SupplierRepository suppliers,
+                        EntityManager entityManager) {
+        this.entityManager = entityManager;
         this.orders = orders;
         this.events = events;
         this.suppliers = suppliers;
@@ -53,7 +58,58 @@ public class OrderService {
         if (!matches) {
             events.save(new OrderEvent(order, EventType.ORDER_BLOCKED, OrderRules.BLOCKED_REASON, null, null));
         }
-        return withEvents(order);
+        return reloaded(order.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> list() {
+        return orders.findAllNewestFirst().stream().map(o -> OrderResponse.from(o, null)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse detail(UUID id) {
+        return withEvents(load(id));
+    }
+
+    @Transactional
+    public OrderResponse reject(UUID id, String rawReason) {
+        String reason = rawReason == null ? "" : rawReason.trim();
+        if (reason.isEmpty()) {
+            throw ApiException.validation(INVALID_DATA,
+                    List.of(new FieldError("reason", "El motivo es obligatorio.")));
+        }
+        if (reason.length() > OrderRules.MAX_TEXT_LENGTH) {
+            throw ApiException.validation(INVALID_DATA, List.of(new FieldError("reason",
+                    "El motivo no puede pasar de " + OrderRules.MAX_TEXT_LENGTH + " caracteres.")));
+        }
+
+        int updated = orders.transition(id, OrderStatus.PENDING, OrderStatus.REJECTED, reason, Instant.now());
+        if (updated == 0) {
+            PaymentOrder current = load(id);
+            throw ApiException.invalidState("Solo se puede rechazar una orden pendiente.",
+                    OrderResponse.from(current, null));
+        }
+        events.save(new OrderEvent(orders.getReferenceById(id), EventType.ORDER_REJECTED, reason, null, null));
+        return reloaded(id);
+    }
+
+    /**
+     * Respuesta construida con lo que quedó en la base, no con los objetos en memoria: Instant tiene
+     * precisión de nanosegundos y PostgreSQL de microsegundos, y la respuesta debe ser idéntica a la recarga.
+     */
+    OrderResponse reloaded(UUID id) {
+        entityManager.flush();
+        entityManager.clear();
+        return withEvents(load(id));
+    }
+
+    /** Carga la orden con su proveedor o lanza 404. */
+    PaymentOrder load(UUID id) {
+        return orders.findWithSupplierById(id).orElseThrow(OrderService::orderNotFound);
+    }
+
+    static ApiException orderNotFound() {
+        return ApiException.notFound("La orden no existe.");
     }
 
     /** Orden con su historial cronológico. */
