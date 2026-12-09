@@ -22,17 +22,17 @@ Si el repositorio del equipo ya tiene una app, partan de la app existente. Si es
 Hoy el frontend usa un mock en memoria (`src/api/client.ts`). No hay servidor, base de datos ni Tangem conectados, y los datos se pierden al recargar la página. Todo es ficticio y la revisión se detiene antes de firmar o enviar fondos.
 
 1. `npm ci` y `npm run dev`; abran la URL que indique Vite.
-2. Pulsen **Abrir demo**, elijan un rol y escriban el código de acceso del mock: `demo`. El selector de rol está marcado «Demo» y no es un control de seguridad.
+2. Pulsen **Abrir Bóveda**, elijan un rol y escriban el código de acceso del mock: `demo`. El selector de rol está marcado «Demo» y no es un control de seguridad.
 3. La bandeja trae dos órdenes del mismo proveedor, importe, activo y red. Solo cambia el destino solicitado.
 
 **Orden A, destino alterado.** Con cualquier rol, abran «Ver detalle» en la orden **Bloqueada**. Debe verse el motivo del bloqueo, ambos destinos completos con el carácter distinto subrayado («1 de 40 caracteres no coinciden») y ninguna acción de revisión ni de rechazo.
 
-**Orden B, destino coincidente.** Entren como **Dueño**, abran la orden **Pendiente** y pulsen «Solicitar revisión». Antes de pulsar, el bloque plegable «Controles de ejemplo (solo mock)», al final de la pantalla, permite elegir el resultado:
+**Orden B, destino coincidente.** Entren como **Dueño**, abran la orden **Pendiente** y pulsen «Solicitar revisión». Por defecto la demostración responde con la simulación rotulada. Para probar otros resultados, antes de pulsar abran «Controles de la demostración» (enlace del pie de página, solo en modo demo) y elijan:
 
 | Resultado del mock | Qué debe verse |
 | --- | --- |
-| Tangem pendiente de conexión (por defecto) | Aviso «Tangem pendiente de conexión»; la orden sigue pendiente. |
-| Revisión solicitada (simulación) | Distintivo, aviso y evento del historial rotulados como simulación; no es confirmación de Tangem. |
+| Tangem pendiente de conexión | Aviso «Tangem pendiente de conexión»; la orden sigue pendiente. |
+| Revisión solicitada (simulación) (por defecto) | Distintivo, aviso y evento del historial rotulados como simulación; no es confirmación de Tangem. |
 | Fallo confirmado | La orden vuelve a pendiente y se puede reintentar. |
 | Resultado incierto | «Sin confirmar»; no se habilita otro intento. |
 
@@ -40,7 +40,13 @@ Un doble clic en «Solicitar revisión» deja un solo «Solicitud de revisión i
 
 **Capturar órdenes nuevas.** Como **Contador**, en «Nueva orden», el destino registrado del proveedor de ejemplo es `0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed` (ficticio). Si coincide, la orden queda pendiente; si cambian un carácter, queda bloqueada. El contador solo ve sus órdenes y el dueño ve todas las de la empresa.
 
-**Pendiente:** operación real de Tangem, API y base de datos, y prueba en Safari de iPhone (hasta ahora solo con emulación).
+**Modos de datos.** `npm run dev` y `npm run build` usan la demostración (mock). Con `VITE_DATA_MODE=api` la app no inventa datos: comprueba `/api/session` y, si el servidor no responde, muestra «Servicio no disponible». Las rutas del equipo 1 aún no están publicadas, así que en ese modo todavía no hay bandeja real.
+
+## App instalable (PWA)
+
+Misma interfaz en escritorio y móvil. Instalar exige HTTPS (o `localhost`). Con la URL estable del despliegue: **Android (Chrome)** → botón «Instalar» de la portada o menú ⋮ → «Instalar app»; **iPhone (Safari)** → Compartir → «Añadir a pantalla de inicio». Al mantener pulsado el icono aparece el acceso directo «Abrir Bóveda». Lista de comprobación para el dispositivo físico: el icono muestra el anillo con punto dorado; abre sin barra del navegador; arranca en la bandeja (o en el acceso si no hay sesión); sin conexión abre la interfaz y los datos muestran su error.
+
+**Pendiente:** operación real de Tangem, API y base de datos, URL HTTPS estable (y el QR que apunte a ella) y prueba en iPhone y Android físicos (hasta ahora solo con emulación).
 
 ## Plan de arranque
 

@@ -5,3 +5,9 @@ dist/
 .env.*
 !.env.example
 .DS_Store
+
+# Backend (Java)
+backend/target/
+.worktrees/
+.producto/
+design-handoff/entrega/salida/

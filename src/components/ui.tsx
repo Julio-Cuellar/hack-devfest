@@ -102,7 +102,7 @@ export function Button({
 
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="bp-field__error">
+    <p id={id} className="bp-field__error" role="alert">
       <Icon name="alertas" size={14} />
       {children}
     </p>

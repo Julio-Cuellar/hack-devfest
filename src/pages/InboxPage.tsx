@@ -25,6 +25,13 @@ export function InboxPage() {
   }, [load])
 
   const isAccountant = user?.role === 'accountant'
+  const counts = {
+    blocked: orders?.filter((o) => o.status === 'blocked').length ?? 0,
+    pending: orders?.filter((o) => o.status === 'pending').length ?? 0,
+  }
+  // La acción dice qué se hace en esa fila: ver el motivo, revisar (dueño) o abrir el detalle.
+  const actionLabel = (o: OrderSummary) =>
+    o.status === 'blocked' ? 'Ver motivo' : o.status === 'pending' && !isAccountant ? 'Revisar' : 'Ver detalle'
 
   return (
     <>
@@ -71,6 +78,14 @@ export function InboxPage() {
       ) : null}
 
       {orders && orders.length > 0 ? (
+        <p className="summary-line" aria-live="polite">
+          <strong>{orders.length}</strong> {orders.length === 1 ? 'orden' : 'órdenes'}
+          {counts.blocked > 0 ? <> · <span className="summary-line__blocked">{counts.blocked} {counts.blocked === 1 ? 'bloqueada' : 'bloqueadas'}</span></> : null}
+          {counts.pending > 0 ? <> · {counts.pending} {counts.pending === 1 ? 'pendiente' : 'pendientes'}</> : null}
+        </p>
+      ) : null}
+
+      {orders && orders.length > 0 ? (
         <div className="bp-panel table-panel">
           <table className="bp-table bp-table--stack">
             <caption className="bp-sr-only">Órdenes de pago, de la más reciente a la más antigua</caption>
@@ -103,7 +118,7 @@ export function InboxPage() {
                   <td data-hide-sm>{formatDate(o.createdAt)}</td>
                   <td className="link-cell">
                     <a className="bp-table__link" href={href.detail(o.id)}>
-                      Ver detalle
+                      {actionLabel(o)}
                       <span className="bp-sr-only">
                         {' '}
                         de la orden de {o.supplierName} por {o.amount} {o.asset}, creada el {formatDate(o.createdAt)}, estado {STATUS_TEXT[o.status]}{o.reviewSimulated && o.status === 'review_requested' ? ' (simulación)' : ''}
