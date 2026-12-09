@@ -82,7 +82,8 @@ Cuando Miguel confirme la versión de entrega:
 
 ```sh
 npm ci && npm run build && npx vite preview --port 4173
-python3 captura/recorrido.py http://localhost:4173 captura/
+pip install playwright && playwright install chromium
+python3 design-handoff/entrega/captura/recorrido.py http://localhost:4173 design-handoff/entrega/captura/
 ```
 
 ## 5. QR y teléfonos

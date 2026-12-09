@@ -1,11 +1,12 @@
 """Recorrido de 30 s de Bóveda PyME: landing, orden A bloqueada, orden B con revisión simulada.
 Uso: python3 recorrido.py URL_BASE carpeta_salida"""
-import sys
+import os, sys
 from playwright.sync_api import sync_playwright
 BASE, OUT = sys.argv[1].rstrip('/'), sys.argv[2]
 W, H = 1280, 720
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    chrome = os.environ.get("CHROME_PATH")  # opcional
+    b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch()
     ctx = b.new_context(viewport={"width": W, "height": H}, record_video_dir=OUT, record_video_size={"width": W, "height": H})
     pg = ctx.new_page()
     pause = lambda ms: pg.wait_for_timeout(ms)
