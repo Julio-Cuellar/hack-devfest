@@ -1118,11 +1118,11 @@ a,
     gap: var(--bp-space-2);
   }
   .detail-head__figure {
+    display: flex;
+    flex-wrap: wrap;
     justify-items: start;
-    grid-auto-flow: column;
-    grid-auto-columns: max-content;
     align-items: center;
-    gap: var(--bp-space-3);
+    gap: var(--bp-space-2) var(--bp-space-3);
   }
   .detail-head__amount .bp-amount {
     font-size: var(--bp-text-xl);
@@ -1133,4 +1133,64 @@ a,
 }
 .bp-compare--blocked .bp-compare__value {
   font-size: 1.0625rem;
+}
+
+/* ===== Móvil: barra compacta, concepto y detalle ===== */
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bp-space-1) var(--bp-space-4);
+  align-items: center;
+}
+.detail-head__concept {
+  margin: var(--bp-space-1) 0 0;
+  font-size: var(--bp-text-md);
+  font-weight: var(--bp-weight-medium);
+  color: var(--bp-text);
+}
+@media (max-width: 767px) {
+  /* Fila 1: logo y «Salir»; fila 2: enlaces y rol. Ahorra ~50 px de altura antes del contenido */
+  .topbar-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'brand exit'
+      'links links';
+    gap: 0 var(--bp-space-3);
+    padding-top: var(--bp-space-1);
+    padding-bottom: var(--bp-space-1);
+  }
+  .brand {
+    grid-area: brand;
+  }
+  .nav {
+    display: contents;
+  }
+  .nav-exit {
+    grid-area: exit;
+    min-height: var(--bp-touch-target);
+  }
+  .nav-links {
+    grid-area: links;
+    border-top: 1px solid var(--bp-border);
+    padding-top: var(--bp-space-1);
+    margin-top: var(--bp-space-1);
+  }
+  .nav-entry {
+    grid-area: exit;
+  }
+  .detail-head__concept {
+    font-size: var(--bp-text-sm);
+  }
+  .bp-table--stack td .bp-table__secondary {
+    font-size: var(--bp-text-xs);
+  }
+}
+
+.detail-head > *,
+.detail-head__id {
+  min-width: 0;
+}
+.detail-head h1 {
+  overflow-wrap: anywhere;
 }

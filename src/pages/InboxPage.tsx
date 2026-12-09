@@ -129,7 +129,7 @@ export function InboxPage() {
                 <tr key={o.id} className={o.status === 'blocked' ? 'bp-row--blocked' : undefined}>
                   <td>
                     <span className="bp-table__primary">{o.supplierName}</span>
-                    <span className="bp-table__secondary">Capturó {o.createdByName}</span>
+                    <span className="bp-table__secondary">{o.concept}</span>
                   </td>
                   <td className="bp-num">
                     <span className="bp-mono">{o.amount}</span> <span className="muted">{o.asset}</span>

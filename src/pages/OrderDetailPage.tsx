@@ -231,6 +231,7 @@ export function OrderDetailPage({ id }: { id: string }) {
           <h1 className="bp-h1" tabIndex={-1} data-main-heading>
             Orden de {order.supplierName}
           </h1>
+          <p className="detail-head__concept">{order.concept}</p>
           <p className="detail-head__meta">
             {order.network} · Capturó {order.createdByName} · {formatDate(order.createdAt)}
           </p>

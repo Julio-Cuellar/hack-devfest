@@ -1,14 +1,21 @@
 // Datos ficticios de ejemplo. Mismas dos órdenes que el recorrido de aceptación:
 // mismo proveedor, importe, activo y red; solo cambia el destino solicitado.
-// Los destinos son vectores públicos de ejemplo de EIP-55, sin fondos.
+// Fuente de los destinos: vector «Normal» de la sección Test Cases de ERC-55 (antes EIP-55, «Mixed-case checksum
+// address encoding»): https://github.com/ethereum/ERCs/blob/master/ERCS/erc-55.md — dirección pública de prueba.
+// El destino alterado de la orden A es ese mismo vector con un solo carácter distinto (no es un vector publicado).
 import type { OrderDetail, SessionUser, Supplier } from '../types.provisional'
 
 export const REGISTERED_DESTINATION = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed'
 // Igual que el registrado salvo el último carácter (d → 9).
 export const ALTERED_DESTINATION = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAe9'
 
+// Proveedor y concepto ficticios: el mismo en las órdenes A y B (mismo importe, activo y red).
+export const SUPPLIER_NAME = 'Suministros Orión del Norte S.A. de C.V.'
+export const CONCEPT = 'Factura OR-2291 · 40 tramos de perfil PTR 4×4'
+export const AMOUNT = '18450.00'
+
 export const COMPANY_NAME = 'Pyme Demo S.A.'
-export const NETWORK_LABEL = 'EVM · red de prueba (por confirmar)'
+export const NETWORK_LABEL = 'Sepolia (red de prueba)'
 export const ASSET_LABEL = 'USDC (prueba)'
 
 export const DEMO_USERS: Record<'accountant' | 'owner', SessionUser> = {
@@ -17,7 +24,7 @@ export const DEMO_USERS: Record<'accountant' | 'owner', SessionUser> = {
 }
 
 export const SUPPLIERS: Supplier[] = [
-  { id: 's-demo', name: 'Proveedor Demo', network: NETWORK_LABEL, asset: ASSET_LABEL },
+  { id: 's-orion', name: SUPPLIER_NAME, network: NETWORK_LABEL, asset: ASSET_LABEL },
 ]
 
 // Fechas relativas a «ahora» para que el historial de ejemplo nunca quede en el futuro.
@@ -28,8 +35,9 @@ export function seedOrders(): OrderDetail[] {
   return [
     {
       id: 'o-orden-a',
-      supplierName: 'Proveedor Demo',
-      amount: '1250.00',
+      supplierName: SUPPLIER_NAME,
+      concept: CONCEPT,
+      amount: AMOUNT,
       asset: ASSET_LABEL,
       network: NETWORK_LABEL,
       status: 'blocked',
@@ -64,8 +72,9 @@ export function seedOrders(): OrderDetail[] {
     },
     {
       id: 'o-orden-b',
-      supplierName: 'Proveedor Demo',
-      amount: '1250.00',
+      supplierName: SUPPLIER_NAME,
+      concept: CONCEPT,
+      amount: AMOUNT,
       asset: ASSET_LABEL,
       network: NETWORK_LABEL,
       status: 'pending',

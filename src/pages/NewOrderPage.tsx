@@ -9,6 +9,7 @@ export function NewOrderPage() {
   const { user } = useSession()
   const [suppliers, setSuppliers] = useState<Supplier[] | null>(null)
   const [supplierId, setSupplierId] = useState('')
+  const [concept, setConcept] = useState('')
   const [amount, setAmount] = useState('')
   const [destination, setDestination] = useState('')
   const [fields, setFields] = useState<Record<string, string>>({})
@@ -52,7 +53,7 @@ export function NewOrderPage() {
     setFields({})
     setFormError(null)
     try {
-      const order = await api.createOrder({ supplierId, amount: amount.trim(), requestedDestination: destination.trim() })
+      const order = await api.createOrder({ supplierId, concept, amount: amount.trim(), requestedDestination: destination.trim() })
       go(href.detail(order.id))
     } catch (e) {
       if (e instanceof ApiError && e.fields) {
@@ -116,6 +117,21 @@ export function NewOrderPage() {
             ) : null}
           </div>
 
+          <div className="bp-field">
+            <label className="bp-label" htmlFor="concept">Concepto de la compra (opcional)</label>
+            <input
+              id="concept"
+              name="concept"
+              className="bp-input"
+              type="text"
+              autoComplete="off"
+              maxLength={120}
+              placeholder="Ej. Factura OR-2291 · perfil PTR 4×4…"
+              value={concept}
+              onChange={(e) => setConcept(e.target.value)}
+            />
+          </div>
+
           <div className={`bp-field${fields.amount ? ' bp-field--error' : ''}`}>
             <label className="bp-label" htmlFor="amount">Importe</label>
             <input
@@ -130,7 +146,7 @@ export function NewOrderPage() {
               aria-describedby={fields.amount ? 'amount-err' : 'amount-help'}
             />
             <p id="amount-help" className="bp-help">
-              Número con punto decimal, por ejemplo 1250.00.
+              Número con punto decimal, por ejemplo 18450.00.
             </p>
             {fields.amount ? (
               <FieldError id="amount-err">{fields.amount}</FieldError>

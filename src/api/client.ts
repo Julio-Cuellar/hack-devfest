@@ -67,6 +67,7 @@ function ev(type: OrderEvent['type'], actor: string | null, reason: string | nul
 const toSummary = (o: OrderDetail): OrderSummary => ({
   id: o.id,
   supplierName: o.supplierName,
+  concept: o.concept,
   amount: o.amount,
   asset: o.asset,
   network: o.network,
@@ -130,7 +131,7 @@ const mockApi = {
     const supplier = SUPPLIERS.find((s) => s.id === input.supplierId)
     if (!supplier) fields.supplierId = 'Elige un proveedor del catálogo.'
     if (!/^\d+(\.\d{1,6})?$/.test(input.amount) || Number(input.amount) <= 0) {
-      fields.amount = 'Escribe un importe mayor que cero con punto decimal, por ejemplo 1250.00.'
+      fields.amount = 'Escribe un importe mayor que cero con punto decimal, por ejemplo 18450.00.'
     }
     if (!/^0x[0-9a-fA-F]{40}$/.test(input.requestedDestination.trim())) {
       fields.requestedDestination = 'Debe ser una dirección EVM: 0x y 40 caracteres hexadecimales.'
@@ -145,6 +146,7 @@ const mockApi = {
     const order: OrderDetail = {
       id: nextId('o'),
       supplierName: supplier.name,
+      concept: input.concept?.trim() || 'Sin concepto',
       amount: Number(input.amount).toFixed(2),
       asset: supplier.asset,
       network: supplier.network,

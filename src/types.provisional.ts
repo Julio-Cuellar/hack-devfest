@@ -49,6 +49,8 @@ export interface OrderEvent {
 export interface OrderSummary {
   id: string
   supplierName: string
+  /** Concepto de la compra (dato de la demostración; el contrato del API aún no lo define). */
+  concept: string
   amount: string
   asset: string
   network: string
@@ -70,6 +72,7 @@ export interface CreateOrderInput {
   supplierId: string
   amount: string
   requestedDestination: string
+  concept?: string
 }
 
 export type ApiErrorCode =

@@ -79,6 +79,7 @@ export function Button({
   variant = 'primary',
   busy = false,
   block = false,
+  className,
   children,
   disabled,
   ...rest
@@ -90,7 +91,7 @@ export function Button({
   return (
     <button
       {...rest}
-      className={`bp-btn bp-btn--${variant}${block ? ' bp-btn--block' : ''}`}
+      className={`bp-btn bp-btn--${variant}${block ? ' bp-btn--block' : ''}${className ? ` ${className}` : ''}`}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
     >
