@@ -194,6 +194,287 @@ void main() {
     });
   });
 
+  group('Proveedores (contrato de la ola)', () {
+    final change = {
+      'id': 'c1',
+      'previousDestination': '0xAAA',
+      'newDestination': '0xBBB',
+      'reason': 'Cambio de banco',
+      'status': 'pending',
+      'decisionReason': null,
+      'createdAt': '2026-12-09T22:40:40.360478Z',
+      'decidedAt': null,
+    };
+    Map<String, dynamic> supplierJson({Object? pending, String? status}) => {
+      'id': 's1',
+      'name': 'Proveedor Demo',
+      'network': 'EVM',
+      'asset': 'USDC (prueba)',
+      'registeredDestination': '0xAAA',
+      'status': ?status,
+      'createdAt': '2026-12-09T22:40:40.360478Z',
+      'pendingChange': pending,
+    };
+
+    test('DestinationChange parsea campos y fechas opcionales', () {
+      final c = DestinationChange.fromJson(change);
+      expect(c.id, 'c1');
+      expect(c.previousDestination, '0xAAA');
+      expect(c.newDestination, '0xBBB');
+      expect(c.reason, 'Cambio de banco');
+      expect(c.status, 'pending');
+      expect(c.decisionReason, isNull);
+      expect(c.decidedAt, isNull);
+      expect(c.createdAt.isUtc, isTrue);
+      final d = DestinationChange.fromJson({
+        ...change,
+        'status': 'rejected',
+        'decisionReason': 'No lo reconozco',
+        'decidedAt': '2026-12-10T08:00:00Z',
+      });
+      expect(d.decisionReason, 'No lo reconozco');
+      expect(d.decidedAt, DateTime.utc(2026, 12, 10, 8));
+    });
+
+    test('SupplierEvent parsea reason y changeId nulos', () {
+      final e = SupplierEvent.fromJson({
+        'id': 'e1',
+        'type': 'supplier_created',
+        'reason': null,
+        'changeId': null,
+        'createdAt': '2026-12-09T22:40:40Z',
+      });
+      expect(e.type, 'supplier_created');
+      expect(e.reason, isNull);
+      expect(e.changeId, isNull);
+      final e2 = SupplierEvent.fromJson({
+        'id': 'e2',
+        'type': 'destination_change_requested',
+        'reason': 'x',
+        'changeId': 'c1',
+        'createdAt': '2026-12-09T22:41:00Z',
+      });
+      expect(e2.changeId, 'c1');
+      expect(e2.reason, 'x');
+    });
+
+    test('Supplier con status, createdAt y pendingChange', () {
+      final s = Supplier.fromJson(
+        supplierJson(status: 'pending_verification', pending: change),
+      );
+      expect(s.status, 'pending_verification');
+      expect(s.isVerified, isFalse);
+      expect(s.createdAt, DateTime.utc(2026, 12, 9, 22, 40, 40, 360, 478));
+      expect(s.pendingChange?.newDestination, '0xBBB');
+    });
+
+    test('Supplier verificado y pendingChange nulo', () {
+      final s = Supplier.fromJson(supplierJson(status: 'verified'));
+      expect(s.isVerified, isTrue);
+      expect(s.pendingChange, isNull);
+    });
+
+    test('Supplier tolera respuestas antiguas sin status ni createdAt', () {
+      final s = Supplier.fromJson({
+        'id': 's1',
+        'name': 'Proveedor Demo',
+        'network': 'EVM',
+        'asset': 'USDC',
+        'registeredDestination': '0xAAA',
+      });
+      expect(s.status, 'verified');
+      expect(s.isVerified, isTrue);
+      expect(s.createdAt, isNull);
+      expect(s.pendingChange, isNull);
+    });
+
+    test('el constructor de Supplier conserva sus valores por defecto', () {
+      const s = Supplier(
+        id: 'a',
+        name: 'n',
+        network: 'x',
+        asset: 'y',
+        registeredDestination: 'z',
+      );
+      expect(s.status, 'verified');
+      expect(s.isVerified, isTrue);
+      expect(s.pendingChange, isNull);
+    });
+
+    test('SupplierDetail parsea eventos y cambios de cuenta', () {
+      final d = SupplierDetail.fromJson({
+        ...supplierJson(status: 'verified', pending: change),
+        'events': [
+          {
+            'id': 'e1',
+            'type': 'supplier_created',
+            'reason': null,
+            'changeId': null,
+            'createdAt': '2026-12-09T22:40:40Z',
+          },
+          {
+            'id': 'e2',
+            'type': 'supplier_verified',
+            'reason': null,
+            'changeId': null,
+            'createdAt': '2026-12-09T22:41:00Z',
+          },
+        ],
+        'destinationChanges': [change],
+      });
+      expect(d.supplier.name, 'Proveedor Demo');
+      expect(d.supplier.pendingChange?.id, 'c1');
+      expect(d.events.map((e) => e.type), [
+        'supplier_created',
+        'supplier_verified',
+      ]);
+      expect(d.destinationChanges.single.status, 'pending');
+    });
+
+    test('SupplierDetail sin listas queda vacío', () {
+      final d = SupplierDetail.fromJson(supplierJson(status: 'verified'));
+      expect(d.events, isEmpty);
+      expect(d.destinationChanges, isEmpty);
+    });
+
+    test('ChangeDecision parsea proveedor y blockedOrders', () {
+      final r = ChangeDecision.fromJson({
+        'supplier': {
+          ...supplierJson(status: 'verified'),
+          'events': [],
+          'destinationChanges': [],
+        },
+        'blockedOrders': 2,
+      });
+      expect(r.blockedOrders, 2);
+      expect(r.supplier.supplier.id, 's1');
+    });
+  });
+
+  group('Asesor (contrato de la ola)', () {
+    test('AdvisorStatus connected', () {
+      final s = AdvisorStatus.fromJson({
+        'status': 'connected',
+        'llm': false,
+        'label': 'Asesor sin modelo de IA: solo formulario guiado',
+      });
+      expect(s.connected, isTrue);
+      expect(s.llm, isFalse);
+      expect(s.label, contains('formulario guiado'));
+      expect(
+        AdvisorStatus.fromJson({
+          'status': 'not_connected',
+          'llm': false,
+          'label': 'Asesor pendiente de conexión',
+        }).connected,
+        isFalse,
+      );
+    });
+
+    test('AdvisorReply con semaphore nulo y advertencias', () {
+      final r = AdvisorReply.fromJson({
+        'action': 'clarify',
+        'text': 'Usa el formulario guiado.',
+        'semaphore': null,
+        'kind': 'unknown',
+        'warnings': ['llm_not_configured'],
+      });
+      expect(r.needsClarification, isTrue);
+      expect(r.semaphore, isNull);
+      expect(r.kind, 'unknown');
+      expect(r.warnings, ['llm_not_configured']);
+    });
+
+    test('AdvisorReply answer sin advertencias', () {
+      final r = AdvisorReply.fromJson({
+        'action': 'answer',
+        'text': 'Texto',
+        'semaphore': 'red',
+        'kind': 'tienda',
+      });
+      expect(r.needsClarification, isFalse);
+      expect(r.semaphore, 'red');
+      expect(r.warnings, isEmpty);
+    });
+
+    test('AdvisorForm.store omite los opcionales ausentes', () {
+      final f = AdvisorForm.store(
+        cashPrice: '7999.00',
+        payment: '149.00',
+        periodicity: 'semanal',
+        numberOfPayments: 104,
+      );
+      expect(f.json, {
+        'kind': 'tienda',
+        'cashPrice': '7999.00',
+        'payment': '149.00',
+        'periodicity': 'semanal',
+        'numberOfPayments': 104,
+      });
+    });
+
+    test('AdvisorForm.store con todos los campos', () {
+      final f = AdvisorForm.store(
+        product: 'TV',
+        cashPrice: '7999.00',
+        downPayment: '0',
+        payment: '149.00',
+        periodicity: 'semanal',
+        numberOfPayments: 104,
+        initialFee: '0',
+        periodicFee: '10.00',
+      );
+      expect(f.json['product'], 'TV');
+      expect(f.json['downPayment'], '0');
+      expect(f.json['initialFee'], '0');
+      expect(f.json['periodicFee'], '10.00');
+    });
+
+    test('AdvisorForm.loan: importes como texto y banderas por defecto', () {
+      final f = AdvisorForm.loan(
+        lenderName: 'Prestamista',
+        offeredAmount: '3000.00',
+        depositedAmount: '2100.00',
+        totalToPay: '3600.00',
+        termDays: 7,
+      );
+      expect(f.json, {
+        'kind': 'prestamo',
+        'lenderName': 'Prestamista',
+        'offeredAmount': '3000.00',
+        'depositedAmount': '2100.00',
+        'totalToPay': '3600.00',
+        'termDays': 7,
+        'asksAdvance': false,
+        'asksContacts': false,
+        'asksPhotos': false,
+        'pressure': false,
+      });
+      final g = AdvisorForm.loan(
+        lenderName: 'P',
+        legalName: 'P SA de CV',
+        offeredAmount: '1',
+        depositedAmount: '1',
+        totalToPay: '1',
+        termDays: 1,
+        pressure: true,
+      );
+      expect(g.json['legalName'], 'P SA de CV');
+      expect(g.json['pressure'], isTrue);
+    });
+
+    test('AdvisorForm.collection', () {
+      expect(AdvisorForm.collection().json, {'kind': 'cobranza'});
+    });
+
+    test('AdvisorImage.toJson', () {
+      expect(
+        const AdvisorImage(mediaType: 'image/png', dataBase64: 'AAAA').toJson(),
+        {'mediaType': 'image/png', 'dataBase64': 'AAAA'},
+      );
+    });
+  });
+
   group('fixtures reales', () {
     test('me_owner / me_accountant', () {
       final owner = fixture('me_owner.json');

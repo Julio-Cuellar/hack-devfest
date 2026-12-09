@@ -19,6 +19,7 @@ class ApiClient {
        _http = httpClient ?? http.Client();
 
   static const _timeout = Duration(seconds: 15);
+  static const _adviseTimeout = Duration(seconds: 45);
 
   final String _base;
   final String _token;
@@ -31,6 +32,95 @@ class ApiClient {
 
   Future<List<Supplier>> suppliers() =>
       _call('GET', '/api/suppliers', (j) => _list(j, Supplier.fromJson));
+
+  Future<SupplierDetail> supplier(String id) => _call(
+    'GET',
+    '/api/suppliers/${Uri.encodeComponent(id)}',
+    SupplierDetail.fromJson,
+  );
+
+  Future<SupplierDetail> createSupplier({
+    required String name,
+    required String network,
+    required String asset,
+    required String registeredDestination,
+  }) => _call(
+    'POST',
+    '/api/suppliers',
+    SupplierDetail.fromJson,
+    body: {
+      'name': name,
+      'network': network,
+      'asset': asset,
+      'registeredDestination': registeredDestination,
+    },
+  );
+
+  Future<SupplierDetail> verifySupplier(String id) => _call(
+    'POST',
+    '/api/suppliers/${Uri.encodeComponent(id)}/verify',
+    SupplierDetail.fromJson,
+  );
+
+  Future<SupplierDetail> rejectSupplier(String id, String reason) => _call(
+    'POST',
+    '/api/suppliers/${Uri.encodeComponent(id)}/reject',
+    SupplierDetail.fromJson,
+    body: {'reason': reason},
+  );
+
+  Future<SupplierDetail> requestDestinationChange(
+    String id, {
+    required String newDestination,
+    required String reason,
+  }) => _call(
+    'POST',
+    '/api/suppliers/${Uri.encodeComponent(id)}/destination-changes',
+    SupplierDetail.fromJson,
+    body: {'newDestination': newDestination, 'reason': reason},
+  );
+
+  Future<ChangeDecision> approveDestinationChange(String id, String changeId) =>
+      _call(
+        'POST',
+        '/api/suppliers/${Uri.encodeComponent(id)}/destination-changes/'
+            '${Uri.encodeComponent(changeId)}/approve',
+        ChangeDecision.fromJson,
+      );
+
+  Future<ChangeDecision> rejectDestinationChange(
+    String id,
+    String changeId,
+    String reason,
+  ) => _call(
+    'POST',
+    '/api/suppliers/${Uri.encodeComponent(id)}/destination-changes/'
+        '${Uri.encodeComponent(changeId)}/reject',
+    ChangeDecision.fromJson,
+    body: {'reason': reason},
+  );
+
+  Future<AdvisorStatus> advisorStatus() =>
+      _call('GET', '/api/advisor/status', AdvisorStatus.fromJson);
+
+  /// Nada del cuerpo se conserva ni se escribe en logs o excepciones.
+  Future<AdvisorReply> advise({
+    List<String> messages = const [],
+    AdvisorImage? image,
+    AdvisorForm? form,
+  }) => _call(
+    'POST',
+    '/api/advisor/messages',
+    AdvisorReply.fromJson,
+    body: {
+      'messages': [
+        for (final m in messages) {'text': m},
+      ],
+      'image': ?image?.toJson(),
+      'form': ?form?.json,
+    },
+    timeout: _adviseTimeout,
+  );
 
   Future<List<Order>> orders() =>
       _call('GET', '/api/orders', (j) => _list(j, Order.fromJson));
@@ -82,8 +172,9 @@ class ApiClient {
     String path,
     T Function(Map<String, dynamic>) parse, {
     Map<String, Object?>? body,
+    Duration timeout = _timeout,
   }) async {
-    final decoded = await _send(method, path, body: body);
+    final decoded = await _send(method, path, body: body, timeout: timeout);
     try {
       if (decoded is! Map) {
         throw const FormatException('Se esperaba un objeto.');
@@ -100,6 +191,7 @@ class ApiClient {
     String method,
     String path, {
     Map<String, Object?>? body,
+    Duration timeout = _timeout,
   }) async {
     final request = http.Request(method, Uri.parse('$_base$path'))
       ..headers['Authorization'] = 'Bearer $_token'
@@ -110,7 +202,7 @@ class ApiClient {
     final http.Response response;
     try {
       response = await http.Response.fromStream(
-        await _http.send(request).timeout(_timeout),
+        await _http.send(request).timeout(timeout),
       );
     } on TimeoutException {
       throw _networkError('El servidor tardó demasiado en responder.');

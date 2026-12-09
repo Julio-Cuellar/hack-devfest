@@ -136,6 +136,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
       );
     }
     final scheme = Theme.of(context).colorScheme;
+    final verified = suppliers.where((s) => s.isVerified).toList();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -149,7 +150,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
             errorMaxLines: 3,
           ),
           items: [
-            for (final s in suppliers)
+            for (final s in verified)
               DropdownMenuItem(
                 value: s,
                 child: Text(
@@ -160,6 +161,13 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
           ],
           onChanged: _sending ? null : (s) => setState(() => _supplier = s),
         ),
+        if (verified.isEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            'No hay proveedores verificados. Pide al dueño que verifique uno.',
+            style: TextStyle(color: scheme.error),
+          ),
+        ],
         const SizedBox(height: 16),
         TextField(
           controller: _amount,
@@ -208,7 +216,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
         ],
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: _sending ? null : _submit,
+          onPressed: _sending || verified.isEmpty ? null : _submit,
           child: _sending
               ? const SizedBox(
                   width: 20,

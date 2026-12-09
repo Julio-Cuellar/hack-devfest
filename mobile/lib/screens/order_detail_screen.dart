@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api_client.dart';
 import '../models.dart';
+import '../widgets/destination_diff.dart';
 import '../widgets/labels.dart';
 import '../widgets/status_chip.dart';
 
@@ -25,6 +26,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   late Order _order = widget.order;
   bool _loading = true;
   bool _busy = false;
+  bool _confirming = false; // diálogo de confirmación abierto
   String? _loadError;
 
   @override
@@ -70,6 +72,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Pide confirmación explícita antes de la revisión; un segundo toque con el
+  /// diálogo abierto o la revisión en curso no hace nada.
+  Future<void> _askReview() async {
+    if (_busy || _confirming) return;
+    _confirming = true;
+    final bool? ok;
+    try {
+      ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => _ConfirmReviewDialog(order: _order),
+      );
+    } finally {
+      _confirming = false;
+    }
+    if (ok == true && mounted) await _review();
   }
 
   Future<void> _review() => _run(() async {
@@ -200,15 +219,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ],
           const SizedBox(height: 16),
           if (o.destinationsDiffer) _DiffBanner(theme),
-          _AddressBox(
-            title: 'Destino solicitado',
-            value: o.requestedDestination,
-            alert: o.destinationsDiffer,
-          ),
-          const SizedBox(height: 8),
-          _AddressBox(
-            title: 'Destino registrado',
-            value: o.registeredDestinationSnapshot,
+          DestinationDiff(
+            expected: o.registeredDestinationSnapshot,
+            actual: o.requestedDestination,
           ),
           const SizedBox(height: 16),
           if (p.requestReview || p.rejectOrder) ...[
@@ -225,7 +238,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             if (p.requestReview)
               FilledButton.icon(
-                onPressed: _busy || blocked ? null : _review,
+                onPressed: _busy || blocked ? null : _askReview,
                 icon: const Icon(Icons.verified_outlined),
                 label: const Text('Solicitar revisión'),
               ),
@@ -289,42 +302,6 @@ class _DiffBanner extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AddressBox extends StatelessWidget {
-  const _AddressBox({
-    required this.title,
-    required this.value,
-    this.alert = false,
-  });
-
-  final String title, value;
-  final bool alert;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: alert ? scheme.errorContainer : scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
-        border: alert ? Border.all(color: scheme.error, width: 1.5) : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.labelMedium),
-          const SizedBox(height: 4),
-          SelectableText(
-            value,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
           ),
         ],
       ),
@@ -412,6 +389,63 @@ class _ReasonDialogState extends State<_ReasonDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton(onPressed: _submit, child: const Text('Rechazar')),
+      ],
+    );
+  }
+}
+
+class _ConfirmReviewDialog extends StatefulWidget {
+  const _ConfirmReviewDialog({required this.order});
+
+  final Order order;
+
+  @override
+  State<_ConfirmReviewDialog> createState() => _ConfirmReviewDialogState();
+}
+
+class _ConfirmReviewDialogState extends State<_ConfirmReviewDialog> {
+  bool _done = false; // evita cerrar dos veces con toques seguidos
+
+  void _close(bool value) {
+    if (_done) return;
+    _done = true;
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.order;
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: const Text('¿Solicitar la revisión?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Revisa los datos antes de solicitar la revisión.'),
+            const SizedBox(height: 12),
+            Text('Proveedor: ${o.supplierName}'),
+            Text('Importe: ${o.amount} ${o.asset}'),
+            Text('Red: ${o.network}'),
+            const SizedBox(height: 8),
+            Text('Destino solicitado', style: theme.textTheme.labelMedium),
+            SelectableText(
+              o.requestedDestination,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => _close(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => _close(true),
+          child: const Text('Confirmar revisión'),
+        ),
       ],
     );
   }

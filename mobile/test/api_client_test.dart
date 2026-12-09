@@ -566,6 +566,419 @@ void main() {
     });
   });
 
+  group('proveedores y asesor (contrato de la ola)', () {
+    const sid = '33333333-3333-4333-8333-333333333301';
+    const cid = '44444444-4444-4444-8444-444444444401';
+
+    Map<String, dynamic> changeJson({String status = 'pending'}) => {
+      'id': cid,
+      'previousDestination': '0xAAA',
+      'newDestination': '0xBBB',
+      'reason': 'Cambio de banco',
+      'status': status,
+      'decisionReason': null,
+      'createdAt': '2026-12-09T22:40:40Z',
+      'decidedAt': null,
+    };
+    Map<String, dynamic> detailJson({
+      String status = 'verified',
+      Object? pending,
+      List<Object> changes = const [],
+    }) => {
+      'id': sid,
+      'name': 'Proveedor Demo',
+      'network': 'EVM',
+      'asset': 'USDC (prueba)',
+      'registeredDestination': '0xAAA',
+      'status': status,
+      'createdAt': '2026-12-09T22:40:40Z',
+      'pendingChange': pending,
+      'events': [
+        {
+          'id': 'e1',
+          'type': 'supplier_created',
+          'reason': null,
+          'changeId': null,
+          'createdAt': '2026-12-09T22:40:40Z',
+        },
+      ],
+      'destinationChanges': changes,
+    };
+    Map<String, dynamic> decisionJson(int blocked) => {
+      'supplier': detailJson(),
+      'blockedOrders': blocked,
+    };
+    const replyJson = {
+      'action': 'answer',
+      'text': 'Texto',
+      'semaphore': null,
+      'kind': 'unknown',
+      'warnings': [],
+    };
+
+    final cases =
+        <String, (String, String, Future<Object?> Function(ApiClient), Object)>{
+          'supplier': (
+            'GET',
+            '/api/suppliers/$sid',
+            (c) => c.supplier(sid),
+            detailJson(),
+          ),
+          'createSupplier': (
+            'POST',
+            '/api/suppliers',
+            (c) => c.createSupplier(
+              name: 'N',
+              network: 'EVM',
+              asset: 'USDC',
+              registeredDestination: '0xAAA',
+            ),
+            detailJson(status: 'pending_verification'),
+          ),
+          'verifySupplier': (
+            'POST',
+            '/api/suppliers/$sid/verify',
+            (c) => c.verifySupplier(sid),
+            detailJson(),
+          ),
+          'rejectSupplier': (
+            'POST',
+            '/api/suppliers/$sid/reject',
+            (c) => c.rejectSupplier(sid, 'motivo'),
+            detailJson(status: 'rejected'),
+          ),
+          'requestDestinationChange': (
+            'POST',
+            '/api/suppliers/$sid/destination-changes',
+            (c) => c.requestDestinationChange(
+              sid,
+              newDestination: '0xBBB',
+              reason: 'r',
+            ),
+            detailJson(pending: changeJson()),
+          ),
+          'approveDestinationChange': (
+            'POST',
+            '/api/suppliers/$sid/destination-changes/$cid/approve',
+            (c) => c.approveDestinationChange(sid, cid),
+            decisionJson(1),
+          ),
+          'rejectDestinationChange': (
+            'POST',
+            '/api/suppliers/$sid/destination-changes/$cid/reject',
+            (c) => c.rejectDestinationChange(sid, cid, 'no'),
+            decisionJson(0),
+          ),
+          'advisorStatus': (
+            'GET',
+            '/api/advisor/status',
+            (c) => c.advisorStatus(),
+            {'status': 'connected', 'llm': true, 'label': 'Asesor conectado'},
+          ),
+          'advise': (
+            'POST',
+            '/api/advisor/messages',
+            (c) => c.advise(messages: ['hola']),
+            replyJson,
+          ),
+        };
+
+    cases.forEach((name, spec) {
+      test('$name: verbo, ruta y Bearer', () async {
+        final cap = Captured();
+        final client = clientFor(
+          (_) => jsonResponse(
+            spec.$4,
+            name == 'createSupplier' || name == 'requestDestinationChange'
+                ? 201
+                : 200,
+          ),
+          cap,
+        );
+        await spec.$3(client);
+        expect(cap.request.method, spec.$1);
+        expect(cap.request.url.toString(), '$base${spec.$2}');
+        expect(cap.request.headers['Authorization'], 'Bearer tok-123');
+        expect(cap.request.headers['Accept'], 'application/json');
+      });
+    });
+
+    test('suppliers parsea status y pendingChange de la lista', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'items': [
+            {
+              'id': 's1',
+              'name': 'A',
+              'network': 'EVM',
+              'asset': 'USDC',
+              'registeredDestination': '0xAAA',
+              'status': 'verified',
+              'createdAt': '2026-12-09T22:40:40Z',
+              'pendingChange': changeJson(),
+            },
+            {
+              'id': 's2',
+              'name': 'B',
+              'network': 'EVM',
+              'asset': 'USDC',
+              'registeredDestination': '0xCCC',
+              'status': 'pending_verification',
+              'createdAt': '2026-12-09T22:40:40Z',
+              'pendingChange': null,
+            },
+          ],
+        }, 200),
+      );
+      final list = await client.suppliers();
+      expect(list[0].pendingChange?.id, cid);
+      expect(list[1].isVerified, isFalse);
+    });
+
+    test('supplier parsea eventos y cambios de cuenta', () async {
+      final client = clientFor(
+        (_) => jsonResponse(
+          detailJson(
+            pending: changeJson(),
+            changes: [
+              changeJson(),
+              changeJson(status: 'approved'),
+            ],
+          ),
+          200,
+        ),
+      );
+      final d = await client.supplier(sid);
+      expect(d.events.single.type, 'supplier_created');
+      expect(d.destinationChanges.map((c) => c.status), [
+        'pending',
+        'approved',
+      ]);
+      expect(d.supplier.pendingChange?.newDestination, '0xBBB');
+    });
+
+    test('createSupplier envía los cuatro campos', () async {
+      final cap = Captured();
+      final client = clientFor(
+        (_) => jsonResponse(detailJson(status: 'pending_verification'), 201),
+        cap,
+      );
+      final d = await client.createSupplier(
+        name: 'Nuevo',
+        network: 'EVM',
+        asset: 'USDC',
+        registeredDestination: '0xAAA',
+      );
+      expect(jsonDecode(cap.body), {
+        'name': 'Nuevo',
+        'network': 'EVM',
+        'asset': 'USDC',
+        'registeredDestination': '0xAAA',
+      });
+      expect(d.supplier.status, 'pending_verification');
+    });
+
+    test(
+      'rejectSupplier envía reason; verifySupplier no envía cuerpo',
+      () async {
+        final cap = Captured();
+        final client = clientFor(
+          (_) => jsonResponse(detailJson(status: 'rejected'), 200),
+          cap,
+        );
+        await client.rejectSupplier(sid, 'Datos falsos');
+        expect(jsonDecode(cap.body), {'reason': 'Datos falsos'});
+        await client.verifySupplier(sid);
+        expect(cap.body, isEmpty);
+      },
+    );
+
+    test('requestDestinationChange envía newDestination y reason', () async {
+      final cap = Captured();
+      final client = clientFor(
+        (_) => jsonResponse(detailJson(pending: changeJson()), 201),
+        cap,
+      );
+      await client.requestDestinationChange(
+        sid,
+        newDestination: '0xBBB',
+        reason: 'Cambio de banco',
+      );
+      expect(jsonDecode(cap.body), {
+        'newDestination': '0xBBB',
+        'reason': 'Cambio de banco',
+      });
+    });
+
+    test('approve devuelve blockedOrders; reject envía reason', () async {
+      final cap = Captured();
+      var n = 3;
+      final client = clientFor((_) => jsonResponse(decisionJson(n), 200), cap);
+      final a = await client.approveDestinationChange(sid, cid);
+      expect(a.blockedOrders, 3);
+      expect(cap.body, isEmpty);
+      n = 0;
+      final r = await client.rejectDestinationChange(sid, cid, 'No procede');
+      expect(r.blockedOrders, 0);
+      expect(jsonDecode(cap.body), {'reason': 'No procede'});
+    });
+
+    test('los identificadores se codifican en la ruta', () async {
+      final cap = Captured();
+      final client = clientFor((_) => jsonResponse(detailJson(), 200), cap);
+      await client.supplier('a/b c');
+      expect(cap.request.url.path, '/api/suppliers/a%2Fb%20c');
+    });
+
+    test('advisorStatus parsea connected y label', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'status': 'not_connected',
+          'llm': false,
+          'label': 'Asesor pendiente de conexión',
+        }, 200),
+      );
+      final s = await client.advisorStatus();
+      expect(s.connected, isFalse);
+      expect(s.label, 'Asesor pendiente de conexión');
+    });
+
+    test('advise con textos, imagen y formulario', () async {
+      final cap = Captured();
+      final client = clientFor((_) => jsonResponse(replyJson, 200), cap);
+      final r = await client.advise(
+        messages: ['uno', 'dos'],
+        image: const AdvisorImage(mediaType: 'image/png', dataBase64: 'QUJD'),
+        form: AdvisorForm.collection(),
+      );
+      expect(jsonDecode(cap.body), {
+        'messages': [
+          {'text': 'uno'},
+          {'text': 'dos'},
+        ],
+        'image': {'mediaType': 'image/png', 'dataBase64': 'QUJD'},
+        'form': {'kind': 'cobranza'},
+      });
+      expect(r.semaphore, isNull);
+      expect(r.needsClarification, isFalse);
+    });
+
+    test('advise solo con formulario no envía claves vacías', () async {
+      final cap = Captured();
+      final client = clientFor((_) => jsonResponse(replyJson, 200), cap);
+      await client.advise(
+        form: AdvisorForm.store(
+          cashPrice: '7999.00',
+          payment: '149.00',
+          periodicity: 'semanal',
+          numberOfPayments: 104,
+        ),
+      );
+      final body = jsonDecode(cap.body) as Map<String, dynamic>;
+      expect(body.containsKey('image'), isFalse);
+      expect(body['messages'], isEmpty);
+      expect((body['form'] as Map)['cashPrice'], '7999.00');
+    });
+
+    testWidgets('advise espera hasta 45 s; el resto se rinde a los 15 s', (
+      tester,
+    ) async {
+      final never = Completer<http.Response>();
+      final client = ApiClient(
+        baseUrl: base,
+        token: 't',
+        httpClient: MockClient((_) => never.future),
+      );
+      ApiException? advisorError;
+      ApiException? ordersError;
+      final advising = client
+          .advise(messages: ['x'])
+          .then<void>(
+            (_) {},
+            onError: (Object e) => advisorError = e as ApiException,
+          );
+      final listing = client.orders().then<void>(
+        (_) {},
+        onError: (Object e) => ordersError = e as ApiException,
+      );
+      await tester.pump(const Duration(seconds: 16));
+      await listing;
+      expect(ordersError?.code, 'network_error');
+      expect(advisorError, isNull);
+      await tester.pump(const Duration(seconds: 30));
+      await advising;
+      expect(advisorError?.code, 'network_error');
+    });
+
+    test('409 invalid_state al verificar un proveedor ya resuelto', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'invalid_state',
+            'message': 'La solicitud ya fue resuelta.',
+          },
+        }, 409),
+      );
+      final e = await failure(() => client.approveDestinationChange(sid, cid));
+      expect(e.statusCode, 409);
+      expect(e.code, 'invalid_state');
+      expect(e.message, 'La solicitud ya fue resuelta.');
+    });
+
+    test('422 validation_failed con fields como lista', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'validation_failed',
+            'message': 'Revisa los datos.',
+            'fields': [
+              {
+                'field': 'name',
+                'message': 'Ya existe un proveedor con ese nombre.',
+              },
+              {
+                'field': 'registeredDestination',
+                'message': 'Destino inválido.',
+              },
+            ],
+          },
+        }, 422),
+      );
+      final e = await failure(
+        () => client.createSupplier(
+          name: 'N',
+          network: 'n',
+          asset: 'a',
+          registeredDestination: 'x',
+        ),
+      );
+      expect(e.code, 'validation_failed');
+      expect(e.fields['name'], 'Ya existe un proveedor con ese nombre.');
+      expect(e.fields['registeredDestination'], 'Destino inválido.');
+    });
+
+    test('503 advisor_not_connected conserva el código del servidor', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'advisor_not_connected',
+            'message': 'Asesor pendiente de conexión',
+          },
+        }, 503),
+      );
+      final e = await failure(() => client.advise(messages: ['hola']));
+      expect(e.statusCode, 503);
+      expect(e.code, 'advisor_not_connected');
+      expect(e.message, 'Asesor pendiente de conexión');
+    });
+
+    test('un SupplierDetail ilegible sale como ApiException', () async {
+      final client = clientFor((_) => jsonResponse({'id': 's'}, 200));
+      final e = await failure(() => client.supplier(sid));
+      expect(e.code, 'unknown');
+    });
+  });
+
   group('fixtures reales', () {
     bool missing(List<String> names) =>
         names.any((n) => !File('test/fixtures/$n').existsSync());

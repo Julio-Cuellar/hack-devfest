@@ -70,10 +70,57 @@ class FakeApi implements ApiClient {
 
   @override
   Future<ReviewResult> review(String id) => throw UnimplementedError();
+
+  @override
+  Future<SupplierDetail> supplier(String id) => throw UnimplementedError();
+
+  @override
+  Future<SupplierDetail> createSupplier({
+    required String name,
+    required String network,
+    required String asset,
+    required String registeredDestination,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<SupplierDetail> verifySupplier(String id) =>
+      throw UnimplementedError();
+
+  @override
+  Future<SupplierDetail> rejectSupplier(String id, String reason) =>
+      throw UnimplementedError();
+
+  @override
+  Future<SupplierDetail> requestDestinationChange(
+    String id, {
+    required String newDestination,
+    required String reason,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<ChangeDecision> approveDestinationChange(String id, String changeId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<ChangeDecision> rejectDestinationChange(
+    String id,
+    String changeId,
+    String reason,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<AdvisorStatus> advisorStatus() => throw UnimplementedError();
+
+  @override
+  Future<AdvisorReply> advise({
+    List<String> messages = const [],
+    AdvisorImage? image,
+    AdvisorForm? form,
+  }) => throw UnimplementedError();
 }
 
 Future<void> _enter(WidgetTester tester, String card) async {
-  tester.view.physicalSize = const Size(360, 640); // ancho de teléfono
+  tester.view.physicalSize = const Size(360, 1000); // ancho de teléfono
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(BovedaApp(clientFor: FakeApi.new));

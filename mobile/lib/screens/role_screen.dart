@@ -4,6 +4,7 @@ import '../api_client.dart';
 import '../models.dart';
 import '../widgets/labels.dart';
 import 'orders_screen.dart';
+import 'settings_screen.dart';
 
 class RoleScreen extends StatefulWidget {
   const RoleScreen({
@@ -37,7 +38,8 @@ class _RoleScreenState extends State<RoleScreen> {
     if (widget.tokenMissing(role)) {
       setState(() {
         _error =
-            'Falta el token de ${roleLabel(role)}. Ejecuta con '
+            'Falta el token de ${roleLabel(role)}. Configúralo en Ajustes '
+            '(engranaje) o ejecuta con '
             '--dart-define=${role == 'owner' ? 'OWNER_TOKEN' : 'ACCOUNTANT_TOKEN'}=<token>.';
       });
       return;
@@ -58,6 +60,19 @@ class _RoleScreenState extends State<RoleScreen> {
     }
   }
 
+  Future<void> _openSettings() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+    if (!mounted) return;
+    // Los ajustes pueden haber cambiado la URL o los tokens: se vuelve a
+    // elegir rol para no seguir con una sesión de la configuración anterior.
+    setState(() {
+      _chosen = null;
+      _session = null;
+      _error = null;
+    });
+  }
+
   void _continue() {
     final role = _chosen!;
     final session = _session!;
@@ -73,6 +88,16 @@ class _RoleScreenState extends State<RoleScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        actions: [
+          IconButton(
+            tooltip: 'Ajustes',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: _loadingRole == null ? _openSettings : null,
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
