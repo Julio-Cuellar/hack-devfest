@@ -101,7 +101,7 @@ class SessionSecurityIntegrationTest {
         String expired = session(owner, NOW);
         String revoked = session(owner, NOW.plusSeconds(3600));
         AuthSession revokedSession = sessions.findByTokenHash(SessionTokens.hash(revoked)).orElseThrow();
-        jdbc.update("update auth_sessions set revoked_at = ? where id = ?", NOW.minusSeconds(1), revokedSession.getId());
+        jdbc.update("update auth_sessions set revoked_at = ? where id = ?", java.sql.Timestamp.from(NOW.minusSeconds(1)), revokedSession.getId());
 
         for (String authorization : List.of(bearer(expired), bearer(revoked), bearer("bvs_missing-session"),
                 "Bearer ", "Basic " + SessionTokens.newToken())) {
