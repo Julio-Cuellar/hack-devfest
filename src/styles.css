@@ -1,0 +1,334 @@
+/* Capa de aplicación sobre el paquete de diseño (src/design: tokens.css + boveda-ui.css).
+   Aquí solo hay layout propio de la app; colores, tipografía y componentes salen de los tokens --bp-*. */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bp-bg-app);
+}
+.bp-root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.bp-root h1:focus {
+  outline: none;
+}
+
+/* Barra superior */
+.topbar {
+  background: var(--bp-bg-surface);
+  border-bottom: 1px solid var(--bp-border);
+}
+.topbar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--bp-space-2) var(--bp-space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bp-space-2) var(--bp-space-6);
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bp-touch-target);
+}
+.brand img {
+  height: 28px;
+  width: auto;
+  display: block;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bp-space-1) var(--bp-space-4);
+  align-items: center;
+  font-size: var(--bp-text-sm);
+}
+.nav a {
+  min-height: var(--bp-touch-target);
+  display: inline-flex;
+  align-items: center;
+  color: var(--bp-text);
+  font-weight: var(--bp-weight-medium);
+}
+.who {
+  color: var(--bp-text-muted);
+}
+a {
+  color: var(--bp-info-700);
+}
+
+/* Página */
+.page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--bp-space-6) var(--bp-space-4) var(--bp-space-10);
+  flex: 1;
+}
+.page-stack {
+  display: grid;
+  gap: var(--bp-space-5);
+}
+.footer {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--bp-space-4);
+  color: var(--bp-text-muted);
+  font-size: var(--bp-text-xs);
+}
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bp-space-2) var(--bp-space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+.title-row h1 {
+  overflow-wrap: anywhere;
+}
+.breadcrumb {
+  margin: 0;
+  font-size: var(--bp-text-sm);
+}
+.breadcrumb a {
+  min-height: var(--bp-touch-target);
+  display: inline-flex;
+  align-items: center;
+}
+.lead {
+  margin: 0;
+  color: var(--bp-text-muted);
+  max-width: 64ch;
+}
+.hint {
+  margin: var(--bp-space-2) 0 0;
+  font-size: var(--bp-text-xs);
+  color: var(--bp-text-muted);
+}
+.muted {
+  color: var(--bp-text-muted);
+}
+.skeleton {
+  display: grid;
+  gap: var(--bp-space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bp-space-3);
+}
+.alert-simulation {
+  border-style: dashed;
+  border-width: 2px;
+}
+.bp-alert .bp-alert__body p {
+  margin: 0 0 var(--bp-space-1);
+}
+.bp-alert .bp-alert__body p:last-child {
+  margin: 0;
+}
+
+/* Detalle: dos columnas en escritorio; una columna con acciones primero en móvil (data-priority) */
+.detail-grid {
+  align-items: start;
+}
+.compare-aside {
+  display: flex;
+  gap: var(--bp-space-2);
+  align-items: center;
+}
+.action-stack {
+  display: grid;
+  gap: var(--bp-space-2);
+}
+.action-stack .bp-btn {
+  width: 100%;
+}
+.reject-form {
+  display: grid;
+  gap: var(--bp-space-3);
+  margin-top: var(--bp-space-4);
+  padding-top: var(--bp-space-4);
+  border-top: 1px dashed var(--bp-border-strong);
+}
+
+/* Formularios */
+.form {
+  max-width: 560px;
+  display: grid;
+  gap: var(--bp-space-5);
+}
+.form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.form legend {
+  padding: 0;
+  margin-bottom: var(--bp-space-2);
+  font-size: var(--bp-text-sm);
+  font-weight: var(--bp-weight-medium);
+  display: flex;
+  gap: var(--bp-space-2);
+  align-items: center;
+}
+.radio {
+  display: flex;
+  gap: var(--bp-space-3);
+  align-items: flex-start;
+  min-height: var(--bp-touch-target);
+  padding: var(--bp-space-2) 0;
+}
+.radio input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--bp-tinta-800);
+}
+.radio label {
+  font-size: var(--bp-text-md);
+}
+.radio label .hint {
+  display: block;
+  margin: 0;
+}
+.bp-input[aria-invalid='true'],
+.bp-select[aria-invalid='true'],
+.bp-textarea[aria-invalid='true'] {
+  border-color: var(--bp-error-700);
+  border-width: 2px;
+}
+.bp-input,
+.bp-select {
+  min-height: var(--bp-touch-target);
+}
+
+/* Landing */
+.hero {
+  padding: var(--bp-space-6) 0;
+  display: grid;
+  gap: var(--bp-space-4);
+  justify-items: start;
+}
+.hero h1 {
+  font-size: var(--bp-text-2xl);
+  line-height: var(--bp-leading-tight);
+  font-weight: var(--bp-weight-semibold);
+  letter-spacing: var(--bp-tracking-tight);
+  margin: 0;
+  max-width: 22ch;
+}
+.eyebrow {
+  margin: 0;
+  font-size: var(--bp-text-xs);
+  font-weight: var(--bp-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bp-laton-500);
+}
+.steps {
+  margin: 0;
+  padding-left: var(--bp-space-6);
+  display: grid;
+  gap: var(--bp-space-3);
+}
+@media (min-width: 1024px) {
+  .hero h1 {
+    font-size: var(--bp-text-3xl);
+  }
+}
+
+/* Bandeja: la fila entera es el enlace (v1.1); en móvil pasa a tarjetas */
+.table-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.bp-table .link-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+.bp-table__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bp-space-1);
+  min-height: var(--bp-touch-target);
+  color: var(--bp-info-700);
+  font-weight: var(--bp-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bp-table tbody tr:focus-within {
+  outline: 3px solid var(--bp-focus);
+  outline-offset: -3px;
+}
+.bp-table__link:focus-visible {
+  outline: 3px solid var(--bp-focus);
+  outline-offset: 0;
+}
+@media (max-width: 767px) {
+  .bp-table--stack .link-cell {
+    grid-column: 2;
+    text-align: right;
+  }
+  .bp-table--stack td.status-cell {
+    grid-column: 1;
+  }
+  .bp-table--stack .bp-table__link {
+    min-height: var(--bp-touch-target);
+  }
+  .table-panel {
+    border-radius: var(--bp-radius-lg);
+  }
+}
+
+/* Controles de ejemplo (solo mock), al final de la pantalla */
+.mock-panel {
+  border: 2px dashed var(--bp-border-strong);
+  border-radius: var(--bp-radius-lg);
+  padding: var(--bp-space-3) var(--bp-space-4);
+  background: var(--bp-bg-surface);
+  font-size: var(--bp-text-sm);
+}
+.mock-panel summary {
+  cursor: pointer;
+  font-weight: var(--bp-weight-medium);
+  min-height: var(--bp-touch-target);
+  display: flex;
+  align-items: center;
+  gap: var(--bp-space-2);
+}
+.mock-panel .bp-field {
+  margin-top: var(--bp-space-2);
+  max-width: 360px;
+}
+
+/* Demo banner un poco más compacto en móvil */
+@media (max-width: 767px) {
+  .bp-demo-banner {
+    padding: var(--bp-space-2) var(--bp-space-4);
+  }
+  .page {
+    padding-top: var(--bp-space-5);
+  }
+}
+
+/* Cierre de accesibilidad */
+/* Los caracteres distintos no dependen solo del color: llevan subrayado. */
+.bp-compare__char--diff {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+/* El enlace «Saltar al contenido» cumple el objetivo táctil de 44 px al recibir foco. */
+.bp-skip {
+  min-height: var(--bp-touch-target);
+  display: inline-flex;
+  align-items: center;
+}
