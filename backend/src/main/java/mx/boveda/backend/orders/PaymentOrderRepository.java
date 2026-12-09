@@ -35,6 +35,16 @@ public interface PaymentOrderRepository extends JpaRepository<PaymentOrder, UUID
     int completeAttempt(@Param("id") UUID id, @Param("attempt") UUID attempt, @Param("from") OrderStatus from,
                         @Param("to") OrderStatus to, @Param("now") Instant now);
 
+    @Query("select o.id from PaymentOrder o where o.status = :status and o.updatedAt < :cutoff")
+    List<UUID> findIdsByStatusUpdatedBefore(@Param("status") OrderStatus status, @Param("cutoff") Instant cutoff);
+
+    /** Recuperación: solo pasa a review_unconfirmed si sigue en curso y sigue vencida. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update PaymentOrder o set o.status = :to, o.updatedAt = :now "
+            + "where o.id = :id and o.status = :from and o.updatedAt < :cutoff")
+    int expireAttempt(@Param("id") UUID id, @Param("from") OrderStatus from, @Param("to") OrderStatus to,
+                      @Param("cutoff") Instant cutoff, @Param("now") Instant now);
+
     /** Mueve la orden de un estado a otro con el motivo dado (rechazo, bloqueo). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update PaymentOrder o set o.status = :to, o.reason = :reason, o.updatedAt = :now "
