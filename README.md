@@ -71,16 +71,16 @@ Antes de implementar, confirmen con el equipo organizador qué operación del MC
 
 ## Entrega: abrir y recorrer la demo
 
-**Versión de entrega:** `3483b09` (rama `feat/rediseno-final`, PR #4). **Modo:** demostración con datos ficticios en un mock en memoria; la revisión es una simulación rotulada y la demo se detiene antes de firmar o enviar fondos. El backend de Julio (`feat/backend-rest`) y Tangem real son integraciones pendientes de esta versión.
+**Versión de entrega:** `703e22c` (rama `feat/rediseno-final`, PR #4). **Modo:** demostración con datos ficticios en un mock en memoria; la revisión es una simulación rotulada y la demo se detiene antes de firmar o enviar fondos. El backend de Julio (`feat/backend-rest`) y Tangem real son integraciones pendientes de esta versión.
 
-**Opción 1, sin instalar nada:** https://julio-cuellar.github.io/hack-devfest/ (HTTPS, funciona en el teléfono). Ojo: hoy publica el build de `0c2d4bf`; hasta que se vuelva a desplegar, no incluye la última mejora de bandeja y detalle.
+**Opción 1, sin instalar nada:** https://julio-cuellar.github.io/hack-devfest/ (HTTPS, funciona en el teléfono). Publica el build de `703e22c` (`DEPLOY.txt` en esa URL lo confirma). Se puede instalar como app: iPhone, Safari → Compartir → «Añadir a pantalla de inicio»; Android, Chrome → «Instalar». La instalación aún no se ha probado en teléfonos físicos (ver `design-handoff/entrega/ENTREGA.md`, sección 6).
 
 **Opción 2, en local (la versión exacta):**
 
 ```sh
 git clone https://github.com/Julio-Cuellar/hack-devfest
 cd hack-devfest
-git switch feat/rediseno-final        # debe estar en 3483b09 o posterior
+git switch feat/rediseno-final        # debe estar en 703e22c o posterior
 npm ci
 npm run dev
 ```

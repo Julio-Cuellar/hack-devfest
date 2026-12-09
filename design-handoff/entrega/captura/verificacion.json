@@ -1,28 +1,32 @@
 {
-  "base": "http://localhost:5177",
-  "fecha": "2026-12-09T22:35:47.137Z",
+  "base": "https://julio-cuellar.github.io/hack-devfest",
+  "fecha": "2026-12-09T22:50:48.092Z",
   "checks": {
-    "sha": "3483b09",
+    "sha": "703e22c",
     "modo": "demo (mock en memoria, simulación rotulada)",
-    "base": "http://localhost:5177",
+    "base": "https://julio-cuellar.github.io/hack-devfest",
+    "tarjetaApertura": {
+      "url": "https://julio-cuellar.github.io/hack-devfest/",
+      "qr": "/Users/miguelmontes/Downloads/hack-devfest/design-handoff/entrega/qr.png"
+    },
     "portadaTitular": "Verifica el destino antes de pagar",
     "portadaEjemplo": true,
     "bandeja": [
-      "Proveedor DemoCapturó Carla Contadora1250.00 USDC (prueba)Pendiente9 dic 2026, 3:40 p.m.Re",
-      "Proveedor DemoCapturó Carla Contadora1250.00 USDC (prueba)Bloqueada9 dic 2026, 3:35 p.m.Ve"
+      "Suministros Orión del Norte S.A. de C.V.Factura OR-2291 · 40 tramos de perfil PTR 4×418450",
+      "Suministros Orión del Norte S.A. de C.V.Factura OR-2291 · 40 tramos de perfil PTR 4×418450"
     ],
     "tecladoBandeja": {
       "focoInicial": "Bandeja de órdenes",
       "paradas": [
         {
           "tag": "A",
-          "texto": "Revisar de la orden de Proveedor Demo por 1250.0",
+          "texto": "Revisar de la orden de Suministros Orión del Nor",
           "visible": true,
           "anillo": "solid 3px"
         },
         {
           "tag": "A",
-          "texto": "Ver motivo de la orden de Proveedor Demo por 125",
+          "texto": "Ver motivo de la orden de Suministros Orión del ",
           "visible": true,
           "anillo": "solid 3px"
         },
@@ -34,7 +38,7 @@
         },
         {
           "tag": "BODY",
-          "texto": "Saltar al contenidoDatos ficticios de demostraci",
+          "texto": "Saltar al contenidoDatos ficticios · la revisión",
           "visible": false,
           "anillo": "none 3px"
         },
@@ -57,7 +61,7 @@
       "coincide": true
     },
     "tecladoDetalleB": {
-      "focoInicial": "Orden de Proveedor Demo",
+      "focoInicial": "Orden de Suministros Orión del Norte S.A. de C.V.",
       "paradas": [
         {
           "tag": "BUTTON",
@@ -79,7 +83,7 @@
         },
         {
           "tag": "BODY",
-          "texto": "Saltar al contenidoDatos ficticios de demostraci",
+          "texto": "Saltar al contenidoDatos ficticios · la revisión",
           "visible": false,
           "anillo": "none 3px"
         }
@@ -90,17 +94,30 @@
       "simulacion": true,
       "iniciadas": 1
     },
-    "videoSegundos": 26.933333,
+    "videoSegundos": 32.266667,
     "movilPortada": {
       "ancho": 390,
-      "comparacionArriba": 486,
+      "comparacionArriba": 478,
       "accionesEntrar": 0
     },
     "movilBandeja": {
       "ancho": 390,
       "filas": 2
     },
+    "movilOrdenA": {
+      "ancho": 390,
+      "estado": "Bloqueada",
+      "motivoAntesQueHistorial": true,
+      "comparacionAntesQueHistorial": true,
+      "revisar": false
+    },
+    "movilOrdenBAntes": {
+      "ancho": 390,
+      "resumenAntesQueComparacion": true,
+      "resumenYBotonEnPrimeraPantalla": true
+    },
     "movilOrdenB": {
+      "ancho": 390,
       "simulacionVisible": true,
       "estado": "Revisión solicitada (simulación)"
     }

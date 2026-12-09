@@ -1,6 +1,12 @@
 # Bóveda PyME: paquete de entrega
 
-Actualizado el 9 de diciembre de 2026. **Versión de entrega: `3483b09`** (rama `feat/rediseno-final`, PR #4; este paquete es el PR #5). Modo de la entrega: **demostración con mock etiquetado**. El backend de Julio y Tangem real son integraciones pendientes de esta versión. Capturas, video y `verificacion.json` se regeneraron desde `3483b09` en una copia limpia (`npm ci`, `npm run build` y `npm run dev`).
+Actualizado el 9 de diciembre de 2026. **Versión de entrega: `703e22c`** (rama `feat/rediseno-final`, PR #4; este paquete es el PR #5). Modo de la entrega: **demostración con mock etiquetado**. El backend de Julio y Tangem real son integraciones pendientes de esta versión.
+
+**Abrir la demo:** https://julio-cuellar.github.io/hack-devfest/ (HTTPS). El sitio sirve exactamente `703e22c`: https://julio-cuellar.github.io/hack-devfest/DEPLOY.txt lo declara y el paquete JS publicado (`index-vu9r2tzT.js`) es el mismo que produce `npm run build` en una copia limpia de ese commit. QR: `qr.png`.
+
+**Recorrido en 1 minuto:** abrir la URL (o escanear el QR) → **Abrir Bóveda** → **Dueño**, código `demo` → **Orden A** (Bloqueada): «Ver motivo» y buscar el carácter alterado `9` frente a `d` → volver a la bandeja → **Orden B** (Pendiente): «Revisar» y «Solicitar revisión» → «Revisión solicitada (simulación)».
+
+**Instalar en el teléfono** (no verificado en teléfono físico, ver sección 6): iPhone, Safari → Compartir → «Añadir a pantalla de inicio». Android, Chrome → botón «Instalar» de la portada o menú ⋮ → «Instalar aplicación». Abrir desde el icono.
 
 ## 1. Estado de los requisitos
 
@@ -17,23 +23,28 @@ Preguntas pendientes para la mesa: enlace de Kaggle, campos y archivos obligator
 
 ## 2. Qué se probó y qué no
 
-Probado en `3483b09` (resultados en `captura/verificacion.json`, generado por `captura/recorrido.mjs`):
+Resultados en `captura/verificacion.json`, generado por `captura/recorrido.mjs` **contra la URL pública HTTPS** (sirviendo `703e22c`). Cada fila indica el nivel de la prueba:
 
-| Comprobación | Resultado |
-|---|---|
-| `npm ci` y `npm run build` desde un clon limpio de `3483b09` | Pasan |
-| Orden A | Estado «Bloqueada», motivo visible primero, «1 de 40 caracteres no coinciden», sin botón de revisión |
-| Orden B | Pendiente y «Coincide»; con un doble clic queda **un solo** «Solicitud de revisión iniciada» y «Revisión solicitada (simulación)» |
-| Móvil 390 px | **Emulación de Chrome** (390 × 844, escala 2, modo móvil): sin desplazamiento horizontal; en la orden B se pulsa «Solicitar revisión» y se espera la etiqueta de simulación antes de capturar. No es un teléfono físico |
-| Acceso | Con `npm run dev` el código `demo` abre la bandeja (rol Dueño) |
-| Teclado | Pruebas con Tab real por el protocolo de Chrome (en `verificacion.json`): un solo tope por enlace de fila («Revisar», «Ver motivo»), anillo de foco de 3 px visible en cada parada, el foco inicial del detalle es el título y en la orden B se llega a «Solicitar revisión» y «Rechazar» |
+| Comprobación | Nivel | Resultado |
+|---|---|---|
+| `npm ci` y `npm run build` desde un clon limpio de `703e22c` | Escritorio | Pasan; mismo bundle que el publicado |
+| `DEPLOY.txt` y bundle en la URL HTTPS | Escritorio | Declaran `703e22c`; manifiesto, iconos y `sw.js` responden 200 |
+| Orden A | Escritorio y emulación | «Bloqueada», motivo antes que el historial, «1 de 40 caracteres no coinciden» (posición 40, `d` → `9`), sin botón de revisión |
+| Orden B | Escritorio y emulación | Pendiente y «Coincide»; con doble clic queda **un solo** «Solicitud de revisión iniciada» y «Revisión solicitada (simulación)» |
+| Móvil 390 px | **Emulación de Chrome** (390 × 844, escala 2, modo móvil) | Sin desplazamiento horizontal en portada, bandeja, A y B; en A el motivo y la comparación van antes del historial; en B el resumen (importe, proveedor y destino) y «Solicitar revisión» caben en la primera pantalla. **No es un teléfono físico** |
+| Teclado | Escritorio | Tab real por el protocolo de Chrome: un solo tope por fila de la bandeja, anillo de foco de 3 px en cada parada, foco inicial del detalle en el título y en B se llega a «Solicitar revisión» y «Rechazar» |
+| Instalación (PWA) | Solo archivos servidos | Manifiesto con `display: standalone`, iconos 192/512/maskable y `apple-touch-icon` accesibles por HTTPS. **La instalación no se probó en ningún teléfono ni en el navegador de captura** |
+| iPhone físico | **No probado** | [PENDIENTE] |
+| Android físico | **No probado** | [PENDIENTE] |
+
+**Datos de prueba** (los mismos en A y B; ver `src/mocks/data.ts`): proveedor *Suministros Orión del Norte S.A. de C.V.* (ficticio), concepto «Factura OR-2291 · 40 tramos de perfil PTR 4×4», importe 18,450.00 USDC de prueba en Sepolia (red de prueba). El destino registrado es el vector público de prueba de **ERC-55**, sección «Test Cases», https://github.com/ethereum/ERCs/blob/master/ERCS/erc-55.md: `0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed`. El destino de A es el mismo con el último carácter cambiado (`d` → `9`); **esa variante no es un vector publicado**, la construimos para la demostración. Todo lo que dice «Revisión solicitada» es simulado y está rotulado; nada de esta versión proviene de una integración real.
 
 Limitaciones que siguen abiertas:
 
 - **Los datos son un mock en memoria.** Recargar la página reinicia las órdenes, así que «la orden A conserva su bloqueo al recargar» **no está demostrado** en esta versión; solo lo garantizaría un servidor con base de datos.
 - **Backend de Julio sin ejecutar.** La rama `feat/backend-rest` (`cf425bd`, Spring Boot, Java 21, PostgreSQL) trae el API REST, pero esta máquina no tiene JDK, así que no se arrancó ni se probó. Su contrato difiere del que consume el frontend (autenticación Bearer y `GET /api/me` en lugar de `/api/session`; órdenes con `supplier.{id,name}` y `registeredDestinationSnapshot`; lista como `{items: [...]}`; revisión que devuelve `{order, outcome, integration:{mode,label}}`). El frontend no lo consume todavía; conectarlo exige adaptar `src/api/client.ts` y probarlo contra el servidor en marcha.
 - **Tangem real: no probado.** Ninguna pantalla de esta entrega es una confirmación de Tangem.
-- **iPhone y Android físicos: no probados.** La instalación (PWA) solo se verificó en local (manifiesto, iconos, service worker activo).
+- **iPhone y Android físicos: no probados.** No puedo operar teléfonos desde esta máquina; el 390 px es emulación de Chrome y la instalación solo se verificó a nivel de archivos servidos. La lista para probarlos está en la sección 6.
 
 ## 3. Texto para Kaggle
 
@@ -68,12 +79,12 @@ Limitaciones que siguen abiertas:
 ```sh
 git clone https://github.com/Julio-Cuellar/hack-devfest
 cd hack-devfest
-git switch feat/rediseno-final   # 3483b09; o main cuando Julio fusione el PR #4
+git switch feat/rediseno-final   # 703e22c; o main cuando Julio fusione el PR #4
 npm ci
 npm run dev
 ```
 
-Abrir la dirección que imprime la terminal (por defecto `http://localhost:5173`), pulsar **Abrir Bóveda**, elegir **Dueño**, código `demo`.
+O, sin instalar nada, abrir https://julio-cuellar.github.io/hack-devfest/. En local, abrir la dirección que imprime la terminal (por defecto `http://localhost:5173`), pulsar **Abrir Bóveda**, elegir **Dueño**, código `demo`.
 Orden A: «Ver motivo» en la orden Bloqueada.
 Orden B: «Revisar» en la orden Pendiente y «Solicitar revisión». La demostración responde con la simulación rotulada; otros resultados se eligen en «Controles de la demostración» (pie de página).
 
@@ -88,17 +99,17 @@ Orden B: «Revisar» en la orden Pendiente y «Solicitar revisión». La demostr
 | 18 a 26 s | Orden B, «Solicitar revisión» y distintivo | «La orden B coincide y pasa a revisión humana.» |
 | 26 a 30 s | Distintivo «Revisión solicitada (simulación)» en pantalla | «En esta demo, la revisión es una simulación. Nada se firma ni se envía.» |
 
-Unas 60 palabras, a ritmo de 2 por segundo. El video regenerado dura 25,9 s, sin voz; alcanza para el guion hasta el cierre con el distintivo visible.
+Unas 60 palabras, a ritmo de 2 por segundo. El video regenerado dura 32,3 s, sin voz; alcanza para el guion hasta el cierre con el distintivo visible.
 
 ## 5. Material regenerado (`captura/`)
 
-Generado desde `3483b09` contra `npm run dev`, con `captura/recorrido.mjs` (Node ≥ 22, Google Chrome y ffmpeg; sin dependencias que instalar):
+Generado desde `703e22c` contra la URL pública HTTPS, con `captura/recorrido.mjs` (Node ≥ 22, Google Chrome y ffmpeg; sin dependencias que instalar):
 
-- `recorrido.mp4`: 26,9 s, 1280 × 720, sin voz. Muestra la portada, la bandeja, la orden A bloqueada con el carácter alterado y la orden B con «Revisión solicitada (simulación)» legible hasta el final.
-- Escritorio: `portada-escritorio.png`, `bandeja-escritorio.png`, `orden-A-escritorio.png`, `orden-A-caracter.png`, `orden-B-pendiente.png`, `orden-B-simulacion.png`.
-- Móvil 390 px (emulación): `movil-portada.png`, `movil-bandeja.png`, `movil-orden-B-pendiente.png` y `movil-orden-B.png` (tras «Solicitar revisión», con la etiqueta de simulación).
-- `verificacion.json`: SHA, modo y los resultados medidos (orden A y B, doble clic, teclado, 390 px).
-- `../kaggle-portada-1120x560.png` y `../portada.html`: portada con el símbolo simplificado.
+- `recorrido.mp4`: 32,3 s, 1280 × 720, sin voz. Abre con la tarjeta «Abre Bóveda PyME en tu teléfono» (QR, URL y pasos), muestra la portada, el acceso como Dueño, la bandeja, la orden A bloqueada con el carácter alterado señalado y la orden B con «Solicitar revisión» y «Revisión solicitada (simulación)» legible hasta el final. **No incluye la instalación**, porque no se probó en teléfono.
+- Escritorio: `apertura-qr.png`, `portada-escritorio.png`, `bandeja-escritorio.png`, `orden-A-escritorio.png`, `orden-A-caracter.png`, `orden-B-pendiente.png`, `orden-B-simulacion.png`.
+- Móvil 390 px (emulación): `movil-portada.png`, `movil-bandeja.png`, `movil-orden-A.png`, `movil-orden-B-pendiente.png` y `movil-orden-B.png` (tras «Solicitar revisión», con la etiqueta de simulación).
+- `verificacion.json`: SHA, URL, modo y los resultados medidos (orden A y B, doble clic, teclado, 390 px).
+- `../kaggle-portada-1120x560.png` y `../portada.html`: portada con el símbolo simplificado y el mismo destino de prueba.
 - `../qr.png` y `../qr.svg`: QR de la sección 6.
 
 Durante las tomas de portada el script oculta el botón «Instalar» solo en el navegador de captura; la app no cambia.
@@ -106,42 +117,63 @@ Durante las tomas de portada el script oculta el botón «Instalar» solo en el 
 Para repetirlo:
 
 ```sh
-git switch feat/rediseno-final   # 3483b09
+# Contra la URL publicada (opcional: QR_URL y QR_PNG añaden la tarjeta de apertura con el QR):
+QR_URL=https://julio-cuellar.github.io/hack-devfest/ QR_PNG=design-handoff/entrega/qr.png \
+  node design-handoff/entrega/captura/recorrido.mjs https://julio-cuellar.github.io/hack-devfest design-handoff/entrega/captura/ 703e22c
+
+# O contra una copia local:
+git switch feat/rediseno-final   # 703e22c
 npm ci && npm run dev -- --port 5177
-node design-handoff/entrega/captura/recorrido.mjs http://localhost:5177 design-handoff/entrega/captura/ 3483b09
+node design-handoff/entrega/captura/recorrido.mjs http://localhost:5177 design-handoff/entrega/captura/ 703e22c
 ```
 
-**Otro camino (PR #3), sin actualizar:** `generar.sh`, `generar.py` y `captura/recorrido.py` generan material con Python y Playwright. Siguen en el repo, pero sus selectores son los de la interfaz anterior («Abrir demo», «Ver detalle», panel de controles) y no se probaron contra `3483b09`; `generar.py` también es lo que produce el QR con `segno`. Para esta entrega se usó `recorrido.mjs`.
+**Otro camino (PR #3), sin actualizar:** `generar.sh`, `generar.py` y `captura/recorrido.py` generan material con Python y Playwright. Siguen en el repo, pero sus selectores son los de la interfaz anterior («Abrir demo», «Ver detalle», panel de controles) y no se probaron contra `703e22c`; `generar.py` también es lo que produce el QR con `segno`. Para esta entrega se usó `recorrido.mjs`.
 
 ## 6. URL pública, QR y teléfonos
 
-- **URL:** https://julio-cuellar.github.io/hack-devfest/ (GitHub Pages, rama `gh-pages`, publicada por Julio). Comprobado el 9 de dic desde Chrome de escritorio: abre «Bóveda PyME» por HTTPS, el acceso `demo` funciona, la orden A queda bloqueada con motivo y sin botón de revisión, la orden B con doble clic deja un solo intento y muestra «Revisión solicitada (simulación)»; el manifiesto y el service worker están activos.
-- **Desfase:** esa publicación es un build de `0c2d4bf` (según `DEPLOY.txt`), no de `3483b09`. Para publicar la versión de entrega:
+- **URL:** https://julio-cuellar.github.io/hack-devfest/ (GitHub Pages, rama `gh-pages`). Publicada el 9 de dic desde `703e22c` (commit `911980d` de `gh-pages`).
+- **Verificación de que sirve esa versión:** `DEPLOY.txt` en la URL dice «Build de 703e22ce1cb57a6682a3975acc42ed044916cabd»; el HTML publicado carga `assets/index-vu9r2tzT.js` y `assets/index-Ndkv-bQY.css`, idénticos a los de `npm run build` en una copia limpia de `703e22c`. El recorrido completo (A, B, doble clic, teclado, 390 px) se ejecutó contra esa URL.
+- **Para volver a publicar** (si cambia el commit):
 
   ```sh
-  git clone --branch feat/rediseno-final git@github.com:Julio-Cuellar/hack-devfest.git app && cd app && git rev-parse --short HEAD   # 3483b09
+  git clone --branch feat/rediseno-final git@github.com:Julio-Cuellar/hack-devfest.git app && cd app && git rev-parse HEAD
   npm ci && npm run build
   git clone --branch gh-pages git@github.com:Julio-Cuellar/hack-devfest.git ../pages
-  rsync -a --delete --exclude .git --exclude .nojekyll --exclude DEPLOY.txt dist/ ../pages/
-  cd ../pages && echo "Build de 3483b09 (feat/rediseno-final), modo mock con simulacion visible. Sin backend." > DEPLOY.txt
-  git add -A && git commit -m "deploy: build de 3483b09" && git push origin gh-pages
+  rsync -a --delete --exclude .git --exclude .nojekyll dist/ ../pages/
+  cd ../pages && echo "Build de <SHA completo> (feat/rediseno-final), modo mock con simulacion visible. Sin backend." > DEPLOY.txt
+  git add -A && git commit -m "deploy: build de <SHA corto>" && git push origin gh-pages
   ```
 
-- **QR:** `qr.png` y `qr.svg` apuntan a la URL exacta de arriba (`https://julio-cuellar.github.io/hack-devfest/`). Se generó con `segno` y se comprobó decodificándolo con el detector de códigos de Chrome: lee exactamente esa URL. Si la URL cambia, hay que regenerarlo.
-- **Prueba en teléfonos: pendiente, registrar por separado.**
+- **QR:** `qr.png` y `qr.svg` apuntan a la URL exacta de arriba. Se generó con `segno` y se comprobó decodificándolo con el detector de códigos de Chrome: lee esa URL, y esa URL abre `703e22c`. Si la URL cambia, hay que regenerarlo.
+- **Service worker:** guarda solo la interfaz; las navegaciones van primero a la red, así que un teléfono que tenía la versión anterior carga la nueva al abrir con conexión.
+- **Los datos son un mock en memoria:** al cerrar o recargar la app, las órdenes vuelven a su estado inicial. Es esperado en esta versión.
 
-  | Dispositivo | Abrir la URL con el QR | Instalar en pantalla de inicio |
-  |---|---|---|
-  | iPhone (Safari) | [PENDIENTE: modelo, iOS, resultado] | [PENDIENTE] |
-  | Android (Chrome) | [PENDIENTE: modelo, Android, resultado] | [PENDIENTE] |
+### Prueba en teléfonos físicos: pendiente, registrar por separado
 
-  Instalar: iPhone, Compartir → «Añadir a pantalla de inicio»; Android, botón «Instalar» de la portada o menú ⋮. No se anuncia la instalación hasta que ambas filas estén verificadas en teléfonos físicos.
+No puedo operar teléfonos desde esta máquina. Lo verificado y lo pendiente, por nivel:
+
+| Nivel | Qué | Estado |
+|---|---|---|
+| Escritorio (Chrome) | URL HTTPS, `DEPLOY.txt`, A, B, doble clic, teclado, manifiesto/SW servidos | Verificado el 9 dic |
+| Emulación (Chrome, 390 × 844) | A y B sin desplazamiento horizontal, orden de bloques, botón en primera pantalla | Verificado el 9 dic |
+| iPhone físico (Safari) | Abrir con el QR, instalar, abrir desde el icono, A y B | **[PENDIENTE: modelo, iOS, resultado]** |
+| Android físico (Chrome) | Abrir con el QR, instalar, abrir desde el icono, A y B | **[PENDIENTE: modelo, Android, resultado]** |
+
+**Lista para iPhone (Safari):**
+1. Escanear `qr.png` con la cámara, o abrir la URL en Safari. Debe verse «Bóveda PyME» con la franja «Datos ficticios».
+2. Compartir → «Añadir a pantalla de inicio» → Añadir. Abrir **desde el icono**: debe verse sin barra de Safari.
+3. Abrir Bóveda → Dueño, código `demo`. **A:** «Ver motivo»; comprobar «Orden bloqueada», el carácter marcado y que no hay botón de revisión. **B:** «Revisar» → «Solicitar revisión», tocar dos veces rápido: debe quedar un solo «Solicitud de revisión iniciada» y «Revisión solicitada (simulación)».
+4. Comprobar: sin desplazamiento lateral, botones fáciles de tocar, texto legible sin hacer zoom (los campos no deben ampliar la pantalla al enfocarse).
+
+**Lista para Android (Chrome):** igual, pero instalando con el botón «Instalar» de la portada o con ⋮ → «Instalar aplicación», y abriendo desde el icono del cajón de apps o de la pantalla de inicio.
+
+Anotar en la tabla de arriba modelo, versión del sistema y resultado de cada paso, y capturas si fallara alguno. Mientras esas filas sigan en [PENDIENTE], no se anuncia la instalación como probada.
 
 ## 7. Lista de cierre
 
 - [ ] Enlace de Kaggle y archivos obligatorios confirmados con la mesa
-- [ ] Julio revisa y fusiona el PR #4 (`3483b09`) y este PR #5
-- [ ] Julio vuelve a publicar `gh-pages` con `3483b09` (comandos en la sección 6)
+- [ ] Julio revisa y fusiona el PR #4 (`703e22c`) y este PR #5
+- [x] `gh-pages` publicada con `703e22c` y verificada con `DEPLOY.txt` (sección 6)
 - [ ] Decidir si se integra el backend de Julio (requiere JDK 21 para probarlo y adaptar el cliente)
 - [ ] QR y URL probados en iPhone y Android físicos (tabla de la sección 6)
 - [ ] Writeup de Kaggle con portada, descripción, video y enlaces

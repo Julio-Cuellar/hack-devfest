@@ -4,9 +4,10 @@
 // Maneja Chrome por el protocolo DevTools, repite el recorrido (portada → A bloqueada → B con simulación),
 // comprueba lo que afirma la entrega y escribe verificacion.json junto a las capturas.
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const BASE = (process.argv[2] ?? '').replace(/\/$/, '')
 const OUT = process.argv[3]
@@ -67,6 +68,7 @@ const js = async (expression) => {
   return r.result.value
 }
 const shot = async (file) => writeFileSync(join(OUT, file), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'))
+const DIR = dirname(fileURLToPath(import.meta.url))
 const viewport = (w, h, mobile = false) =>
   send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: mobile ? 2 : 1, mobile })
 
@@ -131,6 +133,25 @@ await send('Page.enable')
 
 // ===== Escritorio 1280×720 =====
 await viewport(1280, 720)
+// Tarjeta inicial: cómo abrir la app (QR + pasos). Solo si hay QR junto a las capturas y se pasa QR_URL.
+const qrFile = process.env.QR_PNG ?? join(DIR, '..', 'qr.png')
+if (process.env.QR_URL && existsSync(qrFile)) {
+  const qr = readFileSync(qrFile).toString('base64')
+  const html = `<!doctype html><meta charset=utf-8><style>
+    body{margin:0;height:720px;display:grid;grid-template-columns:1fr 360px;align-items:center;gap:64px;padding:0 96px;box-sizing:border-box;background:#0F1A2E;color:#fff;font:400 24px/1.4 'IBM Plex Sans',system-ui,sans-serif}
+    h1{font-size:52px;line-height:1.1;margin:0 0 24px;font-weight:600} .u{font:500 26px 'IBM Plex Mono',monospace;color:#C9A15A;margin:0 0 32px;overflow-wrap:anywhere}
+    ol{margin:0;padding-left:28px;display:grid;gap:10px;color:#C9D2E0} b{color:#fff}
+    .q{background:#fff;padding:20px;border-radius:16px}.q img{display:block;width:320px;height:320px}
+    small{display:block;margin-top:16px;color:#9FB2D1;text-align:center;font-size:18px}</style>
+    <div><h1>Abre Bóveda PyME en tu teléfono</h1><p class=u>${process.env.QR_URL}</p>
+    <ol><li>Escanea el QR o abre la dirección.</li><li>Pulsa <b>Abrir Bóveda</b>, elige <b>Dueño</b>, código <b>demo</b>.</li><li><b>Orden A:</b> «Ver motivo» y busca el carácter alterado.</li><li><b>Orden B:</b> «Revisar» y «Solicitar revisión».</li></ol></div>
+    <div><div class=q><img alt="QR" src="data:image/png;base64,${qr}"></div><small>Datos ficticios · revisión simulada</small></div>`
+  await send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) })
+  await sleep(800)
+  checks.tarjetaApertura = { url: process.env.QR_URL, qr: qrFile }
+  await hold(4500)
+  await shot('apertura-qr.png')
+}
 await open('/')
 checks.portadaTitular = await js(`document.querySelector('h1').textContent`)
 checks.portadaEjemplo = await js(`!!__q('.bp-badge', 'Ejemplo')`)
@@ -196,8 +217,15 @@ await shot('movil-portada.png')
 await login('owner')
 checks.movilBandeja = await js(`({ ancho: document.documentElement.scrollWidth, filas: document.querySelectorAll('tbody tr').length })`)
 await shot('movil-bandeja.png')
+await js(`__click('a', 'Ver motivo')`)
+await sleep(1200)
+checks.movilOrdenA = await js(`(() => { const top = (sel) => document.querySelector(sel)?.getBoundingClientRect().top ?? Infinity; const hist = top('[class*=timeline]'); return { ancho: document.documentElement.scrollWidth, estado: __q('.detail-head .bp-badge')?.textContent, motivoAntesQueHistorial: top('.bp-status-head') < hist, comparacionAntesQueHistorial: top('.bp-compare') < hist, revisar: !!__q('button', 'Solicitar revisión') } })()`)
+await shot('movil-orden-A.png')
+await js(`__click('a', 'Bandeja')`)
+await sleep(900)
 await js(`__click('a', 'Revisar')`)
 await sleep(1200)
+checks.movilOrdenBAntes = await js(`(() => { const top = (sel) => document.querySelector(sel)?.getBoundingClientRect().top ?? Infinity; const btn = __q('button', 'Solicitar revisión').getBoundingClientRect(); const sum = document.querySelector('.bp-auth-summary').getBoundingClientRect(); return { ancho: document.documentElement.scrollWidth, resumenAntesQueComparacion: top('.bp-auth-summary') < top('.bp-compare'), resumenYBotonEnPrimeraPantalla: sum.top >= 0 && btn.bottom <= innerHeight } })()`)
 await shot('movil-orden-B-pendiente.png')
 await js(`__click('button', 'Solicitar revisión')`)
 // Espera a que aparezca la etiqueta de simulación (hasta 8 s) antes de capturar
@@ -206,7 +234,7 @@ for (let i = 0; i < 40 && !simulacionVisible; i++) {
   await sleep(200)
   simulacionVisible = await js(`!!__q('.bp-alert', 'Revisión solicitada (simulación)')`)
 }
-checks.movilOrdenB = { simulacionVisible, estado: await js(`__q('.detail-head .bp-badge')?.textContent`) }
+checks.movilOrdenB = { ancho: await js(`document.documentElement.scrollWidth`), simulacionVisible, estado: await js(`__q('.detail-head .bp-badge')?.textContent`) }
 await js(`window.scrollTo(0, 0)`)
 await sleep(300)
 await shot('movil-orden-B.png')
