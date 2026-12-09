@@ -22,9 +22,13 @@ import org.springframework.stereotype.Component;
 public class DemoDataLoader implements ApplicationRunner {
 
     public static final UUID SUPPLIER_ID = UUID.fromString("33333333-3333-4333-8333-333333333301");
-    static final String REGISTERED = "0x7A00000000000000000000000000000000000B01";
-    static final String ALTERED = "0x7A00000000000000000000000000000000000BAD";
-    static final String AMOUNT = "1500.00";
+    // Mismos datos de ejemplo que el frontend (vectores públicos EIP-55 sin fondos). Red y activo son
+    // rótulos hasta que la mesa técnica confirme el entorno de prueba de Tangem.
+    static final String REGISTERED = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
+    static final String ALTERED = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAe9";
+    static final String AMOUNT = "1250.00";
+    static final String NETWORK = "EVM · red de prueba (por confirmar)";
+    static final String ASSET = "USDC (prueba)";
 
     private final SupplierRepository suppliers;
     private final OrderService orders;
@@ -39,7 +43,7 @@ public class DemoDataLoader implements ApplicationRunner {
         if (suppliers.existsById(SUPPLIER_ID)) {
             return;
         }
-        suppliers.save(new Supplier(SUPPLIER_ID, "Distribuidora Norte", "SEPOLIA", "USDC", REGISTERED));
+        suppliers.save(new Supplier(SUPPLIER_ID, "Proveedor Demo", NETWORK, ASSET, REGISTERED));
         String supplier = SUPPLIER_ID.toString();
         orders.create(new CreateOrderRequest(supplier, AMOUNT, ALTERED));    // Orden A: destino alterado
         orders.create(new CreateOrderRequest(supplier, AMOUNT, REGISTERED)); // Orden B: destino coincide

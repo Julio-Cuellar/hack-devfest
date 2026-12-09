@@ -48,6 +48,21 @@ class DemoDataLoaderTest {
     }
 
     @Test
+    void usesTheSameExampleDataAsTheFrontendWalkthrough() throws Exception {
+        new DemoDataLoader(suppliers, orderService).run(null);
+
+        var supplier = suppliers.findById(DemoDataLoader.SUPPLIER_ID).orElseThrow();
+        assertThat(supplier.getName()).isEqualTo("Proveedor Demo");
+        assertThat(supplier.getRegisteredDestination()).isEqualTo("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed");
+        assertThat(supplier.getNetwork()).isEqualTo("EVM · red de prueba (por confirmar)");
+        assertThat(supplier.getAsset()).isEqualTo("USDC (prueba)");
+        var blocked = orders.findAllNewestFirst().stream()
+                .filter(o -> o.getStatus() == OrderStatus.BLOCKED).findFirst().orElseThrow();
+        assertThat(blocked.getRequestedDestination()).isEqualTo("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAe9");
+        assertThat(blocked.getAmount()).isEqualByComparingTo("1250.00");
+    }
+
+    @Test
     void runningTwiceDoesNotDuplicateData() throws Exception {
         var loader = new DemoDataLoader(suppliers, orderService);
         loader.run(null);
