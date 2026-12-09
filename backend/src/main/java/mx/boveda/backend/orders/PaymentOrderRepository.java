@@ -21,6 +21,20 @@ public interface PaymentOrderRepository extends JpaRepository<PaymentOrder, UUID
     @Query("select o from PaymentOrder o join fetch o.supplier order by o.createdAt desc, o.id desc")
     List<PaymentOrder> findAllNewestFirst();
 
+    /** Reclamo atómico: solo una solicitud gana la orden pending. 0 filas = alguien se adelantó. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update PaymentOrder o set o.status = :to, o.reviewAttemptId = :attempt, o.updatedAt = :now "
+            + "where o.id = :id and o.status = :from")
+    int claim(@Param("id") UUID id, @Param("from") OrderStatus from, @Param("to") OrderStatus to,
+              @Param("attempt") UUID attempt, @Param("now") Instant now);
+
+    /** Cierra el intento: solo el dueño del intento, y solo si sigue en review_in_progress, lo resuelve. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update PaymentOrder o set o.status = :to, o.updatedAt = :now "
+            + "where o.id = :id and o.reviewAttemptId = :attempt and o.status = :from")
+    int completeAttempt(@Param("id") UUID id, @Param("attempt") UUID attempt, @Param("from") OrderStatus from,
+                        @Param("to") OrderStatus to, @Param("now") Instant now);
+
     /** Mueve la orden de un estado a otro con el motivo dado (rechazo, bloqueo). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update PaymentOrder o set o.status = :to, o.reason = :reason, o.updatedAt = :now "

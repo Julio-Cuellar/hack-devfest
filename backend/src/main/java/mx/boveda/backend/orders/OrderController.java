@@ -20,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderService service;
+    private final OrderReviewService reviewService;
 
-    public OrderController(OrderService service) {
+    public OrderController(OrderService service, OrderReviewService reviewService) {
         this.service = service;
+        this.reviewService = reviewService;
     }
 
     @PostMapping
@@ -46,6 +48,12 @@ public class OrderController {
     @PreAuthorize("hasRole('OWNER')")
     public OrderResponse reject(@PathVariable String id, @RequestBody(required = false) RejectOrderRequest request) {
         return service.reject(parseId(id), request == null ? null : request.reason());
+    }
+
+    @PostMapping("/{id}/review")
+    @PreAuthorize("hasRole('OWNER')")
+    public ReviewResponse review(@PathVariable String id) {
+        return reviewService.review(parseId(id));
     }
 
     /** Un id que no es UUID no puede existir: se responde 404 con el formato único de error. */

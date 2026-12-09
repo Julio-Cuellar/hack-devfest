@@ -66,6 +66,12 @@ public class OrderService {
         return orders.findAllNewestFirst().stream().map(o -> OrderResponse.from(o, null)).toList();
     }
 
+    /** Orden actual sin historial: es el cuerpo "order" de los errores 409 y 503. */
+    @Transactional(readOnly = true)
+    public OrderResponse summary(UUID id) {
+        return OrderResponse.from(load(id), null);
+    }
+
     @Transactional(readOnly = true)
     public OrderResponse detail(UUID id) {
         return withEvents(load(id));
