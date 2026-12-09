@@ -6,6 +6,7 @@ export type Route =
   | { name: 'login' }
   | { name: 'inbox' }
   | { name: 'new' }
+  | { name: 'demo' }
   | { name: 'detail'; id: string }
   | { name: 'notfound' }
 
@@ -13,6 +14,7 @@ export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, '') || '/'
   if (path === '/') return { name: 'landing' }
   if (path === '/entrar') return { name: 'login' }
+  if (path === '/demo') return { name: 'demo' }
   if (path === '/app') return { name: 'inbox' }
   if (path === '/app/nueva') return { name: 'new' }
   const m = /^\/app\/ordenes\/([\w-]+)$/.exec(path)
@@ -34,6 +36,7 @@ export const href = {
   landing: '#/',
   login: '#/entrar',
   inbox: '#/app',
+  demo: '#/demo',
   new: '#/app/nueva',
   detail: (id: string) => `#/app/ordenes/${id}`,
 }

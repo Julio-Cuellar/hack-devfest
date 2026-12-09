@@ -13,11 +13,27 @@ import {
   type Supplier,
 } from '../types.provisional'
 
-export const IS_MOCK = true
+// Modo de datos explícito. `demo` (por defecto): mock en memoria para el hackathon, con datos ficticios.
+// `api`: datos, permisos e historial los pone el servidor (VITE_DATA_MODE=api). Todavía no hay rutas del
+// equipo 1 ejecutables, así que en ese modo solo se comprueba el estado del servicio (ver `probeService`).
+export const IS_MOCK = import.meta.env.VITE_DATA_MODE !== 'api'
 export const MOCK_ACCESS_CODE = 'demo'
 
 export type MockReviewOutcome = 'ok' | 'failed' | 'uncertain' | 'off' | 'simulated'
-export const mockControl: { reviewOutcome: MockReviewOutcome } = { reviewOutcome: 'off' }
+// La demostración muestra por defecto «Revisión solicitada (simulación)», siempre rotulada como simulación.
+export const mockControl: { reviewOutcome: MockReviewOutcome } = { reviewOutcome: 'ok' }
+
+// Estado del servicio en modo `api`: lee /api/session. Si la red falla, responde 5xx o no devuelve JSON,
+// el servicio no está disponible y la interfaz lo dice en lugar de mostrar datos inventados.
+export async function probeService(): Promise<'up' | 'down'> {
+  try {
+    const res = await fetch('/api/session', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    const isJson = (res.headers.get('content-type') ?? '').includes('application/json')
+    return res.status < 500 && isJson ? 'up' : 'down'
+  } catch {
+    return 'down'
+  }
+}
 
 let session: SessionUser | null = null
 let orders: OrderDetail[] = seedOrders()
@@ -63,7 +79,7 @@ const toSummary = (o: OrderDetail): OrderSummary => ({
 // Regla de red EVM del mock: sin distinguir mayúsculas. La regla real vive en el servidor.
 const sameDestination = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-export const api = {
+const mockApi = {
   async getSession(): Promise<SessionUser | null> {
     await wait(120)
     return session
@@ -203,5 +219,23 @@ export const api = {
     return structuredClone(o)
   },
 }
+
+// Modo `api` sin rutas conectadas: nada se inventa. Cada operación dice la verdad.
+const notConnected = () => {
+  throw new ApiError(501, 'not_connected', 'El servidor respondió, pero esta versión todavía no tiene conectadas sus rutas.')
+}
+const apiMode: typeof mockApi = {
+  getSession: async () => null,
+  login: async () => notConnected(),
+  logout: async () => {},
+  listSuppliers: async () => notConnected(),
+  listOrders: async () => notConnected(),
+  getOrder: async () => notConnected(),
+  createOrder: async () => notConnected(),
+  rejectOrder: async () => notConnected(),
+  requestReview: async () => notConnected(),
+}
+
+export const api: typeof mockApi = IS_MOCK ? mockApi : apiMode
 
 export { ALTERED_DESTINATION, REGISTERED_DESTINATION }

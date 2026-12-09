@@ -1,45 +1,60 @@
-import { Panel } from '../design/components/Basics'
+import { IS_MOCK, ALTERED_DESTINATION, REGISTERED_DESTINATION } from '../api/client'
+import { InstallCard } from '../components/InstallCard'
+import { Badge, Panel } from '../design/components/Basics'
+import { AddressCompare, countDifferences } from '../design/components/Payment'
 import { href } from '../router'
 
 export function LandingPage() {
+  const diffs = countDifferences(REGISTERED_DESTINATION, ALTERED_DESTINATION)
   return (
     <>
       <section className="hero">
-        <p className="eyebrow">Bóveda PyME</p>
-        <h1 tabIndex={-1} data-main-heading>
-          Que un pago nunca llegue a una cuenta distinta de la registrada
-        </h1>
-        <p className="lead">
-          El contador captura la orden de pago. El dueño ve, lado a lado, el destino solicitado y el registrado del proveedor.
-          Si no coinciden, el servidor bloquea la orden y guarda el motivo.
-        </p>
-        <a className="bp-btn bp-btn--primary bp-btn--lg" href={href.login}>
-          Abrir demo
-        </a>
+        <div className="hero__copy">
+          <p className="eyebrow">Bóveda PyME</p>
+          <h1 tabIndex={-1} data-main-heading>
+            Verifica el destino antes de pagar
+          </h1>
+          <p className="lead">
+            Bóveda compara el destino de cada orden con el registrado del proveedor y bloquea la que no coincide.
+          </p>
+          <div className="actions">
+            <a className="bp-btn bp-btn--primary bp-btn--lg" href={href.login}>
+              Abrir Bóveda
+            </a>
+            <InstallCard />
+          </div>
+        </div>
+
+        <Panel
+          title="Así se ve una orden bloqueada"
+          aside={
+            <span className="compare-aside">
+              <Badge tone="neutral">Ejemplo</Badge>
+              <Badge tone="blocked">
+                {diffs} {diffs === 1 ? 'diferencia' : 'diferencias'}
+              </Badge>
+            </span>
+          }
+        >
+          <AddressCompare registered={REGISTERED_DESTINATION} requested={ALTERED_DESTINATION} state="blocked" stacked />
+          <p className="hint">Ejemplo con direcciones ficticias{IS_MOCK ? ' de la demostración' : ''}. No se mueve dinero.</p>
+        </Panel>
       </section>
 
-      <Panel title="El problema">
-        <p style={{ margin: 0 }}>
-          Una dirección de pago alterada por un solo carácter es difícil de notar y el dinero enviado no se recupera.
-          Las PyMEs suelen validar a ojo.
-        </p>
-      </Panel>
-
-      <Panel title="La regla">
-        <ol className="steps">
-          <li>
-            <strong>El catálogo manda.</strong> El destino registrado del proveedor lo toma el servidor, no el formulario.
-          </li>
-          <li>
-            <strong>Si difiere, se bloquea.</strong> La orden queda bloqueada, con el motivo y el historial, y nunca llega a Tangem.
-          </li>
-          <li>
-            <strong>Si coincide, el dueño decide.</strong> Solo el dueño puede solicitar la revisión en Tangem. La demo se detiene antes de firmar o enviar fondos.
-          </li>
-        </ol>
-      </Panel>
-
-      <p className="hint">Demo con proveedor, direcciones y fondos de prueba. No se mueve dinero real.</p>
+      <section className="rule" aria-label="Cómo funciona">
+        <div>
+          <h2 className="bp-h2">El problema</h2>
+          <p>Un solo carácter distinto en una dirección de pago casi no se nota, y el dinero enviado no se recupera.</p>
+        </div>
+        <div>
+          <h2 className="bp-h2">La regla</h2>
+          <ol className="steps">
+            <li>El servidor toma el destino registrado del catálogo, no el formulario.</li>
+            <li>Si difiere, bloquea la orden y guarda el motivo.</li>
+            <li>Si coincide, solo el dueño solicita la revisión en Tangem.</li>
+          </ol>
+        </div>
+      </section>
     </>
   )
 }

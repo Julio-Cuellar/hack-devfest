@@ -332,3 +332,185 @@ a {
   display: inline-flex;
   align-items: center;
 }
+
+/* ===== Rediseño final: portada, acceso, bandeja, PWA ===== */
+html {
+  scroll-padding-top: var(--bp-space-4);
+}
+body {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2 {
+  text-wrap: balance;
+}
+.bp-mono,
+.bp-amount,
+.bp-num {
+  font-variant-numeric: tabular-nums;
+}
+/* Zonas seguras (notch, barra de gestos) con la app instalada */
+.topbar-inner,
+.page,
+.footer {
+  padding-left: max(var(--bp-space-4), env(safe-area-inset-left));
+  padding-right: max(var(--bp-space-4), env(safe-area-inset-right));
+}
+.footer {
+  padding-bottom: max(var(--bp-space-4), env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bp-space-1) var(--bp-space-4);
+  justify-content: space-between;
+}
+.footer a {
+  min-height: var(--bp-touch-target);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Portada: titular y acción primero; comparación al lado en escritorio, enseguida en móvil */
+.hero {
+  padding: var(--bp-space-4) 0 var(--bp-space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--bp-space-6);
+  align-items: center;
+  justify-items: stretch;
+}
+.hero__copy {
+  display: grid;
+  gap: var(--bp-space-4);
+  justify-items: start;
+}
+.hero h1 {
+  max-width: 14ch;
+}
+.hero .actions {
+  align-items: center;
+}
+.hero .bp-panel .hint {
+  margin-top: var(--bp-space-3);
+}
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: var(--bp-space-10);
+    padding: var(--bp-space-10) 0 var(--bp-space-4);
+  }
+}
+.rule {
+  display: grid;
+  gap: var(--bp-space-5);
+  padding-top: var(--bp-space-5);
+  border-top: 1px solid var(--bp-border);
+}
+.rule > div {
+  display: grid;
+  gap: var(--bp-space-2);
+  align-content: start;
+}
+.rule p {
+  margin: 0;
+}
+.rule .steps {
+  gap: var(--bp-space-2);
+}
+@media (min-width: 900px) {
+  .rule {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--bp-space-10);
+  }
+}
+.install-help {
+  font-size: var(--bp-text-sm);
+}
+.install-help summary {
+  cursor: pointer;
+  min-height: var(--bp-touch-target);
+  display: flex;
+  align-items: center;
+  color: var(--bp-info-700);
+  font-weight: var(--bp-weight-medium);
+}
+.install-help ol {
+  margin: 0;
+  padding-left: var(--bp-space-6);
+  display: grid;
+  gap: var(--bp-space-1);
+}
+/* En móvil el botón «Abrir Bóveda» del titular ya es el acceso: no se repite en la barra. */
+@media (max-width: 767px) {
+  .nav a.nav-entry--dup {
+    display: none;
+  }
+}
+
+/* Acceso: una sola columna centrada; etiqueta, campo, ayuda, error y botón comparten el mismo ancho */
+.auth {
+  width: 100%;
+  max-width: 440px;
+  margin: var(--bp-space-6) auto 0;
+  display: grid;
+  gap: var(--bp-space-4);
+}
+.auth h1 {
+  margin: 0;
+}
+.auth-form {
+  padding: var(--bp-space-5);
+  display: grid;
+  gap: var(--bp-space-5);
+}
+.auth-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.auth-form legend {
+  padding: 0;
+  margin-bottom: var(--bp-space-2);
+  font-size: var(--bp-text-sm);
+  font-weight: var(--bp-weight-medium);
+  display: flex;
+  gap: var(--bp-space-2);
+  align-items: center;
+}
+.auth-form .bp-input,
+.auth-form .bp-select {
+  width: 100%;
+  font-size: 1rem; /* 16 px: Safari en iPhone no hace zoom al enfocar */
+}
+.auth-form .bp-help {
+  margin: var(--bp-space-1) 0 0;
+}
+.auth-form .bp-field__error {
+  margin: var(--bp-space-1) 0 0;
+}
+.radio {
+  border-radius: var(--bp-radius-md);
+}
+.radio:focus-within {
+  outline: 3px solid var(--bp-focus);
+  outline-offset: 2px;
+}
+
+/* Bandeja: lectura de un vistazo (proveedor · importe · estado · acción) */
+.summary-line {
+  margin: 0;
+  font-size: var(--bp-text-sm);
+  color: var(--bp-text-muted);
+}
+.summary-line__blocked {
+  color: var(--bp-error-700);
+  font-weight: var(--bp-weight-semibold);
+}
+.bp-table td.bp-num .bp-mono {
+  font-size: var(--bp-text-md);
+  font-weight: var(--bp-weight-medium);
+  color: var(--bp-text);
+}
+.bp-row--blocked .bp-table__link {
+  color: var(--bp-error-700);
+}
