@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components/boveda-ui.css">
+<style>
+  body{margin:0}
+  .cover{width:560px;height:280px;box-sizing:border-box;padding:28px 30px;background:var(--bp-tinta-900);color:#fff;display:grid;grid-template-columns:1fr;align-content:space-between;font-family:var(--bp-font-sans);overflow:hidden;position:relative}
+  .cover img{height:30px;display:block}
+  .cover h1{font-size:27px;line-height:1.12;letter-spacing:-0.02em;font-weight:600;margin:0;max-width:20ch}
+  .strip{display:grid;gap:6px}
+  .strip .bp-compare__value{font-size:13px}
+  .strip .bp-compare__group{background:#1A2942;border-color:#2A3A57;color:#C4CDDC;padding:5px 4px}
+  .strip .bp-compare__group--diff{background:#3A1A1D;border-color:#7A2A26}
+  .tag{position:absolute;top:28px;right:30px;font-size:12px;color:#B8C2D3}
+</style></head>
+<body class="bp-root">
+<div class="cover">
+  <img src="../assets/logos/logo-horizontal-oscuro.svg" alt="Bóveda PyME">
+  <span class="tag">DevFest CDMX 2026</span>
+  <h1>Verifica el destino de cada pago antes de que salga.</h1>
+  <div class="strip bp-compare bp-compare--blocked bp-compare--stacked" data-compare data-state="blocked"
+       data-reg="0x7A3f9C21e4B8d05F6a12C9e3b47D8a0E5c61F2b9" data-req="0x7A3f9C21e4B891bE0c7aD2f4e6081A3c5c61F2b9">
+    <span class="bp-compare__value" data-row="reg"></span>
+    <span class="bp-compare__value" data-row="req"></span>
+  </div>
+</div>
+<script src="../_src/compare.js"></script>
+</body></html>
