@@ -11,7 +11,7 @@ Rama `feat/producto-final`. Une el rediseño final (`feat/rediseno-final`, `0c2d
 | PostgreSQL | Real. Órdenes, decisiones e historial persisten al recargar y al reiniciar el API |
 | Bloqueo por destino alterado | Real, en el servidor. Una orden bloqueada nunca llama a Tangem |
 | Roles | Reales. El rol sale del token: el contador captura; el dueño rechaza y solicita revisión |
-| Tangem | **Simulado y rotulado** (`TANGEM_MODE=simulated`) o «Tangem pendiente de conexión» (`unavailable`). El modo `real` no arranca hasta tener el adaptador y el entorno autorizados por la organización |
+| Tangem | Revisión **emulada y rotulada** (`TANGEM_MODE=simulated`), aceptada por el staff. Conexión real con el MCP oficial de Tangem demostrada con una lectura: ver [docs/evidencia-tangem-mcp.md](docs/evidencia-tangem-mcp.md) |
 | Datos | Ficticios: proveedor, destinos y fondos de prueba. La banda «Datos ficticios de demostración» se muestra siempre |
 
 ## Levantar todo con un comando
