@@ -140,3 +140,16 @@ export function Amount({ amount, asset }: { amount: string; asset: string }) {
     </span>
   )
 }
+
+/** Texto que acompaña al resaltado: posición del primer carácter alterado (tras «0x»), para no depender del color. */
+export function DiffNote({ registered, requested }: { registered: string; requested: string }) {
+  const reg = registered.replace(/^0x/i, '')
+  const req = requested.replace(/^0x/i, '')
+  const at = [...reg].findIndex((c, i) => c.toLowerCase() !== (req[i] ?? '').toLowerCase())
+  if (at < 0) return null
+  return (
+    <p className="diff-note">
+      Carácter alterado: posición {at + 1} de {reg.length}. Registrado <code>{reg[at]}</code>, solicitado <code>{req[at] ?? '∅'}</code>.
+    </p>
+  )
+}
