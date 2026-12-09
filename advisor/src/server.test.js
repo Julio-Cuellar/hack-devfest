@@ -28,3 +28,11 @@ test('HTTP listener streams a bounded request into the adapter', async () => {
   listener(largeReq, response); largeReq.on_data(Buffer.alloc(MAX_BODY_BYTES + 1)); largeReq.on_end(); await tooLarge;
   assert.equal(status, 413); assert.equal(payload.error.code, 'validation_failed');
 });
+
+test('an unexpected exception in the app becomes a JSON 500 instead of killing the process', async () => {
+  const app = { handle: async () => { throw new TypeError('boom'); } };
+  const r = await processRequest({ method: 'POST', url: '/advise', rawBody: Buffer.from('{}') }, app);
+  assert.equal(r.status, 500);
+  assert.equal(r.body.error.code, 'internal_error');
+  assert.ok(!JSON.stringify(r.body).includes('boom'));
+});

@@ -110,3 +110,14 @@ test('privacy: only anonymous four-key query log is written', async () => {
   const line = JSON.parse(logs[0]); assert.deepEqual(Object.keys(line).sort(), ['fecha','tipo_entrada','semaforo','estado_sipres'].sort());
   assert.ok(!logs.join('').includes('SECRET_TEXT_XYZ')); assert.ok(!logs.join('').includes('U0VDUkVUX0lNQUdFX1hZWg=='));
 });
+
+test('optional fields sent as null (as the Spring gateway does with a form) are treated as absent', async () => {
+  const r = await post({ messages: null, image: null, form: { kind: 'cobranza' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.kind, 'cobranza');
+});
+test('null messages without image or form is a validation error, not a crash', async () => {
+  const r = await post({ messages: null, image: null, form: null });
+  assert.equal(r.status, 400); // el servicio Node usa 400; la puerta Spring lo traduce a 422
+  assert.equal(r.body.error.fields[0].field, 'messages');
+});

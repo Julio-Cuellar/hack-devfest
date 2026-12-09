@@ -18,6 +18,13 @@ function resp(status, body) { return { status, body }; }
 function err(fields) { return resp(400, { error: { code: 'validation_failed', message: 'Revisa los datos enviados.', fields } }); }
 function decimal(x) { return (typeof x === 'string' || typeof x === 'number') && /^\d+(?:\.\d{1,2})?$/.test(String(x)); }
 function validB64(x) { return typeof x === 'string' && x.length > 0 && x.length % 4 === 0 && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(x) && Buffer.from(x, 'base64').toString('base64') === x; }
+// Los campos opcionales con null (p. ej. los manda la puerta Spring) equivalen a ausentes.
+function withoutNulls(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return b;
+  const c = { ...b };
+  for (const k of ['messages', 'image', 'form']) if (c[k] === null) delete c[k];
+  return c;
+}
 function validate(b) {
   const e = [];
   if (!b || typeof b !== 'object' || Array.isArray(b)) return [{ field: 'body', message: 'El cuerpo debe ser un objeto JSON.' }];
@@ -72,7 +79,7 @@ function createApp({env=process.env,fetchImpl=globalThis.fetch,hoy=()=>new Date(
     const method=req.method||'GET', url=new URL(req.url||'/', 'http://127.0.0.1').pathname;
     if(method==='GET'&&url==='/health') return resp(200,{ok:true,llm:Boolean(env.ANTHROPIC_API_KEY)});
     if(method!=='POST'||url!=='/advise') return resp(404,{error:{code:'not_found',message:'No encontrado.'}});
-    const b=req.body, errors=validate(b); if(errors.length) return err(errors);
+    const b=withoutNulls(req.body), errors=validate(b); if(errors.length) return err(errors);
     const ms=Array.isArray(b.messages)?b.messages:[];
     if(b.form===undefined&&!env.ANTHROPIC_API_KEY) {
       const out={action:'clarify',text:'Para revisar una oferta, usa el formulario guiado. Así puedo ayudarte sin conexión al modelo de IA.',semaphore:null,kind:'unknown',warnings:['llm_not_configured']};

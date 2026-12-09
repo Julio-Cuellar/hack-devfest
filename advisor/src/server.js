@@ -10,7 +10,8 @@ async function processRequest({ method, url, rawBody }, app) {
     try { body = JSON.parse(rawBody.toString('utf8')); }
     catch { return { status: 400, body: { error: { code: 'validation_failed', message: 'El cuerpo debe ser JSON válido.' } } }; }
   }
-  return app.handle({ method, url, body });
+  try { return await app.handle({ method, url, body }); }
+  catch { return { status: 500, body: { error: { code: 'internal_error', message: 'Error interno del asesor.' } } }; }
 }
 function createServer(app = createApp()) {
   return http.createServer((req, res) => {
