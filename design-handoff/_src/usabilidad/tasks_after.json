@@ -1,0 +1,147 @@
+[
+ {
+  "id": "T1",
+  "nombre": "Saber cuántos pagos están bloqueados",
+  "ops": [
+   [
+    "page",
+    "dashboard.html"
+   ],
+   [
+    "read",
+    [
+     ".bp-metric--blocked"
+    ],
+    "métrica Bloqueados"
+   ],
+   [
+    "think",
+    "identificar la cifra"
+   ]
+  ]
+ },
+ {
+  "id": "T2",
+  "nombre": "Abrir el pago bloqueado de Papelera del Golfo",
+  "ops": [
+   [
+    "page",
+    "dashboard.html"
+   ],
+   [
+    "read",
+    [
+     "#t-atencion",
+     ".bp-row--blocked"
+    ],
+    "tabla de atención"
+   ],
+   [
+    "think",
+    "elegir la fila"
+   ],
+   [
+    "click",
+    ".bp-row--blocked .bp-table__link",
+    "fila de Papelera del Golfo"
+   ]
+  ]
+ },
+ {
+  "id": "T3",
+  "nombre": "Entender por qué se bloqueó",
+  "ops": [
+   [
+    "page",
+    "pago-bloqueado.html"
+   ],
+   [
+    "read",
+    [
+     ".bp-status-head__title",
+     ".bp-status-head__text"
+    ],
+    "encabezado de estado"
+   ],
+   [
+    "read",
+    [
+     ".bp-compare__summary"
+    ],
+    "resumen de la comparación"
+   ],
+   [
+    "think",
+    "entender la causa"
+   ]
+  ]
+ },
+ {
+  "id": "T4",
+  "nombre": "Rechazar el pago bloqueado",
+  "ops": [
+   [
+    "page",
+    "pago-bloqueado.html"
+   ],
+   [
+    "read",
+    [
+     "section[aria-labelledby=\"t-acciones\"] .bp-panel__body"
+    ],
+    "panel Qué hacer ahora"
+   ],
+   [
+    "think",
+    "elegir la acción principal"
+   ],
+   [
+    "click",
+    "section[aria-labelledby=\"t-acciones\"] .bp-btn--primary",
+    "Rechazar pago"
+   ],
+   [
+    "modal",
+    "confirmar rechazo"
+   ]
+  ]
+ },
+ {
+  "id": "T5",
+  "nombre": "Revisar el pago validado y solicitar autorización",
+  "ops": [
+   [
+    "page",
+    "pago-validado.html"
+   ],
+   [
+    "read",
+    [
+     ".bp-status-head__title",
+     ".bp-status-head__text"
+    ],
+    "encabezado de estado"
+   ],
+   [
+    "read",
+    [
+     ".bp-auth-summary"
+    ],
+    "resumen junto al botón"
+   ],
+   [
+    "think",
+    "confirmar que todo cuadra"
+   ],
+   [
+    "click",
+    "section[aria-labelledby=\"t-acciones\"] .bp-btn--primary",
+    "Solicitar autorización"
+   ],
+   [
+    "modal",
+    "confirmar solicitud"
+   ]
+  ]
+ }
+]
