@@ -1,0 +1,100 @@
+<main id="contenido" class="bp-content">
+      <section class="bp-status-head bp-status-head--blocked" role="alert" aria-labelledby="estado-titulo">
+        <div class="bp-status-head__icon"><i data-i="bloqueado"></i></div>
+        <div>
+          <h2 class="bp-status-head__title" id="estado-titulo">Pago bloqueado</h2>
+          <p class="bp-status-head__text">El destino no coincide con el registrado para Papelera del Golfo. No se puede autorizar ni firmar.</p>
+        </div>
+        <div class="bp-status-head__meta">
+          <span class="bp-badge bp-badge--blocked"><i data-i="candado"></i>Firma deshabilitada</span>
+          <span class="bp-caption">Incidencia INC-0031, hoy 13:58</span>
+        </div>
+      </section>
+
+      <ol class="bp-steps" aria-label="Avance del pago">
+        <li class="bp-steps__done">Solicitud recibida</li>
+        <li class="bp-steps__blocked">Validación de destino</li>
+        <li>Autorización humana</li>
+        <li>Firma en Tangem</li>
+        <li>Envío</li>
+      </ol>
+
+      <div class="bp-grid-2">
+        <div class="bp-stack">
+          <section class="bp-panel" aria-labelledby="t-compare" data-priority="1">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-compare">Diferencia detectada en el destino</h2><span class="bp-badge bp-badge--blocked">19 diferencias</span></div>
+            <div class="bp-panel__body">
+              <div class="bp-compare bp-compare--blocked" data-compare data-state="blocked"
+                   data-reg="0x7A3f9C21e4B8d05F6a12C9e3b47D8a0E5c61F2b9"
+                   data-req="0x7A3f9C21e4B891bE0c7aD2f4e6081A3c5c61F2b9">
+                <div class="bp-compare__row"><span class="bp-compare__label"><strong>Registrado</strong>Del proveedor</span><span class="bp-compare__value" data-row="reg"></span></div>
+                <div class="bp-compare__row"><span class="bp-compare__label"><strong>Solicitado</strong>En este pago</span><span class="bp-compare__value" data-row="req"></span></div>
+                <p class="bp-compare__summary"><i data-i="alertas"></i><span><strong><span data-diffs></span> de 40 caracteres no coinciden.</strong> Inicio y final iguales: así se disfraza una dirección falsa.</span></p>
+              </div>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-detalle">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-detalle">Detalle de la solicitud</h2><span class="bp-caption">PAG-0142</span></div>
+            <div class="bp-panel__body">
+              <dl class="bp-kv">
+                <dt>Importe</dt><dd><span class="bp-amount">$48,500.00</span><span class="bp-amount__currency">MXN</span></dd>
+                <dt>Proveedor</dt><dd>Papelera del Golfo S.A. de C.V. <span class="bp-muted" style="font-weight:400">(ficticio)</span></dd>
+                <dt>Concepto</dt><dd>Factura F-2291, papel kraft</dd>
+                <dt>Solicitado por</dt><dd>Luis Garza, compras</dd>
+                <dt>Fecha de solicitud</dt><dd>9 dic 2026, 13:58</dd>
+              </dl>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-motivo">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-motivo">Motivo del bloqueo</h2><span class="bp-badge bp-badge--blocked">2 de 3 fallaron</span></div>
+            <div class="bp-panel__body" style="padding-top:4px;padding-bottom:4px">
+              <ul class="bp-checks">
+                <li class="bp-checks__ok"><i data-i="validado"></i><span><span class="bp-checks__title">Proveedor registrado y activo</span><span class="bp-checks__detail">Alta el 14 oct 2026 por Ana Ruiz</span></span><span class="bp-checks__result">Correcto</span></li>
+                <li class="bp-checks__fail"><i data-i="bloqueado"></i><span><span class="bp-checks__title">El destino coincide con el registrado</span><span class="bp-checks__detail">19 caracteres distintos</span></span><span class="bp-checks__result">Falló</span></li>
+                <li class="bp-checks__fail"><i data-i="bloqueado"></i><span><span class="bp-checks__title">El destino está en la lista autorizada</span><span class="bp-checks__detail">Destino nunca usado por esta empresa</span></span><span class="bp-checks__result">Falló</span></li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <div class="bp-stack">
+          <section class="bp-panel" aria-labelledby="t-acciones" data-priority="2">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-acciones">Qué hacer ahora</h2></div>
+            <div class="bp-panel__body bp-actions">
+              <div class="bp-alert bp-alert--info" style="margin-bottom:8px"><i data-i="telefono"></i><div><p class="bp-alert__title">Confirma por el teléfono registrado</p><p class="bp-alert__body">833 000 0000 (ficticio). No uses los datos del mensaje que pidió el cambio.</p></div></div>
+              <button class="bp-btn bp-btn--primary bp-btn--block"><i data-i="cerrar"></i>Rechazar pago</button>
+              <button class="bp-btn bp-btn--danger bp-btn--block"><i data-i="bandera"></i>Marcar como intento de fraude</button>
+              <span class="bp-tip" style="display:block">
+                <button class="bp-btn bp-btn--block" aria-disabled="true" aria-describedby="tip-aut"><i data-i="candado"></i>Autorizar pago</button>
+                <span class="bp-tip__bubble" role="tooltip" id="tip-aut">No disponible: el destino no coincide con el registrado.</span>
+              </span>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-seg">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-seg">Estado de seguridad</h2></div>
+            <div class="bp-panel__body" style="padding-top:4px;padding-bottom:4px">
+              <ul class="bp-checks">
+                <li class="bp-checks__fail"><i data-i="candado"></i><span class="bp-checks__title">Pago</span><span class="bp-checks__result">Bloqueado</span></li>
+                <li class="bp-checks__wait"><i data-i="tangem"></i><span class="bp-checks__title">Firma en Tangem</span><span class="bp-checks__result">No disponible</span></li>
+                <li class="bp-checks__wait"><i data-i="pagos"></i><span class="bp-checks__title">Fondos</span><span class="bp-checks__result">Sin mover</span></li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-inc">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-inc">Registro de la incidencia</h2></div>
+            <div class="bp-panel__body">
+              <ol class="bp-timeline">
+                <li><span class="bp-timeline__time">13:58</span><span class="bp-timeline__dot"></span><div><p class="bp-timeline__title">Solicitud recibida</p><p class="bp-timeline__meta">Luis Garza capturó PAG-0142</p></div></li>
+                <li><span class="bp-timeline__time">13:58</span><span class="bp-timeline__dot bp-timeline__dot--error"></span><div><p class="bp-timeline__title">Validación de destino falló</p><p class="bp-timeline__meta">19 de 40 caracteres distintos</p></div></li>
+                <li><span class="bp-timeline__time">13:58</span><span class="bp-timeline__dot bp-timeline__dot--error"></span><div><p class="bp-timeline__title">Pago bloqueado automáticamente</p><p class="bp-timeline__meta">Incidencia INC-0031 creada</p></div></li>
+                <li><span class="bp-timeline__time">14:02</span><span class="bp-timeline__dot bp-timeline__dot--info"></span><div><p class="bp-timeline__title">Ana Ruiz abrió la incidencia</p></div></li>
+              </ol>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>

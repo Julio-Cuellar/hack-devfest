@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 300" width="460" height="300" role="img" aria-labelledby="t d">
+  <title id="t">Firma en tarjeta física</title>
+  <desc id="d">Un pago validado espera la firma de una tarjeta física. Ilustración original de Bóveda PyME, sin marcas de terceros.</desc>
+  <!-- pantalla de autorización -->
+  <rect x="20" y="30" width="250" height="200" rx="12" fill="#15233B" stroke="#2A3A57"/>
+  <rect x="40" y="52" width="110" height="10" rx="5" fill="#34507F"/>
+  <rect x="40" y="76" width="200" height="8" rx="4" fill="#22365A"/>
+  <rect x="40" y="92" width="160" height="8" rx="4" fill="#22365A"/>
+  <rect x="40" y="120" width="210" height="34" rx="6" fill="#0F1A2E" stroke="#2A3A57"/>
+  <circle cx="58" cy="137" r="7" fill="none" stroke="#5FC497" stroke-width="2"/>
+  <path d="M54.5 137.2l2.4 2.4 4.4-4.6" fill="none" stroke="#5FC497" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="74" y="133" width="120" height="8" rx="4" fill="#34507F"/>
+  <rect x="40" y="174" width="210" height="36" rx="6" fill="#FFFFFF"/>
+  <rect x="104" y="188" width="82" height="8" rx="4" fill="#15233B"/>
+  <!-- ondas de proximidad -->
+  <path d="M292 128a26 26 0 0 1 0 36" fill="none" stroke="#9A7432" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M304 116a42 42 0 0 1 0 60" fill="none" stroke="#9A7432" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M316 104a58 58 0 0 1 0 84" fill="none" stroke="#9A7432" stroke-width="2.5" stroke-linecap="round" opacity="0.3"/>
+  <!-- tarjeta física genérica -->
+  <g transform="rotate(-8 380 160)">
+    <rect x="320" y="100" width="124" height="190" rx="12" fill="#F5F7FA" stroke="#CDD4DE"/>
+    <rect x="340" y="126" width="34" height="26" rx="4" fill="#9A7432"/>
+    <path d="M340 135h34M340 143h34M357 126v26" stroke="#7A5A22" stroke-width="1"/>
+    <rect x="340" y="236" width="70" height="7" rx="3.5" fill="#CDD4DE"/>
+    <rect x="340" y="252" width="46" height="7" rx="3.5" fill="#CDD4DE"/>
+  </g>
+</svg>

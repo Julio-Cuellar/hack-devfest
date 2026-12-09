@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bóveda PyME | Verifica el destino de cada pago</title>
+<meta name="description" content="Bóveda PyME compara cada solicitud de pago con el destino registrado de tu proveedor y bloquea las diferencias antes de que el dinero salga.">
+<link rel="icon" href="../assets/logos/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components/boveda-ui.css">
+<link rel="stylesheet" href="../components/landing.css">
+</head>
+<body class="bp-root bp-landing" style="margin:0">
+<a class="bp-skip" href="#contenido">Saltar al contenido</a>
+
+<header class="bp-lhead">
+  <div class="bp-wrap">
+    <a href="#" aria-label="Bóveda PyME, inicio"><img src="../assets/logos/logo-horizontal.svg" alt="Bóveda PyME"></a>
+    <nav class="bp-lnav" aria-label="Secciones">
+      <a href="#problema">El problema</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#tangem">Firma con Tangem</a>
+    </nav>
+    <a class="bp-btn bp-btn--primary" href="#">Entrar<span class="bp-hide-sm">&nbsp;a la plataforma</span></a>
+  </div>
+</header>
+
+<main id="contenido">
+  <section class="bp-hero">
+    <div class="bp-wrap">
+      <div>
+        <h1>Verifica el destino de cada pago antes de que salga.</h1>
+        <p class="bp-hero__lead">Bóveda PyME compara cada solicitud con el destino registrado de tu proveedor, bloquea cualquier diferencia y deja la firma final en manos de una persona con su tarjeta Tangem.</p>
+        <div class="bp-hero__ctas">
+          <a class="bp-btn bp-btn--primary bp-btn--lg" href="#">Entrar a la plataforma</a>
+          <a class="bp-btn bp-btn--secondary bp-btn--lg" href="#como-funciona">Ver cómo funciona</a>
+        </div>
+        <p class="bp-hero__note">MVP desarrollado para el Hackathon DevFest CDMX 2026. La demostración usa datos ficticios.</p>
+      </div>
+
+      <div class="bp-demo" role="img" aria-label="Ejemplo ficticio: un pago de 48,500 pesos a Papelera del Golfo queda bloqueado porque 19 de 40 caracteres del destino no coinciden con el registrado.">
+        <div class="bp-demo__bar"><strong>Solicitud PAG-0142</strong><span class="bp-badge bp-badge--blocked"><i data-i="bloqueado"></i>Bloqueado</span></div>
+        <div class="bp-demo__body">
+          <div class="bp-demo__row"><span class="bp-muted bp-body-sm">Papelera del Golfo (ficticio)</span><span><span class="bp-amount" style="font-size:1.5rem">$48,500.00</span><span class="bp-amount__currency">MXN</span></span></div>
+          <div class="bp-compare bp-compare--blocked bp-compare--stacked" data-compare data-state="blocked"
+               data-reg="0x7A3f9C21e4B8d05F6a12C9e3b47D8a0E5c61F2b9"
+               data-req="0x7A3f9C21e4B891bE0c7aD2f4e6081A3c5c61F2b9">
+            <div class="bp-compare__row"><span class="bp-compare__label"><strong>Registrado</strong></span><span class="bp-compare__value" data-row="reg"></span></div>
+            <div class="bp-compare__row"><span class="bp-compare__label"><strong>Solicitado</strong></span><span class="bp-compare__value" data-row="req"></span></div>
+          </div>
+        </div>
+        <div class="bp-demo__foot"><i data-i="candado"></i><span><span data-diffs-copy>19</span> de 40 caracteres distintos. Firma deshabilitada.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bp-section" id="problema" aria-labelledby="h-problema">
+    <div class="bp-wrap">
+      <div class="bp-section__head">
+        <h2 id="h-problema">Un correo con una cuenta nueva basta para desviar un pago.</h2>
+        <p>El fraude más común en pagos a proveedores no rompe ningún sistema. Convence a una persona de pagar a otro destino.</p>
+      </div>
+      <div class="bp-problem">
+        <div><div class="bp-ico bp-ico--risk"><i data-i="alertas"></i></div><h3>El proveedor “cambia” de cuenta</h3><p>Llega un mensaje con datos nuevos y un tono urgente. Parece rutina y nadie lo confirma por otro canal.</p></div>
+        <div><div class="bp-ico bp-ico--risk"><i data-i="comparar"></i></div><h3>El destino falso se parece al real</h3><p>Empieza y termina con los mismos caracteres. A simple vista, en una pantalla con prisa, pasa por bueno.</p></div>
+        <div><div class="bp-ico bp-ico--risk"><i data-i="pagos"></i></div><h3>El dinero sale y es difícil recuperarlo</h3><p>Cuando el proveedor real reclama su pago, la transferencia ya se hizo. En redes digitales suele ser irreversible.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bp-section" id="como-funciona" aria-labelledby="h-demo" style="background:var(--bp-bg-app)">
+    <div class="bp-wrap">
+      <div class="bp-section__head">
+        <h2 id="h-demo">Así protege Bóveda PyME una operación.</h2>
+        <p>Cada solicitud se compara con el destino que verificaste al registrar al proveedor. El resultado es uno de dos estados, sin zonas grises.</p>
+      </div>
+      <div class="bp-pair">
+        <article class="bp-panel" aria-labelledby="h-b">
+          <div class="bp-panel__head"><h3 class="bp-h3" id="h-b">El destino no coincide</h3><span class="bp-badge bp-badge--blocked"><i data-i="bloqueado"></i>Bloqueado</span></div>
+          <div class="bp-panel__body">
+            <ul class="bp-checks">
+              <li class="bp-checks__ok"><i data-i="validado"></i><span class="bp-checks__title">Proveedor registrado</span><span class="bp-checks__result">Correcto</span></li>
+              <li class="bp-checks__fail"><i data-i="bloqueado"></i><span class="bp-checks__title">Destino igual al registrado</span><span class="bp-checks__result">Falló</span></li>
+            </ul>
+            <p class="bp-body-sm" style="margin:0">El pago se detiene, se registra la incidencia y la opción de autorizar desaparece hasta resolver la diferencia.</p>
+          </div>
+        </article>
+        <article class="bp-panel" aria-labelledby="h-v">
+          <div class="bp-panel__head"><h3 class="bp-h3" id="h-v">El destino coincide</h3><span class="bp-badge bp-badge--validated"><i data-i="validado"></i>Validado</span></div>
+          <div class="bp-panel__body">
+            <ul class="bp-checks">
+              <li class="bp-checks__ok"><i data-i="validado"></i><span class="bp-checks__title">Proveedor registrado</span><span class="bp-checks__result">Correcto</span></li>
+              <li class="bp-checks__ok"><i data-i="validado"></i><span class="bp-checks__title">Destino igual al registrado</span><span class="bp-checks__result">Correcto</span></li>
+            </ul>
+            <p class="bp-body-sm" style="margin:0">Validar no es pagar. El pago queda listo para que una persona lo autorice y lo firme.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="bp-section" aria-labelledby="h-feat">
+    <div class="bp-wrap">
+      <div class="bp-section__head">
+        <h2 id="h-feat">Control de pagos hecho para una PyME.</h2>
+        <p>Sin reglas complicadas: el destino de cada proveedor se verifica una vez y se respeta siempre.</p>
+      </div>
+      <div class="bp-features">
+        <div><div class="bp-ico"><i data-i="proveedores"></i></div><h3>Proveedores con destino verificado</h3><p>Registra a cada proveedor con su destino de pago confirmado. Ese dato se vuelve la referencia.</p></div>
+        <div><div class="bp-ico"><i data-i="candado"></i></div><h3>Bloqueo ante cualquier diferencia</h3><p>Un solo carácter distinto basta para detener el pago y mostrar exactamente dónde está el cambio.</p></div>
+        <div><div class="bp-ico"><i data-i="usuario"></i></div><h3>Autorización humana obligatoria</h3><p>Ningún pago validado avanza solo. Una persona con permiso revisa y decide.</p></div>
+        <div><div class="bp-ico"><i data-i="auditoria"></i></div><h3>Historial de auditoría</h3><p>Cada validación, bloqueo y decisión queda registrada con hora y responsable.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bp-section bp-tangem" id="tangem" aria-labelledby="h-tangem">
+    <div class="bp-wrap">
+      <div>
+        <h2 id="h-tangem">La firma final ocurre en una tarjeta física.</h2>
+        <p>Bóveda PyME se integra con Tangem para que la firma de un pago requiera la tarjeta en la mano de la persona autorizada. Sin la tarjeta, el pago no sale.</p>
+        <p class="bp-tangem__note">En esta demostración la integración funciona en modo de prueba: no se firman transacciones ni se mueven fondos reales.</p>
+      </div>
+      <div class="bp-tangem__art"><img src="../assets/illustrations/firma-en-tarjeta.svg" alt="" width="460" height="300"></div>
+    </div>
+  </section>
+
+  <section class="bp-section" aria-labelledby="h-flujo">
+    <div class="bp-wrap">
+      <div class="bp-section__head"><h2 id="h-flujo">Cuatro pasos entre la solicitud y el pago.</h2></div>
+      <ol class="bp-flow">
+        <li><h3>Registras al proveedor</h3><p>Su destino de pago se confirma por un canal conocido y se guarda como autorizado.</p></li>
+        <li><h3>Alguien solicita un pago</h3><p>Compras o administración captura el importe, el proveedor y el destino.</p></li>
+        <li><h3>Bóveda PyME compara</h3><p>Si el destino difiere, el pago se bloquea. Si coincide, queda validado.</p></li>
+        <li><h3>Una persona autoriza y firma</h3><p>La autorización humana y la tarjeta Tangem cierran la operación.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="bp-section bp-cta" aria-labelledby="h-cta">
+    <div class="bp-wrap">
+      <div><h2 id="h-cta">Prueba la demostración.</h2><p>Explora un pago bloqueado y uno validado con datos ficticios.</p></div>
+      <a class="bp-btn bp-btn--primary bp-btn--lg" href="#">Entrar a la plataforma</a>
+    </div>
+  </section>
+</main>
+
+<footer class="bp-lfoot">
+  <div class="bp-wrap">
+    <img src="../assets/logos/logo-horizontal-oscuro.svg" alt="Bóveda PyME">
+    <p>Proyecto para el Hackathon DevFest CDMX 2026. Los nombres de empresas, montos y destinos mostrados son ficticios. Tangem es una marca de su respectivo titular.</p>
+  </div>
+</footer>
+<script src="compare.js"></script>
+<script src="icons.js"></script>
+</body>
+</html>
