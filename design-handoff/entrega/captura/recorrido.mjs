@@ -1,5 +1,5 @@
 // Recorrido de Bóveda PyME para capturas y video, sin dependencias: Node >= 22 + Google Chrome + ffmpeg.
-// Uso: node recorrido.mjs URL_BASE carpeta_salida
+// Uso: node recorrido.mjs URL_BASE carpeta_salida [SHA]
 //   CHROME_PATH=/ruta/a/chrome (opcional; por defecto el de macOS o `google-chrome`)
 // Maneja Chrome por el protocolo DevTools, repite el recorrido (portada → A bloqueada → B con simulación),
 // comprueba lo que afirma la entrega y escribe verificacion.json junto a las capturas.
@@ -10,6 +10,7 @@ import { join } from 'node:path'
 
 const BASE = (process.argv[2] ?? '').replace(/\/$/, '')
 const OUT = process.argv[3]
+const SHA = process.argv[4] ?? 'sin-sha'
 if (!BASE || !OUT) {
   console.error('Uso: node recorrido.mjs URL_BASE carpeta_salida')
   process.exit(2)
@@ -79,7 +80,12 @@ async function open(hash = '/') {
   await send('Page.navigate', { url: `${BASE}/?t=${Date.now()}#${hash}` })
   await sleep(1200)
   await js(helpers)
+  await hideInstall()
 }
+// Solo en el navegador de captura: Chrome sin interfaz dispara el aviso de instalación y el botón «Instalar»
+// saldría en las tomas de portada. La app no cambia.
+const hideInstall = () =>
+  js(`document.querySelectorAll('button').forEach((b) => { if (b.textContent.trim() === 'Instalar') b.style.display = 'none' })`)
 async function login(role) {
   await js(`__click('a', 'Abrir Bóveda')`)
   await sleep(500)
@@ -102,7 +108,25 @@ async function hold(ms) {
   }
 }
 
-const checks = {}
+// Teclado: Tab real por el protocolo de Chrome; registra el orden de paradas y si cada una muestra anillo de foco.
+async function tab(shift = false) {
+  const base = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: shift ? 8 : 0 }
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', ...base })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base })
+  await sleep(60)
+}
+const focusInfo = () =>
+  js(`(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName, texto: a.textContent.trim().replace(/\\s+/g, ' ').slice(0, 48), visible: a.matches(':focus-visible'), anillo: cs.outlineStyle + ' ' + cs.outlineWidth } })()`)
+async function paradas(n) {
+  const out = []
+  for (let i = 0; i < n; i++) {
+    await tab()
+    out.push(await focusInfo())
+  }
+  return out
+}
+
+const checks = { sha: SHA, modo: 'demo (mock en memoria, simulación rotulada)', base: BASE }
 await send('Page.enable')
 
 // ===== Escritorio 1280×720 =====
@@ -120,11 +144,16 @@ await js(`__click('button', 'Entrar')`)
 await hold(2200)
 checks.bandeja = await js(`[...document.querySelectorAll('tbody tr')].map((r) => r.textContent.replace(/\\s+/g, ' ').slice(0, 90))`)
 await shot('bandeja-escritorio.png')
+checks.tecladoBandeja = {
+  focoInicial: await js(`document.activeElement.textContent.trim()`),
+  paradas: await paradas(5),
+}
+
 
 // Orden A
 await js(`__click('a', 'Ver motivo')`)
 await hold(1500)
-checks.ordenA = await js(`({ estado: __q('.title-row .bp-badge')?.textContent, motivo: __q('.bp-status-head__text')?.textContent, diferencias: __q('.bp-compare__summary')?.textContent, revisar: !!__q('button', 'Solicitar revisión') })`)
+checks.ordenA = await js(`({ estado: __q('.detail-head .bp-badge')?.textContent, motivo: __q('.bp-status-head__text')?.textContent, diferencias: __q('.bp-compare__summary')?.textContent, revisar: !!__q('button', 'Solicitar revisión') })`)
 await shot('orden-A-escritorio.png')
 await js(`__q('.bp-compare').scrollIntoView({ block: 'center' })`)
 await hold(800)
@@ -136,12 +165,17 @@ await js(`__click('a', 'Bandeja')`)
 await hold(1200)
 await js(`__click('a', 'Revisar')`)
 await hold(2200)
-checks.ordenBAntes = await js(`({ estado: __q('.title-row .bp-badge')?.textContent, coincide: !!__q('.bp-badge', 'Coincide') })`)
+checks.ordenBAntes = await js(`({ estado: __q('.detail-head .bp-badge')?.textContent, coincide: !!__q('.bp-badge', 'Coincide') })`)
 await shot('orden-B-pendiente.png')
+checks.tecladoDetalleB = {
+  focoInicial: await js(`document.activeElement.textContent.trim()`),
+  paradas: await paradas(4),
+}
+await js(`document.querySelector('h1').focus()`)
 // Doble clic real: dos clics seguidos sobre el mismo botón
 await js(`(() => { const b = __q('button', 'Solicitar revisión'); b.click(); b.click(); })()`)
 await hold(2600)
-checks.ordenBDespues = await js(`({ estado: __q('.title-row .bp-badge')?.textContent, simulacion: !!__q('.bp-alert', 'simulación'), iniciadas: [...document.querySelectorAll('li')].filter((l) => l.textContent.includes('Solicitud de revisión iniciada')).length })`)
+checks.ordenBDespues = await js(`({ estado: __q('.detail-head .bp-badge')?.textContent, simulacion: !!__q('.bp-alert', 'simulación'), iniciadas: [...document.querySelectorAll('li')].filter((l) => l.textContent.includes('Solicitud de revisión iniciada')).length })`)
 await js(`__q('.bp-alert', 'simulación').scrollIntoView({ block: 'start' }); window.scrollBy(0, -80)`)
 await hold(500)
 await shot('orden-B-simulacion.png')
@@ -164,6 +198,17 @@ checks.movilBandeja = await js(`({ ancho: document.documentElement.scrollWidth, 
 await shot('movil-bandeja.png')
 await js(`__click('a', 'Revisar')`)
 await sleep(1200)
+await shot('movil-orden-B-pendiente.png')
+await js(`__click('button', 'Solicitar revisión')`)
+// Espera a que aparezca la etiqueta de simulación (hasta 8 s) antes de capturar
+let simulacionVisible = false
+for (let i = 0; i < 40 && !simulacionVisible; i++) {
+  await sleep(200)
+  simulacionVisible = await js(`!!__q('.bp-alert', 'Revisión solicitada (simulación)')`)
+}
+checks.movilOrdenB = { simulacionVisible, estado: await js(`__q('.detail-head .bp-badge')?.textContent`) }
+await js(`window.scrollTo(0, 0)`)
+await sleep(300)
 await shot('movil-orden-B.png')
 
 ws.close()

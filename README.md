@@ -68,3 +68,26 @@ Antes de implementar, confirmen con el equipo organizador qué operación del MC
 - [Guía oficial de Tangem MCP](https://tangem.com/en/help-center/dapps-ai-agents/ai-agents/)
 - [Configuración de repositorios en Devin](https://docs.devin.ai/es/onboard-devin/repo-setup)
 - [Guía de entregas en Kaggle](https://www.kaggle.com/docs/competitions)
+
+## Entrega: abrir y recorrer la demo
+
+**Versión de entrega:** `3483b09` (rama `feat/rediseno-final`, PR #4). **Modo:** demostración con datos ficticios en un mock en memoria; la revisión es una simulación rotulada y la demo se detiene antes de firmar o enviar fondos. El backend de Julio (`feat/backend-rest`) y Tangem real son integraciones pendientes de esta versión.
+
+**Opción 1, sin instalar nada:** https://julio-cuellar.github.io/hack-devfest/ (HTTPS, funciona en el teléfono). Ojo: hoy publica el build de `0c2d4bf`; hasta que se vuelva a desplegar, no incluye la última mejora de bandeja y detalle.
+
+**Opción 2, en local (la versión exacta):**
+
+```sh
+git clone https://github.com/Julio-Cuellar/hack-devfest
+cd hack-devfest
+git switch feat/rediseno-final        # debe estar en 3483b09 o posterior
+npm ci
+npm run dev
+```
+
+1. Abran la dirección que imprime la terminal (por defecto `http://localhost:5173`).
+2. Pulsen **Abrir Bóveda**, elijan **Dueño** y escriban el código `demo`.
+3. **Orden A (bloqueada):** «Ver motivo». Se ve el motivo, los dos destinos y el carácter distinto subrayado; no hay botón de revisión.
+4. **Orden B (pendiente):** «Revisar» y luego «Solicitar revisión». Debe leerse «Revisión solicitada (simulación)»; un doble clic deja un solo intento en el historial.
+
+Los datos se reinician al recargar la página. Capturas, video y evidencia de la prueba: `design-handoff/entrega/captura/` (`recorrido.mp4`, PNG de escritorio y de móvil 390 px, `verificacion.json`) y paquete de Kaggle en `design-handoff/entrega/ENTREGA.md` (PR #5).

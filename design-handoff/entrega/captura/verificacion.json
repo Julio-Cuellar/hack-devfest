@@ -1,13 +1,51 @@
 {
-  "base": "http://localhost:4173 (vite preview de un clon limpio de 0c2d4bf)",
-  "fecha": "2026-12-09T22:11:26.491Z",
+  "base": "http://localhost:5177",
+  "fecha": "2026-12-09T22:35:47.137Z",
   "checks": {
+    "sha": "3483b09",
+    "modo": "demo (mock en memoria, simulación rotulada)",
+    "base": "http://localhost:5177",
     "portadaTitular": "Verifica el destino antes de pagar",
     "portadaEjemplo": true,
     "bandeja": [
-      "Proveedor DemoCapturó Carla Contadora1250.00 USDC (prueba)Pendiente9 dic 2026, 3:15 p.m.Re",
-      "Proveedor DemoCapturó Carla Contadora1250.00 USDC (prueba)Bloqueada9 dic 2026, 3:10 p.m.Ve"
+      "Proveedor DemoCapturó Carla Contadora1250.00 USDC (prueba)Pendiente9 dic 2026, 3:40 p.m.Re",
+      "Proveedor DemoCapturó Carla Contadora1250.00 USDC (prueba)Bloqueada9 dic 2026, 3:35 p.m.Ve"
     ],
+    "tecladoBandeja": {
+      "focoInicial": "Bandeja de órdenes",
+      "paradas": [
+        {
+          "tag": "A",
+          "texto": "Revisar de la orden de Proveedor Demo por 1250.0",
+          "visible": true,
+          "anillo": "solid 3px"
+        },
+        {
+          "tag": "A",
+          "texto": "Ver motivo de la orden de Proveedor Demo por 125",
+          "visible": true,
+          "anillo": "solid 3px"
+        },
+        {
+          "tag": "A",
+          "texto": "Controles de la demostración",
+          "visible": true,
+          "anillo": "solid 3px"
+        },
+        {
+          "tag": "BODY",
+          "texto": "Saltar al contenidoDatos ficticios de demostraci",
+          "visible": false,
+          "anillo": "none 3px"
+        },
+        {
+          "tag": "A",
+          "texto": "Saltar al contenido",
+          "visible": true,
+          "anillo": "solid 3px"
+        }
+      ]
+    },
     "ordenA": {
       "estado": "Bloqueada",
       "motivo": "El destino solicitado no coincide con el destino registrado del proveedor en el catálogo. El servidor la bloqueó antes de contactar a Tangem.",
@@ -18,20 +56,53 @@
       "estado": "Pendiente",
       "coincide": true
     },
+    "tecladoDetalleB": {
+      "focoInicial": "Orden de Proveedor Demo",
+      "paradas": [
+        {
+          "tag": "BUTTON",
+          "texto": "Solicitar revisión",
+          "visible": true,
+          "anillo": "solid 3px"
+        },
+        {
+          "tag": "BUTTON",
+          "texto": "Rechazar",
+          "visible": true,
+          "anillo": "solid 3px"
+        },
+        {
+          "tag": "A",
+          "texto": "Controles de la demostración",
+          "visible": true,
+          "anillo": "solid 3px"
+        },
+        {
+          "tag": "BODY",
+          "texto": "Saltar al contenidoDatos ficticios de demostraci",
+          "visible": false,
+          "anillo": "none 3px"
+        }
+      ]
+    },
     "ordenBDespues": {
       "estado": "Revisión solicitada (simulación)",
       "simulacion": true,
       "iniciadas": 1
     },
-    "videoSegundos": 25.866667,
+    "videoSegundos": 26.933333,
     "movilPortada": {
       "ancho": 390,
-      "comparacionArriba": 490,
+      "comparacionArriba": 486,
       "accionesEntrar": 0
     },
     "movilBandeja": {
       "ancho": 390,
       "filas": 2
+    },
+    "movilOrdenB": {
+      "simulacionVisible": true,
+      "estado": "Revisión solicitada (simulación)"
     }
   }
 }
