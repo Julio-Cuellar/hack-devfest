@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { IS_MOCK } from './api/client'
+import { FICTITIOUS_DATA, IS_MOCK } from './api/client'
 import { DemoBanner } from './design/components/Basics'
 import logoUrl from './design/assets/logos/logo-horizontal.svg'
 import { Alert, Button } from './components/ui'
@@ -68,7 +68,7 @@ export default function App() {
       >
         Saltar al contenido
       </a>
-      {IS_MOCK ? <DemoBanner>Datos ficticios de demostración</DemoBanner> : null}
+      {IS_MOCK || FICTITIOUS_DATA ? <DemoBanner>Datos ficticios de demostración</DemoBanner> : null}
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href={href.landing}>
