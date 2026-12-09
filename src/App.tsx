@@ -1,52 +1,16 @@
 import { useEffect, type ReactNode } from 'react'
-import { IS_MOCK, mockControl, type MockReviewOutcome } from './api/client'
+import { IS_MOCK } from './api/client'
 import { DemoBanner } from './design/components/Basics'
 import logoUrl from './design/assets/logos/logo-horizontal.svg'
 import { Alert, Button } from './components/ui'
+import { DemoControlsPage } from './pages/DemoControlsPage'
 import { InboxPage } from './pages/InboxPage'
 import { LandingPage } from './pages/LandingPage'
-import { LoginPage } from './pages/LoginPage'
+import { LoginPage, ServiceDown } from './pages/LoginPage'
 import { NewOrderPage } from './pages/NewOrderPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
 import { go, href, useRoute, type Route } from './router'
 import { useSession } from './session'
-
-const OUTCOMES: { value: MockReviewOutcome; label: string }[] = [
-  { value: 'off', label: 'Tangem pendiente de conexión' },
-  { value: 'ok', label: 'Revisión solicitada (simulación)' },
-  { value: 'failed', label: 'Fallo confirmado' },
-  { value: 'uncertain', label: 'Resultado incierto' },
-  { value: 'simulated', label: 'Simulación etiquetada' },
-]
-
-// Controles solo del mock, al final de la pantalla para no desplazar el contenido en móvil.
-function MockPanel() {
-  return (
-    <details className="mock-panel">
-      <summary>Controles de ejemplo (solo mock)</summary>
-      <p className="hint">Sin servidor ni Tangem conectados. Los datos se pierden al recargar.</p>
-      <div className="bp-field">
-        <label className="bp-label" htmlFor="mock-outcome">
-          Resultado de «Solicitar revisión»
-        </label>
-        <select
-          id="mock-outcome"
-          className="bp-select"
-          defaultValue={mockControl.reviewOutcome}
-          onChange={(e) => {
-            mockControl.reviewOutcome = e.target.value as MockReviewOutcome
-          }}
-        >
-          {OUTCOMES.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </div>
-    </details>
-  )
-}
 
 function Page({ route }: { route: Route }): ReactNode {
   switch (route.name) {
@@ -54,6 +18,8 @@ function Page({ route }: { route: Route }): ReactNode {
       return <LandingPage />
     case 'login':
       return <LoginPage />
+    case 'demo':
+      return <DemoControlsPage />
     case 'inbox':
       return <InboxPage />
     case 'new':
@@ -76,7 +42,7 @@ function Page({ route }: { route: Route }): ReactNode {
 
 export default function App() {
   const route = useRoute()
-  const { user, loading, logout } = useSession()
+  const { user, loading, logout, service, recheck } = useSession()
   const isApp = route.name === 'inbox' || route.name === 'new' || route.name === 'detail'
 
   // Cada cambio de pantalla lleva el foco al título (teclado y lector de pantalla).
@@ -102,7 +68,7 @@ export default function App() {
       >
         Saltar al contenido
       </a>
-      <DemoBanner>Datos ficticios de demostración</DemoBanner>
+      {IS_MOCK ? <DemoBanner>Datos ficticios de demostración</DemoBanner> : null}
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href={href.landing}>
@@ -120,19 +86,33 @@ export default function App() {
                   Salir
                 </Button>
               </>
-            ) : (
-              <a href={href.login}>Entrar a la demo</a>
+            ) : route.name === 'login' ? null : (
+              <a href={href.login} className={route.name === 'landing' ? 'nav-entry nav-entry--dup' : 'nav-entry'}>
+                Entrar
+              </a>
             )}
           </nav>
         </div>
       </header>
-      <main id="contenido" className="page">
+      <main id="contenido" className={route.name === 'landing' ? 'page page--landing' : 'page'}>
         <div className="page-stack">
-          {isApp && loading ? <Alert kind="info" title="Cargando sesión…" /> : <Page route={route} />}
-          {IS_MOCK && isApp ? <MockPanel /> : null}
+          {isApp && loading ? (
+            <Alert kind="info" title="Cargando sesión…" />
+          ) : isApp && service === 'down' ? (
+            <ServiceDown onRetry={recheck} />
+          ) : (
+            <Page route={route} />
+          )}
         </div>
       </main>
-      <footer className="footer">Bóveda PyME · demo con datos y fondos de prueba · la revisión se detiene antes de firmar</footer>
+      <footer className="footer">
+        <span>
+          {IS_MOCK
+            ? 'Bóveda PyME · demostración con datos y fondos de prueba · la revisión se detiene antes de firmar'
+            : 'Bóveda PyME · la revisión se detiene antes de firmar'}
+        </span>
+        {IS_MOCK ? <a href={href.demo}>Controles de la demostración</a> : null}
+      </footer>
     </div>
   )
 }

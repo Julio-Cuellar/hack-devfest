@@ -74,6 +74,7 @@ export interface CreateOrderInput {
 
 export type ApiErrorCode =
   | 'unauthenticated'
+  | 'not_connected'
   | 'forbidden'
   | 'not_found'
   | 'conflict'
