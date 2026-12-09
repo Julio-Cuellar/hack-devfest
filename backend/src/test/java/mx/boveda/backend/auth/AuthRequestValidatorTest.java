@@ -35,6 +35,20 @@ class AuthRequestValidatorTest {
                 .contains(new mx.boveda.backend.common.FieldError("password", "La contraseña no puede pasar de 72 bytes."));
     }
 
+    @Test void usesExactMessagesForLengthComplexityAndEmailEqualityRules() {
+        assertThat(validator.registrationErrors(new RegisterRequest("ana@empresa.mx", "abc", "Ana", "accountant", null)))
+                .contains(new mx.boveda.backend.common.FieldError("password", "La contraseña debe tener al menos 10 caracteres."),
+                        new mx.boveda.backend.common.FieldError("password", "La contraseña debe incluir letras y números."));
+        assertThat(validator.registrationErrors(new RegisterRequest("ana@empresa.mx", "á".repeat(37) + "1a", "Ana", "accountant", null)))
+                .contains(new mx.boveda.backend.common.FieldError("password", "La contraseña no puede pasar de 72 bytes."));
+        assertThat(validator.registrationErrors(new RegisterRequest("ana@empresa.mx", "ANA@EMPRESA.MX", "Ana", "accountant", null)))
+                .contains(new mx.boveda.backend.common.FieldError("password", "La contraseña no puede ser tu correo."));
+        assertThat(validator.registrationErrors(new RegisterRequest("x".repeat(250) + "@a.mx", "Clave-segura-2026", "Ana", "accountant", null)))
+                .contains(new mx.boveda.backend.common.FieldError("email", "Escribe un correo válido."));
+        assertThat(validator.registrationErrors(new RegisterRequest("ana@empresa.mx", "Clave-segura-2026", "N".repeat(81), "accountant", null)))
+                .contains(new mx.boveda.backend.common.FieldError("displayName", "El nombre debe tener entre 2 y 80 caracteres."));
+    }
+
     @Test void requiresInvitationOnlyForOwnerAndRequiresLoginFields() {
         assertThat(validator.registrationErrors(new RegisterRequest("ana@empresa.mx", "Clave-segura-2026", "Ana", "owner", " ")))
                 .contains(new mx.boveda.backend.common.FieldError("inviteCode", "El código de invitación es obligatorio para el rol de dueño."));

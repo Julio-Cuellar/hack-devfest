@@ -2,8 +2,6 @@ package mx.boveda.backend.auth;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -84,13 +82,13 @@ class AuthIntegrationTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.user.role").value("owner"));
         clean();
         register("owner@empresa.mx", PASSWORD, "Dueña", "owner", null).andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error.fields[?(@.field == 'inviteCode')].message").value("El código de invitación es obligatorio para el rol de dueño."));
+                .andExpect(jsonPath("$.error.fields[0].field").value("inviteCode"))
+                .andExpect(jsonPath("$.error.fields[0].message").value("El código de invitación es obligatorio para el rol de dueño."));
         clean();
         String invalid = register("owner@empresa.mx", PASSWORD, "Dueña", "owner", "incorrecto")
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("forbidden"))
                 .andExpect(jsonPath("$.error.message").value("El código de invitación no es válido.")).andReturn().getResponse().getContentAsString();
         clean();
-        // El perfil sin código se comprueba por el mismo mensaje en AuthRequestValidatorTest y en el orquestador.
         org.assertj.core.api.Assertions.assertThat(invalid).contains("El código de invitación no es válido.");
     }
 
@@ -99,7 +97,8 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.error.message").value("Hay datos inválidos."))
                 .andExpect(jsonPath("$.error.fields[*].field", containsInAnyOrder("email", "password", "password", "displayName", "role")));
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(""))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.fields[*].field", containsInAnyOrder("email", "password", "displayName", "role")));
     }
 
     @Test void duplicateEmailIsCaseInsensitiveAndReturnsTheSameValidationError() throws Exception {
@@ -141,6 +140,8 @@ class AuthIntegrationTest {
         login("nadie@empresa.mx", "incorrecta").andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.error.code").value("too_many_attempts"))
                 .andExpect(header().string("Retry-After", equalTo("900")));
+        clock.set(NOW.plus(Duration.ofMinutes(15)));
+        login("nadie@empresa.mx", "incorrecta").andExpect(status().isUnauthorized());
     }
 
     @Test void validOwnerInvitationAndEveryFieldValidationRuleHaveContractResponses() throws Exception {
@@ -153,6 +154,14 @@ class AuthIntegrationTest {
         register("ana@empresa.mx", PASSWORD, "Ana", null, null).andExpect(status().isUnprocessableEntity());
         login("bad", PASSWORD).andExpect(status().isUnprocessableEntity());
         login("ana@empresa.mx", " ").andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test void successfulLoginResetsTheFailureCounter() throws Exception {
+        register("reset@empresa.mx", PASSWORD, "Ana", "accountant", null).andExpect(status().isCreated());
+        for (int i = 0; i < 4; i++) login("reset@empresa.mx", "incorrecta").andExpect(status().isUnauthorized());
+        login("reset@empresa.mx", PASSWORD).andExpect(status().isOk());
+        for (int i = 0; i < 5; i++) login("reset@empresa.mx", "incorrecta").andExpect(status().isUnauthorized());
+        login("reset@empresa.mx", "incorrecta").andExpect(status().isTooManyRequests());
     }
 
     private ResultActions register(String email, String password, String displayName, String role, String inviteCode) throws Exception {

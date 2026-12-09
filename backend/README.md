@@ -60,3 +60,10 @@ La API del asesor no persiste mensajes, imágenes ni respuestas, y no los regist
 - Los errores tienen siempre la forma `{ "error": { "code", "message", "fields?" }, "order?" }`.
 - Mostrar `integration.label` tal cual. «Revisión solicitada» solo con `status = review_requested`.
 - La semilla crea las órdenes con ids aleatorios: el front debe leer la lista, no asumir ids fijos.
+
+## Autenticación
+
+- `POST /api/auth/register` crea una cuenta y devuelve una sesión opaca; `POST /api/auth/login` inicia una sesión adicional. Las cuentas de contador pueden registrarse libremente; el rol dueño requiere código de invitación.
+- El correo se normaliza a minúsculas. Las contraseñas se guardan con BCrypt y nunca se devuelven. Tras cinco intentos fallidos seguidos, el correo queda bloqueado durante el periodo configurado; el error `too_many_attempts` incluye `Retry-After`.
+- `AUTH_SESSION_TTL` configura la vigencia de sesión (por defecto `12h`), `AUTH_OWNER_INVITE_CODE` habilita el registro de dueños, `AUTH_MAX_FAILED_ATTEMPTS` configura el máximo de fallos (por defecto `5`) y `AUTH_LOCKOUT` la duración del bloqueo (por defecto `15m`). No guardes los valores de invitación en el repositorio.
+- Limitaciones de esta entrega: el límite de intentos vive en memoria por proceso; no hay verificación de correo, recuperación ni cambio de contraseña.
