@@ -7,7 +7,7 @@
     "base": "https://julio-cuellar.github.io/hack-devfest",
     "tarjetaApertura": {
       "url": "https://julio-cuellar.github.io/hack-devfest/",
-      "qr": "/Users/miguelmontes/Downloads/hack-devfest/design-handoff/entrega/qr.png"
+      "qr": "qr.png"
     },
     "portadaTitular": "Verifica el destino antes de pagar",
     "portadaEjemplo": true,

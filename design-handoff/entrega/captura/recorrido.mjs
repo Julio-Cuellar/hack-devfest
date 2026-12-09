@@ -148,7 +148,7 @@ if (process.env.QR_URL && existsSync(qrFile)) {
     <div><div class=q><img alt="QR" src="data:image/png;base64,${qr}"></div><small>Datos ficticios · revisión simulada</small></div>`
   await send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) })
   await sleep(800)
-  checks.tarjetaApertura = { url: process.env.QR_URL, qr: qrFile }
+  checks.tarjetaApertura = { url: process.env.QR_URL, qr: "qr.png" }
   await hold(4500)
   await shot('apertura-qr.png')
 }
