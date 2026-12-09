@@ -29,7 +29,7 @@ class DemoDataLoaderTest {
     @Autowired JdbcTemplate jdbc;
 
     @BeforeEach
-    void clean() {
+    void cleanBefore() {
         clean();
     }
 

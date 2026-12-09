@@ -11,6 +11,7 @@ import mx.boveda.backend.common.ApiException;
 import mx.boveda.backend.common.FieldError;
 import mx.boveda.backend.suppliers.Supplier;
 import mx.boveda.backend.suppliers.SupplierRepository;
+import mx.boveda.backend.suppliers.SupplierStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +51,10 @@ public class OrderService {
 
         Supplier supplier = suppliers.findById(supplierId)
                 .orElseThrow(() -> ApiException.notFound("El proveedor no existe."));
+        if (supplier.getStatus() != SupplierStatus.VERIFIED) {
+            throw ApiException.validation(INVALID_DATA,
+                    List.of(new FieldError("supplierId", "El proveedor no está verificado.")));
+        }
 
         boolean matches = OrderRules.sameDestination(destination, supplier.getRegisteredDestination());
         PaymentOrder order = orders.save(new PaymentOrder(supplier, amount, destination,

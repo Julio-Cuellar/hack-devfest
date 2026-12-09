@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import mx.boveda.backend.orders.OrderEventRepository;
@@ -32,6 +33,7 @@ class SuppliersIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired SupplierRepository repository;
     @Autowired SupplierEventRepository supplierEvents;
+    @Autowired SupplierDestinationChangeRepository changes;
     @Autowired PaymentOrderRepository orders;
     @Autowired OrderEventRepository orderEvents;
     @Autowired JdbcTemplate jdbc;
@@ -97,6 +99,18 @@ class SuppliersIntegrationTest {
         mvc.perform(get("/api/suppliers/" + UUID.randomUUID())
                         .header("Authorization", "Bearer supplier-accountant-synthetic"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.error.message").value("Proveedor no encontrado."));
+    }
+
+    @Test void detailIncludesPendingChangeFromItsRepository() throws Exception {
+        Supplier supplier = repository.save(new Supplier(UUID.randomUUID(), "Con cambio", "EVM", "USDC", ADDRESS,
+                SupplierStatus.VERIFIED));
+        var change = changes.save(new SupplierDestinationChange(supplier,
+                "0x7A00000000000000000000000000000000000B01", "Actualización de cuenta"));
+        mvc.perform(get("/api/suppliers/" + supplier.getId())
+                        .header("Authorization", "Bearer supplier-accountant-synthetic"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendingChange.id").value(change.getId().toString()))
+                .andExpect(jsonPath("$.destinationChanges[0].status").value("pending"));
     }
 
     @Test void ownerCanVerifyOnceAndRejectNeedsReason() throws Exception {
