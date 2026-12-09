@@ -1,1 +1,1 @@
-Build de 0c2d4bf143fba66a4c4694ccb6518c372aef2cc7 (feat/rediseno-final), modo mock con simulacion visible. Sin backend.
+Build de 703e22ce1cb57a6682a3975acc42ed044916cabd (feat/rediseno-final), modo mock con simulacion visible. Sin backend.
