@@ -106,7 +106,7 @@ export function InboxPage() {
                       Ver detalle
                       <span className="bp-sr-only">
                         {' '}
-                        de la orden de {o.supplierName} por {o.amount} {o.asset}, estado {STATUS_TEXT[o.status]}{o.reviewSimulated && o.status === 'review_requested' ? ' (simulación)' : ''}
+                        de la orden de {o.supplierName} por {o.amount} {o.asset}, creada el {formatDate(o.createdAt)}, estado {STATUS_TEXT[o.status]}{o.reviewSimulated && o.status === 'review_requested' ? ' (simulación)' : ''}
                       </span>
                       <Icon name="chevron" size={16} />
                     </a>

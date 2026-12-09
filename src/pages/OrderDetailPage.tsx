@@ -127,6 +127,12 @@ export function OrderDetailPage({ id }: { id: string }) {
     void load()
   }, [load])
 
+  // El título de «Cargando» se sustituye por el real y el foco se perdía en <body>:
+  // al cargar (o fallar) se devuelve al título. Se ata al id para no robar el foco al refrescar.
+  useEffect(() => {
+    if (order || loadError) document.querySelector<HTMLElement>('[data-main-heading]')?.focus({ preventScroll: true })
+  }, [order?.id, loadError]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Mientras hay una solicitud en curso, consulta el estado real.
   useEffect(() => {
     if (order?.status !== 'review_in_progress' || inFlight.current) return

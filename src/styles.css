@@ -318,3 +318,17 @@ a {
     padding-top: var(--bp-space-5);
   }
 }
+
+/* Cierre de accesibilidad */
+/* Los caracteres distintos no dependen solo del color: llevan subrayado. */
+.bp-compare__char--diff {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+/* El enlace «Saltar al contenido» cumple el objetivo táctil de 44 px al recibir foco. */
+.bp-skip {
+  min-height: var(--bp-touch-target);
+  display: inline-flex;
+  align-items: center;
+}
