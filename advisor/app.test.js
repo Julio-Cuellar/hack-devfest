@@ -19,9 +19,10 @@ test('tienda T1 calculates the expected total and red semaphore', async () => {
   const r = await post({ form: tienda });
   assert.equal(r.status, 200); assert.equal(r.body.semaphore, 'red'); assert.match(r.body.text, /\$15,496/); assert.equal(r.body.kind, 'tienda');
 });
-test('T8 tienda returns red semaphore for expensive installment offer', async () => {
-  const r = await post({ form: { ...tienda, cashPrice: '1000', payment: '100', numberOfPayments: 20 } });
-  assert.equal(r.status, 200); assert.equal(r.body.semaphore, 'red');
+test('T8 loan uses the deposited amount as the amount received', async () => {
+  const r = await post({ form: { kind: 'prestamo', lenderName: 'Marca de Ejemplo', offeredAmount: '3000', depositedAmount: '2100', totalToPay: '3600', termDays: 7 } });
+  assert.equal(r.status, 200); assert.equal(r.body.kind, 'prestamo'); assert.equal(r.body.semaphore, 'red');
+  assert.match(r.body.text, /\$3,600/); assert.match(r.body.text, /\$2,100/);
 });
 test('loan form maps risk flags into the existing processing flow', async () => {
   const r = await post({ form: prestamo });
@@ -58,13 +59,26 @@ test('model extraction followed by deterministic template', async () => {
   const extraction = { tipo_entrada: 'etiqueta_tienda', confianza_extraccion: .92, producto: { descripcion: 'TV', precio_contado: 7999, tienda: null }, credito: { otorgante_nombre_comercial: null, otorgante_razon_social: null, monto_ofrecido: null, monto_depositado: null, enganche: 0, abono: 149, periodicidad: 'semanal', numero_pagos: 104, plazo_dias: null, monto_total_a_pagar: null, comisiones: [], seguros: [], cat_publicado: null }, senales_riesgo: {}, datos_faltantes: [] };
   let calls = 0;
   const r = await post({ messages: [{ text: 'dato reconocible' }] }, { env: { ANTHROPIC_API_KEY: 'synthetic' }, fetchImpl: async () => { calls++; return anthropic(jsonText(extraction)); } });
-  assert.equal(calls, 1); assert.equal(r.status, 200); assert.equal(r.body.kind, 'tienda'); assert.match(r.body.text, /\$15,496/);
+  assert.equal(calls, 2); assert.equal(r.status, 200); assert.equal(r.body.kind, 'tienda'); assert.match(r.body.text, /\$15,496/);
 });
-test('valid redaction is used and invalid redaction falls back to template', async () => {
-  const extraction = { tipo_entrada: 'desconocido', confianza_extraccion: 0.9, producto: {}, credito: {}, senales_riesgo: {}, datos_faltantes: [] };
+test('valid redaction is accepted after the deterministic extraction and calculation', async () => {
+  const extraction = { tipo_entrada: 'etiqueta_tienda', confianza_extraccion: .92, producto: { descripcion: null, precio_contado: 7999 }, credito: { enganche: 0, abono: 149, periodicidad: 'semanal', numero_pagos: 104 }, senales_riesgo: {}, datos_faltantes: [] };
+  let calls = 0;
+  const r = await post({ messages: [{ text: 'x' }] }, { env: { ANTHROPIC_API_KEY: 'synthetic' }, fetchImpl: async (_url, options) => {
+    calls++;
+    if (calls === 1) return anthropic(jsonText(extraction));
+    const payload = JSON.parse(options.body);
+    const ctx = JSON.parse(payload.messages[0].content[0].text);
+    const { plantillaDesdeContexto } = require('./respuesta/respuesta');
+    return anthropic(plantillaDesdeContexto(ctx));
+  } });
+  assert.equal(calls, 2); assert.equal(r.status, 200); assert.equal(r.body.action, 'answer'); assert.match(r.body.text, /\$15,496/);
+});
+test('invalid redaction falls back to the deterministic template', async () => {
+  const extraction = { tipo_entrada: 'etiqueta_tienda', confianza_extraccion: .92, producto: { descripcion: null, precio_contado: 7999 }, credito: { enganche: 0, abono: 149, periodicidad: 'semanal', numero_pagos: 104 }, senales_riesgo: {}, datos_faltantes: [] };
   let calls = 0;
   const r = await post({ messages: [{ text: 'hey' }] }, { env: { ANTHROPIC_API_KEY: 'synthetic' }, fetchImpl: async () => { calls++; return anthropic(calls === 1 ? jsonText(extraction) : 'redacción inventada'); } });
-  assert.equal(calls, 2); assert.equal(r.status, 200); assert.equal(r.body.action, 'clarify');
+  assert.equal(calls, 2); assert.equal(r.status, 200); assert.match(r.body.text, /\$15,496/);
 });
 test('model failures return clarify without provider details', async () => {
   for (const fetchImpl of [async () => { throw Error('PRIVATE_PROVIDER_BODY'); }, async () => ({ ok: false, status: 500, json: async () => ({ error: 'PRIVATE_PROVIDER_BODY' }) }), async () => ok({ content: [{ text: '{' }] })]) {
