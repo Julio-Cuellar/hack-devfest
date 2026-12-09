@@ -2,7 +2,7 @@
 
 ## Bóveda PyME
 
-Base local para el DevFest. El objetivo del equipo es construir una bandeja para capturar, revisar y conservar decisiones sobre órdenes de pago a proveedores. Esta plantilla incluye el entorno web y una pantalla inicial.
+Base local para el DevFest. El objetivo del equipo es construir una bandeja para capturar, revisar y conservar decisiones sobre órdenes de pago a proveedores. Esta base incluye el frontend (landing, entrada a la demo, captura, bandeja y detalle) con un mock en memoria. El API, PostgreSQL y la integración con Tangem están pendientes.
 
 ## Iniciar
 
@@ -16,6 +16,31 @@ npm run dev
 Abran la URL que indique Vite. Para verificar TypeScript y compilar, ejecuten `npm run build`.
 
 Si el repositorio del equipo ya tiene una app, partan de la app existente. Si está vacío, una sola persona incorpora esta base y comparte el primer commit. Cada integrante crea su rama desde ese commit.
+
+## Reproducir la demo con datos de ejemplo (mock)
+
+Hoy el frontend usa un mock en memoria (`src/api/client.ts`). No hay servidor, base de datos ni Tangem conectados, y los datos se pierden al recargar la página. Todo es ficticio y la revisión se detiene antes de firmar o enviar fondos.
+
+1. `npm ci` y `npm run dev`; abran la URL que indique Vite.
+2. Pulsen **Abrir demo**, elijan un rol y escriban el código de acceso del mock: `demo`. El selector de rol está marcado «Demo» y no es un control de seguridad.
+3. La bandeja trae dos órdenes del mismo proveedor, importe, activo y red. Solo cambia el destino solicitado.
+
+**Orden A, destino alterado.** Con cualquier rol, abran «Ver detalle» en la orden **Bloqueada**. Debe verse el motivo del bloqueo, ambos destinos completos con el carácter distinto subrayado («1 de 40 caracteres no coinciden») y ninguna acción de revisión ni de rechazo.
+
+**Orden B, destino coincidente.** Entren como **Dueño**, abran la orden **Pendiente** y pulsen «Solicitar revisión». Antes de pulsar, el bloque plegable «Controles de ejemplo (solo mock)», al final de la pantalla, permite elegir el resultado:
+
+| Resultado del mock | Qué debe verse |
+| --- | --- |
+| Tangem pendiente de conexión (por defecto) | Aviso «Tangem pendiente de conexión»; la orden sigue pendiente. |
+| Revisión solicitada (simulación) | Distintivo, aviso y evento del historial rotulados como simulación; no es confirmación de Tangem. |
+| Fallo confirmado | La orden vuelve a pendiente y se puede reintentar. |
+| Resultado incierto | «Sin confirmar»; no se habilita otro intento. |
+
+Un doble clic en «Solicitar revisión» deja un solo «Solicitud de revisión iniciada» en el historial.
+
+**Capturar órdenes nuevas.** Como **Contador**, en «Nueva orden», el destino registrado del proveedor de ejemplo es `0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed` (ficticio). Si coincide, la orden queda pendiente; si cambian un carácter, queda bloqueada. El contador solo ve sus órdenes y el dueño ve todas las de la empresa.
+
+**Pendiente:** operación real de Tangem, API y base de datos, y prueba en Safari de iPhone (hasta ahora solo con emulación).
 
 ## Plan de arranque
 
