@@ -1,0 +1,52 @@
+# Backend de Bóveda PyME
+
+API REST de SPEC-001: captura de órdenes con bloqueo de destinos alterados, revisión en Tangem con un solo intento activo e historial persistente. Java 21, Spring Boot 3.5, PostgreSQL, JPA (`ddl-auto=update`).
+
+Contrato JSON, estados y secuencias: `../docs/arquitectura-backend.html` y `../plan.md`.
+
+## Arranque sin Docker (la forma más corta, datos en memoria)
+
+```bash
+export DEMO_OWNER_TOKEN=$(openssl rand -hex 24)
+export DEMO_ACCOUNTANT_TOKEN=$(openssl rand -hex 24)
+export TANGEM_MODE=simulated
+./mvnw spring-boot:test-run
+```
+
+Usa PostgreSQL embebido y carga la semilla (un proveedor ficticio y las órdenes A y B). Se pierde todo al detener el proceso.
+
+## Arranque con PostgreSQL persistente
+
+```bash
+cp .env.example ../.env     # rellena DB_PASSWORD y los tokens
+docker compose -f ../docker-compose.yml --env-file ../.env up -d
+set -a; . ../.env; set +a
+./mvnw spring-boot:run
+```
+
+## Variables de entorno
+
+| Variable | Uso |
+|---|---|
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Conexión a PostgreSQL |
+| `DEMO_OWNER_TOKEN`, `DEMO_ACCOUNTANT_TOKEN` | Tokens Bearer del dueño y del contador. Vacío = nadie se autentica |
+| `TANGEM_MODE` | `unavailable` (por defecto, responde 503 «Tangem pendiente de conexión») o `simulated` (siempre etiquetado «Simulación»). `real` impide el arranque hasta tener el adaptador autorizado |
+| `TANGEM_OPERATION` | `review_request` o `read_only` |
+| `CORS_ORIGIN` | Origen del front (por defecto `http://localhost:5173`) |
+| `PORT` | Puerto HTTP (por defecto 8080) |
+
+Los tokens y contraseñas nunca se versionan.
+
+## Pruebas
+
+```bash
+./mvnw verify    # PostgreSQL embebido, informe de cobertura en target/site/jacoco
+```
+
+## Notas para el front
+
+- `Authorization: Bearer <token>`; el rol sale del token (`GET /api/me`).
+- `amount` viaja y vuelve como texto decimal (`"1500.00"`: sin ceros de relleno por encima de 2 decimales).
+- Los errores tienen siempre la forma `{ "error": { "code", "message", "fields?" }, "order?" }`.
+- Mostrar `integration.label` tal cual. «Revisión solicitada» solo con `status = review_requested`.
+- La semilla crea las órdenes con ids aleatorios: el front debe leer la lista, no asumir ids fijos.
