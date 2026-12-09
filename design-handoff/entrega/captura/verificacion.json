@@ -1,0 +1,37 @@
+{
+  "base": "http://localhost:4173 (vite preview de un clon limpio de 0c2d4bf)",
+  "fecha": "2026-12-09T22:11:26.491Z",
+  "checks": {
+    "portadaTitular": "Verifica el destino antes de pagar",
+    "portadaEjemplo": true,
+    "bandeja": [
+      "Proveedor DemoCapturó Carla Contadora1250.00 USDC (prueba)Pendiente9 dic 2026, 3:15 p.m.Re",
+      "Proveedor DemoCapturó Carla Contadora1250.00 USDC (prueba)Bloqueada9 dic 2026, 3:10 p.m.Ve"
+    ],
+    "ordenA": {
+      "estado": "Bloqueada",
+      "motivo": "El destino solicitado no coincide con el destino registrado del proveedor en el catálogo. El servidor la bloqueó antes de contactar a Tangem.",
+      "diferencias": "1 de 40 caracteres no coinciden. El destino solicitado no es el registrado.",
+      "revisar": false
+    },
+    "ordenBAntes": {
+      "estado": "Pendiente",
+      "coincide": true
+    },
+    "ordenBDespues": {
+      "estado": "Revisión solicitada (simulación)",
+      "simulacion": true,
+      "iniciadas": 1
+    },
+    "videoSegundos": 25.866667,
+    "movilPortada": {
+      "ancho": 390,
+      "comparacionArriba": 490,
+      "accionesEntrar": 0
+    },
+    "movilBandeja": {
+      "ancho": 390,
+      "filas": 2
+    }
+  }
+}

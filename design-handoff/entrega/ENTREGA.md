@@ -1,20 +1,40 @@
 # Bóveda PyME: paquete de entrega
 
-Actualizado el 9 de diciembre de 2026, 16:00. Basado en `main` `f8db84c` (PR #2), que compila con `npm run build`.
+Actualizado el 9 de diciembre de 2026. **Versión de entrega recomendada: `0c2d4bf`** (rama `feat/rediseno-final`, pasada visual sobre `c97b64b`). Capturas y video regenerados desde ese SHA, servido con `vite preview` desde un clon limpio (`npm ci` + `npm run build`, sin errores).
 
 ## 1. Estado de los requisitos
 
 | Requisito | Estado | Fuente |
 |---|---|---|
 | Code-freeze y subida a Kaggle de 16:30 a 17:00 | Publicado, sin confirmar ampliación | Agenda pública del evento en Luma |
-| Enlace exacto de entrega en Kaggle | **Sin confirmar** | No aparece en la agenda ni en búsquedas públicas |
-| Archivos obligatorios | **Sin confirmar** | El README del equipo pide instrucciones, los dos recorridos y evidencia del MCP; la organización no lo ha confirmado |
-| Repo público o privado para jueces | **Sin confirmar** | El repo `Julio-Cuellar/hack-devfest` hoy es público |
-| Tangem real o simulado | **Sin confirmar** | La app usa mock; la revisión se rotula como simulación |
+| Enlace exacto de entrega en Kaggle | **[CONFIRMAR]** | No aparece en la agenda ni en búsquedas públicas |
+| Archivos obligatorios | **[CONFIRMAR con la mesa]** | El README del equipo pide instrucciones, los dos recorridos y evidencia del MCP; la organización no lo ha confirmado |
+| Repo público o privado para jueces | **[CONFIRMAR]** | `Julio-Cuellar/hack-devfest` hoy es público |
+| Tangem real o simulado | **Simulado y rotulado** | La interfaz usa un mock; la revisión se rotula «(simulación)» |
+| API del backend | **No integrada** | Ver sección 2 |
 
 Preguntas pendientes para la mesa: enlace de Kaggle, campos y archivos obligatorios, si aceptan simulación de Tangem, qué evidencia de Devin piden y si hubo ampliación.
 
-## 2. Texto para Kaggle
+## 2. Qué se probó y qué no
+
+Probado en `0c2d4bf` (resultados en `captura/verificacion.json`, generado por `captura/recorrido.mjs`):
+
+| Comprobación | Resultado |
+|---|---|
+| `npm ci` y `npm run build` desde un clon limpio | Pasa |
+| Orden A | Estado «Bloqueada», motivo visible primero, «1 de 40 caracteres no coinciden», sin botón de revisión |
+| Orden B | Pendiente y «Coincide»; con un doble clic queda **un solo** «Solicitud de revisión iniciada» y «Revisión solicitada (simulación)» |
+| Móvil 390 px | **Emulación de Chrome** (390 × 844, escala 2, modo móvil), sin desplazamiento horizontal. No es un teléfono físico |
+| Teclado (prueba manual, no incluida en `verificacion.json`) | Un solo tope por enlace en la bandeja; foco visible de 3 px; el foco va al título al abrir una pantalla |
+
+Limitaciones que siguen abiertas:
+
+- **Los datos son un mock en memoria.** Recargar la página reinicia las órdenes, así que «la orden A conserva su bloqueo al recargar» **no está demostrado** en esta versión; solo lo garantizaría un servidor con base de datos.
+- **Backend de Julio sin ejecutar.** La rama `feat/backend-rest` (`cf425bd`, Spring Boot, Java 21, PostgreSQL) trae el API REST, pero esta máquina no tiene JDK, así que no se arrancó ni se probó. Su contrato difiere del que consume el frontend (autenticación Bearer y `GET /api/me` en lugar de `/api/session`; órdenes con `supplier.{id,name}` y `registeredDestinationSnapshot`; lista como `{items: [...]}`; revisión que devuelve `{order, outcome, integration:{mode,label}}`). El frontend no lo consume todavía; conectarlo exige adaptar `src/api/client.ts` y probarlo contra el servidor en marcha.
+- **Tangem real: no probado.** Ninguna pantalla de esta entrega es una confirmación de Tangem.
+- **iPhone y Android físicos: no probados.** La instalación (PWA) solo se verificó en local (manifiesto, iconos, service worker activo).
+
+## 3. Texto para Kaggle
 
 **Título:** Bóveda PyME
 
@@ -32,72 +52,75 @@ Preguntas pendientes para la mesa: enlace de Kaggle, campos y archivos obligator
 >
 > **Roles:** el contador captura órdenes y ve las suyas; el dueño ve la bandeja de la empresa, rechaza o solicita revisión.
 >
-> **Stack:** React 19, TypeScript, Vite. Datos en un mock en memoria.
+> **Stack:** React 19, TypeScript, Vite, app instalable (PWA). Datos en un mock en memoria. Backend REST en Java/Spring Boot en desarrollo, aún sin integrar.
 >
-> **Pendiente:** API, PostgreSQL y operación real de Tangem MCP.
+> **Pendiente:** integrar el API, y la operación real de Tangem MCP.
 >
 > **Uso de Devin:** [CONFIRMAR qué hizo Devin y enlace de evidencia]
 >
 > **Equipo:** [CONFIRMAR nombres]
 
-**Enlaces:** repo https://github.com/Julio-Cuellar/hack-devfest · demo pública [CONFIRMAR URL] · video `recorrido-30s.mp4`.
+**Enlaces:** repo https://github.com/Julio-Cuellar/hack-devfest · demo pública **[CONFIRMAR URL]** · enlace de Kaggle **[CONFIRMAR]** · video `captura/recorrido.mp4`.
 
 **Cómo probar** (para jueces):
 
 ```sh
 git clone https://github.com/Julio-Cuellar/hack-devfest
 cd hack-devfest
+git switch feat/rediseno-final   # o main, cuando Julio fusione el PR
 npm ci
 npm run dev
 ```
 
-Abrir la URL de Vite, pulsar **Abrir demo**, elegir **Dueño**, código `demo`.
-Orden A: «Ver detalle» en la orden Bloqueada.
-Orden B: en «Controles de ejemplo (solo mock)» elegir «Revisión solicitada (simulación)», abrir la orden Pendiente y pulsar «Solicitar revisión».
+Abrir la URL de Vite, pulsar **Abrir Bóveda**, elegir **Dueño**, código `demo`.
+Orden A: «Ver motivo» en la orden Bloqueada.
+Orden B: «Revisar» en la orden Pendiente y «Solicitar revisión». La demostración responde con la simulación rotulada; otros resultados se eligen en «Controles de la demostración» (pie de página).
 
-## 3. Guion de 30 segundos
+## 4. Guion de 30 segundos
 
 | Tiempo | Pantalla | Voz |
 |---|---|---|
-| 0 a 4 s | Portada o landing | «Verifica el destino antes de pagar.» |
+| 0 a 4 s | Portada | «Verifica el destino antes de pagar.» |
 | 4 a 8 s | Entrar como Dueño; bandeja con dos órdenes | «Dos órdenes al mismo proveedor, mismo importe. Solo cambia el destino.» |
 | 8 a 12 s | Orden A, encabezado «Orden bloqueada» | «Bóveda PyME bloquea la orden A antes de contactar a Tangem.» |
 | 12 a 18 s | Acercamiento al grupo `eAe9` frente a `eAed` | «Un solo carácter de cuarenta. Aquí está.» |
 | 18 a 26 s | Orden B, «Solicitar revisión» y distintivo | «La orden B coincide y pasa a revisión humana.» |
 | 26 a 30 s | Distintivo «Revisión solicitada (simulación)» en pantalla | «En esta demo, la revisión es una simulación. Nada se firma ni se envía.» |
 
-Unas 60 palabras, a ritmo de 2 por segundo. El distintivo «(simulación)» debe verse completo en el cierre.
+Unas 60 palabras, a ritmo de 2 por segundo. El video regenerado dura 25,9 s, sin voz; alcanza para el guion hasta el cierre con el distintivo visible.
 
-## 4. Capturas y recorrido
+## 5. Material regenerado (`captura/`)
 
-Archivos preliminares tomados de `main` `f8db84c` con `npx vite preview`:
+Generado desde `0c2d4bf`:
 
-- `captura/orden-A-escritorio.png`: pantalla completa de la orden A.
-- `captura/orden-A-caracter.png`: comparación con el carácter alterado.
-- `captura/orden-B-simulacion.png`: orden B con «Revisión solicitada (simulación)».
-- `captura/recorrido-30s.mp4`: 27 s, 1280 × 720, sin voz.
-- `captura/recorrido.py`: regenera todo contra cualquier URL.
+- `recorrido.mp4`: 25,9 s, 1280 × 720, sin voz.
+- Escritorio: `portada-escritorio.png`, `bandeja-escritorio.png`, `orden-A-escritorio.png`, `orden-A-caracter.png`, `orden-B-pendiente.png`, `orden-B-simulacion.png`.
+- Móvil 390 px (emulación): `movil-portada.png`, `movil-bandeja.png`, `movil-orden-B.png`.
+- `verificacion.json`: resultados medidos del recorrido.
+- `../kaggle-portada-1120x560.png` y `../portada.html`: portada con el símbolo simplificado, el mismo del encabezado, el favicon y el icono instalable.
 
-Cuando Miguel confirme la versión de entrega:
+`recorrido.mjs` reemplaza al anterior `recorrido.py` (que dependía de Playwright y de la interfaz previa): usa solo Node 22 o superior, Google Chrome y ffmpeg.
+
+Para repetirlo:
 
 ```sh
+git switch feat/rediseno-final   # 0c2d4bf
 npm ci && npm run build && npx vite preview --port 4173
-pip install playwright && playwright install chromium
-python3 design-handoff/entrega/captura/recorrido.py http://localhost:4173 design-handoff/entrega/captura/
+node design-handoff/entrega/captura/recorrido.mjs http://localhost:4173 design-handoff/entrega/captura/
 ```
 
-## 5. QR y teléfonos
+## 6. QR y teléfonos
 
-- No hay URL pública desplegada. Sin ella, el QR no puede abrirse desde un teléfono.
-- La prueba en iPhone y Android requiere los teléfonos físicos del equipo.
-- La instalación no se anuncia hasta que el QR abra la URL final en ambos teléfonos.
+- No hay URL pública desplegada, así que **no se generó el QR**. Con la URL HTTPS final, el QR se agrega a la portada y al writeup.
+- Instalar exige HTTPS. Android (Chrome): botón «Instalar» de la portada o menú ⋮ → «Instalar app». iPhone (Safari): Compartir → «Añadir a pantalla de inicio».
+- No se anuncia la instalación hasta que el QR abra la URL final en un iPhone y un Android físicos.
 
-## 6. Lista de cierre (16:30 a 17:00)
+## 7. Lista de cierre
 
 - [ ] Enlace de Kaggle y archivos obligatorios confirmados con la mesa
-- [ ] Miguel confirma el SHA de entrega
-- [ ] Capturas y video regenerados con ese SHA
-- [ ] URL pública desplegada y QR probado en iPhone y Android
+- [ ] Miguel hace push de `feat/rediseno-final` (`0c2d4bf`) y Julio coordina la fusión
+- [ ] Decidir si se integra el backend de Julio (requiere JDK 21 para probarlo y adaptar el cliente)
+- [ ] URL pública HTTPS desplegada, QR agregado y probado en iPhone y Android
 - [ ] Writeup de Kaggle con portada, descripción, video y enlaces
 - [ ] Evidencia de Devin adjunta
 - [ ] Nombres del equipo
