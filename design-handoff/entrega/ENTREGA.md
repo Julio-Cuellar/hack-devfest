@@ -88,10 +88,10 @@ En Windows, correr desde Git Bash o WSL.
 ### Preparar una vez (desde la raíz del repo)
 
 ```sh
-python3 -m venv .venv-entrega
-.venv-entrega/bin/pip install -r design-handoff/entrega/requirements.txt
-.venv-entrega/bin/python -m playwright install chromium
-PYTHON=.venv-entrega/bin/python design-handoff/entrega/generar.sh --check
+python3 -m venv ~/.venv-entrega   # fuera del repo, para no subirlo
+~/.venv-entrega/bin/pip install -r design-handoff/entrega/requirements.txt
+~/.venv-entrega/bin/python -m playwright install chromium
+PYTHON=~/.venv-entrega/bin/python design-handoff/entrega/generar.sh --check
 ```
 
 Si la descarga de Chromium falla, usar un Chrome instalado: `export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`.
@@ -100,13 +100,13 @@ Si la descarga de Chromium falla, usar un Chrome instalado: `export CHROME_PATH=
 
 ```sh
 # Ensayo con la versión actual
-PYTHON=.venv-entrega/bin/python design-handoff/entrega/generar.sh
+PYTHON=~/.venv-entrega/bin/python design-handoff/entrega/generar.sh
 
 # Versión final confirmada por Miguel
-PYTHON=.venv-entrega/bin/python design-handoff/entrega/generar.sh <SHA>
+PYTHON=~/.venv-entrega/bin/python design-handoff/entrega/generar.sh <SHA>
 
 # Versión final más QR, cuando exista la URL HTTPS
-PYTHON=.venv-entrega/bin/python design-handoff/entrega/generar.sh <SHA> https://<url-final>
+PYTHON=~/.venv-entrega/bin/python design-handoff/entrega/generar.sh <SHA> https://<url-final>
 ```
 
 ### Archivos generados
