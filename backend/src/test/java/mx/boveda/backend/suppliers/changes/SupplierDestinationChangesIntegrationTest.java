@@ -22,7 +22,6 @@ import mx.boveda.backend.orders.OrderEventRepository;
 import mx.boveda.backend.orders.OrderStatus;
 import mx.boveda.backend.orders.PaymentOrder;
 import mx.boveda.backend.orders.PaymentOrderRepository;
-import mx.boveda.backend.security.Role;
 import mx.boveda.backend.suppliers.ChangeStatus;
 import mx.boveda.backend.suppliers.Supplier;
 import mx.boveda.backend.suppliers.SupplierDestinationChange;
@@ -40,7 +39,6 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @IntegrationTest
@@ -88,7 +86,8 @@ class SupplierDestinationChangesIntegrationTest {
         String response = mvc.perform(post(requestPath()).with(accountant()).contentType(MediaType.APPLICATION_JSON)
                         .content(body(NEW, REASON)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return UUID.fromString(response.split("\\\"id\\\":\\\"")[1].split("\\\"")[0]);
+        // El detalle va aplanado: el primer "id" es el del proveedor; el de la solicitud está en pendingChange.id.
+        return UUID.fromString(com.jayway.jsonpath.JsonPath.<String>read(response, "$.pendingChange.id"));
     }
     private PaymentOrder seedOrder(OrderStatus state, String destination) {
         PaymentOrder order = orders.save(new PaymentOrder(supplier, new BigDecimal("1500.00"), destination, state, null));
@@ -119,7 +118,7 @@ class SupplierDestinationChangesIntegrationTest {
                 .andExpect(status().isUnprocessableEntity());
         mvc.perform(post(requestPath()).with(accountant()).contentType(MediaType.APPLICATION_JSON).content(body(NEW, "")))
                 .andExpect(status().isUnprocessableEntity());
-        createPendingChange();
+        // La solicitud del inicio de la prueba sigue pendiente: otra debe dar 409.
         mvc.perform(post(requestPath()).with(accountant()).contentType(MediaType.APPLICATION_JSON).content(body(OTHER, REASON)))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.error.message").value("Ya hay un cambio de cuenta pendiente."));
     }
@@ -217,5 +216,28 @@ class SupplierDestinationChangesIntegrationTest {
     @Test void requestRejectsOversizedReason() throws Exception {
         mvc.perform(post(requestPath()).with(accountant()).contentType(MediaType.APPLICATION_JSON).content(body(NEW, "x".repeat(256))))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error.fields[0].field").value("reason"));
+    }
+
+    @Test void rejectedSupplierCannotRequestAndForeignChangeIsNotFound() throws Exception {
+        supplier.setStatus(SupplierStatus.REJECTED);
+        suppliers.save(supplier);
+        mvc.perform(post(requestPath()).with(accountant()).contentType(MediaType.APPLICATION_JSON).content(body(NEW, REASON)))
+                .andExpect(status().isConflict());
+        supplier.setStatus(SupplierStatus.VERIFIED);
+        suppliers.save(supplier);
+        UUID changeId = createPendingChange();
+        Supplier other = suppliers.save(new Supplier(UUID.randomUUID(), "Otro", "SEPOLIA", "USDC", OTHER));
+        mvc.perform(post("/api/suppliers/" + other.getId() + "/destination-changes/" + changeId + "/approve").with(owner()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test void approvalLeavesOrderAloneWhenReviewHasAlreadyClaimedIt() throws Exception {
+        PaymentOrder claimed = seedOrder(OrderStatus.PENDING, OLD);
+        jdbc.update("update payment_orders set status = 'review_in_progress' where id = ?", claimed.getId());
+        UUID changeId = createPendingChange();
+        mvc.perform(post(requestPath() + "/" + changeId + "/approve").with(owner()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.blockedOrders").value(0));
+        assertThat(orderStatus(claimed)).isEqualTo("review_in_progress");
+        verify(gateway, never()).requestReview(org.mockito.ArgumentMatchers.any());
     }
 }

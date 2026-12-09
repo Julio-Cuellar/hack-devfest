@@ -38,6 +38,13 @@ public interface PaymentOrderRepository extends JpaRepository<PaymentOrder, UUID
     @Query("select o.id from PaymentOrder o where o.status = :status and o.updatedAt < :cutoff")
     List<UUID> findIdsByStatusUpdatedBefore(@Param("status") OrderStatus status, @Param("cutoff") Instant cutoff);
 
+    /** Órdenes pendientes del proveedor que ya no coinciden con el destino recién aprobado. */
+    @Query("select o from PaymentOrder o where o.supplier.id = :supplierId and o.status = :status "
+            + "and lower(o.requestedDestination) <> lower(:destination)")
+    List<PaymentOrder> findPendingDestinationMismatches(@Param("supplierId") UUID supplierId,
+                                                        @Param("status") OrderStatus status,
+                                                        @Param("destination") String destination);
+
     /** Recuperación: solo pasa a review_unconfirmed si sigue en curso y sigue vencida. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update PaymentOrder o set o.status = :to, o.updatedAt = :now "
