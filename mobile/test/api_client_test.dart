@@ -1,0 +1,666 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:boveda_proto/api_client.dart';
+import 'package:boveda_proto/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+const base = 'http://localhost:8080';
+const id = '11111111-1111-1111-1111-111111111111';
+
+Map<String, dynamic> orderJson({Object? events, String status = 'pending'}) => {
+  'id': id,
+  'supplier': {'id': 'sup-1', 'name': 'Proveedor Uno'},
+  'amount': '1500.50',
+  'network': 'SEPOLIA',
+  'asset': 'USDC',
+  'requestedDestination': '0xAAA',
+  'registeredDestinationSnapshot': '0xAAA',
+  'status': status,
+  'reason': null,
+  'reviewAttemptId': null,
+  'createdAt': '2026-05-01T10:00:00Z',
+  'updatedAt': '2026-05-01T10:05:00Z',
+  'events': events,
+};
+
+Object? fixture(String name) {
+  final file = File('test/fixtures/$name');
+  return file.existsSync() ? jsonDecode(file.readAsStringSync()) : null;
+}
+
+String fixtureText(String name) =>
+    File('test/fixtures/$name').readAsStringSync();
+
+http.Response jsonResponse(Object body, int status) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+class Captured {
+  late http.BaseRequest request;
+  String body = '';
+}
+
+ApiClient clientFor(
+  http.Response Function(http.Request) handler, [
+  Captured? cap,
+]) => ApiClient(
+  baseUrl: base,
+  token: 'tok-123',
+  httpClient: MockClient((req) async {
+    if (cap != null) {
+      cap.request = req;
+      cap.body = req.body;
+    }
+    return handler(req);
+  }),
+);
+
+Future<ApiException> failure(Future<Object?> Function() call) async {
+  try {
+    await call();
+  } on ApiException catch (e) {
+    return e;
+  }
+  fail('Se esperaba ApiException');
+}
+
+void main() {
+  group('contrato: verbo, ruta y cabeceras', () {
+    final cases =
+        <String, (String, String, Future<Object?> Function(ApiClient), Object)>{
+          'me': (
+            'GET',
+            '/api/me',
+            (c) => c.me(),
+            {
+              'role': 'owner',
+              'permissions': {
+                'createOrder': false,
+                'rejectOrder': true,
+                'requestReview': true,
+              },
+            },
+          ),
+          'integration': (
+            'GET',
+            '/api/integration/tangem',
+            (c) => c.integration(),
+            {
+              'status': 'simulated',
+              'label': 'Simulado',
+              'operation': 'review_request',
+              'network': 'SEPOLIA',
+            },
+          ),
+          'suppliers': (
+            'GET',
+            '/api/suppliers',
+            (c) => c.suppliers(),
+            {'items': []},
+          ),
+          'orders': ('GET', '/api/orders', (c) => c.orders(), {'items': []}),
+          'order': ('GET', '/api/orders/$id', (c) => c.order(id), orderJson()),
+          'createOrder': (
+            'POST',
+            '/api/orders',
+            (c) => c.createOrder(
+              supplierId: 's',
+              amount: '1',
+              requestedDestination: '0x',
+            ),
+            orderJson(),
+          ),
+          'reject': (
+            'POST',
+            '/api/orders/$id/reject',
+            (c) => c.reject(id, 'motivo'),
+            orderJson(),
+          ),
+          'review': (
+            'POST',
+            '/api/orders/$id/review',
+            (c) => c.review(id),
+            {
+              'order': orderJson(),
+              'outcome': 'confirmed',
+              'integration': {'mode': 'simulated', 'label': 'Simulado'},
+            },
+          ),
+        };
+
+    cases.forEach((name, spec) {
+      test(name, () async {
+        final cap = Captured();
+        final client = clientFor(
+          (_) => jsonResponse(
+            spec.$4,
+            spec.$1 == 'POST' && name == 'createOrder' ? 201 : 200,
+          ),
+          cap,
+        );
+        await spec.$3(client);
+        expect(cap.request.method, spec.$1);
+        expect(cap.request.url.toString(), '$base${spec.$2}');
+        expect(cap.request.headers['Authorization'], 'Bearer tok-123');
+        expect(cap.request.headers['Accept'], 'application/json');
+        expect(
+          cap.request.headers['Content-Type'],
+          contains('application/json'),
+        );
+      });
+    });
+
+    test('la barra final de baseUrl no duplica la ruta', () async {
+      final cap = Captured();
+      final client = ApiClient(
+        baseUrl: '$base/',
+        token: 't',
+        httpClient: MockClient((req) async {
+          cap.request = req;
+          return jsonResponse({'items': []}, 200);
+        }),
+      );
+      await client.orders();
+      expect(cap.request.url.toString(), '$base/api/orders');
+    });
+  });
+
+  group('cuerpos de petición', () {
+    test('createOrder envía amount como texto', () async {
+      final cap = Captured();
+      final client = clientFor((_) => jsonResponse(orderJson(), 201), cap);
+      await client.createOrder(
+        supplierId: 'sup-1',
+        amount: '1500.50',
+        requestedDestination: '0xAAA',
+      );
+      expect(jsonDecode(cap.body), {
+        'supplierId': 'sup-1',
+        'amount': '1500.50',
+        'requestedDestination': '0xAAA',
+      });
+      expect(cap.body, contains('"amount":"1500.50"'));
+    });
+
+    test('reject envía reason', () async {
+      final cap = Captured();
+      final client = clientFor(
+        (_) => jsonResponse(orderJson(status: 'rejected'), 200),
+        cap,
+      );
+      final o = await client.reject(id, 'Destino sospechoso');
+      expect(jsonDecode(cap.body), {'reason': 'Destino sospechoso'});
+      expect(o.status, 'rejected');
+    });
+
+    test('review se envía sin cuerpo', () async {
+      final cap = Captured();
+      final client = clientFor(
+        (_) => jsonResponse({
+          'order': orderJson(),
+          'outcome': 'confirmed',
+          'integration': {'mode': 'simulated', 'label': 'Simulado'},
+        }, 200),
+        cap,
+      );
+      await client.review(id);
+      expect(cap.body, isEmpty);
+    });
+
+    test('un id con caracteres especiales se codifica', () async {
+      final cap = Captured();
+      final client = clientFor((_) => jsonResponse(orderJson(), 200), cap);
+      await client.order('a/b c');
+      expect(cap.request.url.path, '/api/orders/a%2Fb%20c');
+    });
+  });
+
+  group('parseo de respuestas', () {
+    test('orders: items sin events', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'items': [orderJson(), orderJson()..remove('events')],
+        }, 200),
+      );
+      final list = await client.orders();
+      expect(list, hasLength(2));
+      expect(list.every((o) => o.events.isEmpty), isTrue);
+      expect(list.first.amount, '1500.50');
+    });
+
+    test('order: detalle con events', () async {
+      final client = clientFor(
+        (_) => jsonResponse(
+          orderJson(
+            events: [
+              {
+                'id': 'e1',
+                'type': 'created',
+                'reason': null,
+                'integrationReference': null,
+                'integrationMode': null,
+                'createdAt': '2026-05-01T10:00:00Z',
+              },
+            ],
+          ),
+          200,
+        ),
+      );
+      final o = await client.order(id);
+      expect(o.events.single.type, 'created');
+    });
+
+    test('suppliers', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'items': [
+            {
+              'id': 's1',
+              'name': 'A',
+              'network': 'SEPOLIA',
+              'asset': 'USDC',
+              'registeredDestination': '0xAAA',
+            },
+          ],
+        }, 200),
+      );
+      final s = await client.suppliers();
+      expect(s.single.name, 'A');
+    });
+
+    test('respuesta con acentos se decodifica como UTF-8', () async {
+      final client = ApiClient(
+        baseUrl: base,
+        token: 't',
+        httpClient: MockClient(
+          (_) async => http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'error': {
+                  'code': 'forbidden',
+                  'message': 'Tu rol no puede ejecutar esta acción.',
+                },
+              }),
+            ),
+            403,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+      final e = await failure(() => client.me());
+      expect(e.message, 'Tu rol no puede ejecutar esta acción.');
+    });
+  });
+
+  group('errores HTTP', () {
+    test('401', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {'code': 'unauthorized', 'message': 'Token no válido.'},
+        }, 401),
+      );
+      final e = await failure(() => client.me());
+      expect(e.statusCode, 401);
+      expect(e.code, 'unauthorized');
+      expect(e.message, 'Token no válido.');
+      expect(e.fields, isEmpty);
+      expect(e.order, isNull);
+    });
+
+    test('403', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'forbidden',
+            'message': 'Tu rol no puede ejecutar esta acción.',
+          },
+        }, 403),
+      );
+      final e = await failure(() => client.reject(id, 'x'));
+      expect(e.statusCode, 403);
+      expect(e.code, 'forbidden');
+    });
+
+    test('404', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {'code': 'not_found', 'message': 'Orden no encontrada.'},
+        }, 404),
+      );
+      final e = await failure(() => client.order(id));
+      expect(e.code, 'not_found');
+    });
+
+    test('409 trae la orden actual', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'invalid_state',
+            'message': 'La orden está bloqueada.',
+          },
+          'order': orderJson(status: 'blocked'),
+        }, 409),
+      );
+      final e = await failure(() => client.review(id));
+      expect(e.statusCode, 409);
+      expect(e.code, 'invalid_state');
+      expect(e.order, isNotNull);
+      expect(e.order!.status, 'blocked');
+      expect(e.order!.id, id);
+    });
+
+    test('422 con fields como lista de {field, message}', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'validation_failed',
+            'message': 'Hay campos no válidos.',
+            'fields': [
+              {
+                'field': 'amount',
+                'message': 'El importe debe ser mayor que cero.',
+              },
+              {'field': 'requestedDestination', 'message': 'Obligatorio.'},
+            ],
+          },
+        }, 422),
+      );
+      final e = await failure(
+        () => client.createOrder(
+          supplierId: 's',
+          amount: '0',
+          requestedDestination: '',
+        ),
+      );
+      expect(e.statusCode, 422);
+      expect(e.code, 'validation_failed');
+      expect(e.fields, {
+        'amount': 'El importe debe ser mayor que cero.',
+        'requestedDestination': 'Obligatorio.',
+      });
+    });
+
+    test('422 con fields como mapa también se acepta', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'validation_failed',
+            'message': 'Hay campos no válidos.',
+            'fields': {'amount': 'Inválido.'},
+          },
+        }, 422),
+      );
+      final e = await failure(() => client.reject(id, ''));
+      expect(e.fields, {'amount': 'Inválido.'});
+    });
+
+    test('422 sin fields (JSON ilegible en el servidor)', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'validation_failed',
+            'message': 'El cuerpo de la petición no es válido.',
+          },
+        }, 422),
+      );
+      final e = await failure(() => client.reject(id, ''));
+      expect(e.fields, isEmpty);
+    });
+
+    test('503 tangem_not_connected con orden', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'tangem_not_connected',
+            'message': 'Tangem pendiente de conexión',
+          },
+          'order': orderJson(),
+        }, 503),
+      );
+      final e = await failure(() => client.review(id));
+      expect(e.statusCode, 503);
+      expect(e.code, 'tangem_not_connected');
+      expect(e.order, isNotNull);
+    });
+
+    test('500 con formato de error', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'internal_error',
+            'message': 'Ocurrió un error interno.',
+          },
+        }, 500),
+      );
+      final e = await failure(() => client.orders());
+      expect(e.statusCode, 500);
+      expect(e.code, 'internal_error');
+    });
+
+    test(
+      'error sin formato conocido: código por estado y mensaje genérico',
+      () async {
+        final client = clientFor(
+          (_) => http.Response('<html>Bad gateway</html>', 502),
+        );
+        final e = await failure(() => client.orders());
+        expect(e.statusCode, 502);
+        expect(e.code, 'unknown');
+        expect(e.message, isNotEmpty);
+
+        final c401 = clientFor((_) => http.Response('', 401));
+        final e401 = await failure(() => c401.me());
+        expect(e401.code, 'unauthorized');
+      },
+    );
+
+    test('409 con orden ilegible no oculta el error', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {'code': 'invalid_state', 'message': 'Estado inválido.'},
+          'order': {'id': 'x'},
+        }, 409),
+      );
+      final e = await failure(() => client.review(id));
+      expect(e.code, 'invalid_state');
+      expect(e.order, isNull);
+    });
+  });
+
+  group('fallos de red y respuestas rotas', () {
+    test('SocketException', () async {
+      final client = ApiClient(
+        baseUrl: base,
+        token: 't',
+        httpClient: MockClient(
+          (_) async => throw const SocketException('sin ruta'),
+        ),
+      );
+      final e = await failure(() => client.me());
+      expect(e.statusCode, 0);
+      expect(e.code, 'network_error');
+      expect(e.message, contains('conectar'));
+    });
+
+    test('ClientException', () async {
+      final client = ApiClient(
+        baseUrl: base,
+        token: 't',
+        httpClient: MockClient(
+          (_) async => throw http.ClientException('caído'),
+        ),
+      );
+      final e = await failure(() => client.orders());
+      expect(e.code, 'network_error');
+      expect(e.statusCode, 0);
+    });
+
+    test('timeout', () async {
+      final client = ApiClient(
+        baseUrl: base,
+        token: 't',
+        httpClient: MockClient((_) async => throw TimeoutException('lento')),
+      );
+      final e = await failure(() => client.orders());
+      expect(e.code, 'network_error');
+      expect(e.statusCode, 0);
+    });
+
+    testWidgets('sin respuesta tras 15 s se convierte en network_error', (
+      tester,
+    ) async {
+      final client = ApiClient(
+        baseUrl: base,
+        token: 't',
+        httpClient: MockClient((_) => Completer<http.Response>().future),
+      );
+      ApiException? error;
+      client.me().then<void>(
+        (_) {},
+        onError: (Object e) {
+          error = e as ApiException;
+        },
+      );
+      await tester.pump(const Duration(seconds: 14));
+      expect(error, isNull);
+      await tester.pump(const Duration(seconds: 2));
+      expect(error?.code, 'network_error');
+      expect(error?.statusCode, 0);
+    });
+
+    test('JSON roto en respuesta 200', () async {
+      final client = clientFor((_) => http.Response('{no es json', 200));
+      final e = await failure(() => client.me());
+      expect(e.code, 'unknown');
+      expect(e.message, isNotEmpty);
+    });
+
+    test('200 con cuerpo de otra forma', () async {
+      final client = clientFor((_) => jsonResponse([1, 2, 3], 200));
+      final e = await failure(() => client.me());
+      expect(e.code, 'unknown');
+    });
+
+    test('200 sin items en lista', () async {
+      final client = clientFor((_) => jsonResponse({'otro': []}, 200));
+      final e = await failure(() => client.orders());
+      expect(e.code, 'unknown');
+    });
+
+    test('200 con campo obligatorio ausente', () async {
+      final client = clientFor((_) => jsonResponse({'id': id}, 200));
+      final e = await failure(() => client.order(id));
+      expect(e.code, 'unknown');
+    });
+
+    test('200 con cuerpo vacío', () async {
+      final client = clientFor((_) => http.Response('', 200));
+      final e = await failure(() => client.me());
+      expect(e.code, 'unknown');
+    });
+  });
+
+  group('fixtures reales', () {
+    bool missing(List<String> names) =>
+        names.any((n) => !File('test/fixtures/$n').existsSync());
+
+    test('lectura: me, integration, suppliers, orders, detalles', () async {
+      const names = [
+        'me_owner.json',
+        'integration.json',
+        'suppliers.json',
+        'orders_list.json',
+        'order_detail_a.json',
+      ];
+      if (missing(names)) {
+        markTestSkipped('sin fixtures');
+        return;
+      }
+      final client = clientFor((req) {
+        final file = switch (req.url.path) {
+          '/api/me' => 'me_owner.json',
+          '/api/integration/tangem' => 'integration.json',
+          '/api/suppliers' => 'suppliers.json',
+          '/api/orders' => 'orders_list.json',
+          _ => 'order_detail_a.json',
+        };
+        return http.Response(
+          fixtureText(file),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      expect((await client.me()).role, 'owner');
+      expect((await client.integration()).network, isNotEmpty);
+      expect(await client.suppliers(), isNotEmpty);
+      expect(await client.orders(), isNotEmpty);
+      expect((await client.order(id)).events, isNotEmpty);
+    });
+
+    test('escritura: crear, rechazar, revisar', () async {
+      const names = [
+        'created_order.json',
+        'rejected_order.json',
+        'review_confirmed.json',
+      ];
+      if (missing(names)) {
+        markTestSkipped('sin fixtures');
+        return;
+      }
+      final client = clientFor((req) {
+        final file = switch (req.url.path) {
+          '/api/orders' => 'created_order.json',
+          final p when p.endsWith('/reject') => 'rejected_order.json',
+          _ => 'review_confirmed.json',
+        };
+        final status = file == 'created_order.json' ? 201 : 200;
+        return http.Response(
+          fixtureText(file),
+          status,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final created = await client.createOrder(
+        supplierId: 's',
+        amount: '1',
+        requestedDestination: 'x',
+      );
+      expect(created.status, isNotEmpty);
+      expect((await client.reject(id, 'x')).status, 'rejected');
+      expect((await client.review(id)).outcome, 'confirmed');
+    });
+
+    for (final entry in {
+      'error_401.json': (401, 'unauthorized'),
+      'error_403.json': (403, 'forbidden'),
+      'error_409_blocked.json': (409, 'invalid_state'),
+      'error_422.json': (422, 'validation_failed'),
+    }.entries) {
+      test('error ${entry.key}', () async {
+        if (missing([entry.key])) {
+          markTestSkipped('sin fixtures');
+          return;
+        }
+        final client = clientFor(
+          (_) => http.Response(
+            fixtureText(entry.key),
+            entry.value.$1,
+            headers: {'content-type': 'application/json'},
+          ),
+        );
+        final e = await failure(() => client.review(id));
+        expect(e.statusCode, entry.value.$1);
+        expect(e.code, entry.value.$2);
+        expect(e.message, isNotEmpty);
+        if (entry.value.$1 == 409) expect(e.order, isNotNull);
+        if (entry.value.$1 == 422) expect(e.fields, isNotEmpty);
+      });
+    }
+  });
+}
