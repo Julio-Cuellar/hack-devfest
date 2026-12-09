@@ -1,8 +1,16 @@
+import 'dart:convert';
+
 import 'package:boveda_proto/api_client.dart';
+import 'package:boveda_proto/auth_controller.dart';
 import 'package:boveda_proto/main.dart';
 import 'package:boveda_proto/models.dart';
+import 'package:boveda_proto/screens/login_screen.dart';
+import 'package:boveda_proto/screens/orders_screen.dart';
+import 'package:boveda_proto/widgets/account_menu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 final _t = DateTime.utc(2026, 1, 1, 12);
 
@@ -39,6 +47,24 @@ class FakeApi implements ApiClient {
       requestReview: role == 'owner',
     ),
   );
+
+  @override
+  Future<AuthSession> register({
+    required String email,
+    required String password,
+    required String displayName,
+    required String role,
+    String? inviteCode,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> logout() => throw UnimplementedError();
 
   @override
   Future<IntegrationStatus> integration() async => const IntegrationStatus(
@@ -183,5 +209,298 @@ void main() {
     expect(find.text('Detalle de la orden'), findsOneWidget);
     expect(find.text('Solicitar revisión'), findsNothing);
     expect(find.text('Probar doble clic'), findsNothing);
+  });
+
+  group('extraActions y selector de rol en OrdersScreen', () {
+    Future<void> open(WidgetTester tester, OrdersScreen screen) async {
+      tester.view.physicalSize = const Size(600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: screen));
+      await tester.pumpAndSettle();
+    }
+
+    final session = Session(
+      role: 'owner',
+      permissions: const Permissions(
+        createOrder: false,
+        rejectOrder: true,
+        requestReview: true,
+      ),
+    );
+
+    testWidgets('sin extraActions todo queda como antes', (tester) async {
+      await open(tester, OrdersScreen(api: FakeApi('owner'), session: session));
+      expect(find.byTooltip('Cambiar de rol'), findsOneWidget);
+      expect(find.byTooltip('Proveedores'), findsOneWidget);
+    });
+
+    testWidgets('extraActions se añade al final de la barra', (tester) async {
+      await open(
+        tester,
+        OrdersScreen(
+          api: FakeApi('owner'),
+          session: session,
+          extraActions: const [Text('EXTRA')],
+        ),
+      );
+      expect(find.text('EXTRA'), findsOneWidget);
+      final extra = tester.getTopLeft(find.text('EXTRA')).dx;
+      final advisor = tester
+          .getTopLeft(find.byTooltip('Asesor de créditos'))
+          .dx;
+      expect(extra, greaterThan(advisor));
+    });
+
+    testWidgets('showRoleSwitch: false oculta el selector de rol', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        OrdersScreen(
+          api: FakeApi('owner'),
+          session: session,
+          showRoleSwitch: false,
+        ),
+      );
+      expect(find.byTooltip('Cambiar de rol'), findsNothing);
+      expect(find.byTooltip('Proveedores'), findsOneWidget);
+    });
+  });
+
+  group('flujo de sesión (AuthController)', () {
+    const user = AuthUser(
+      id: 'u1',
+      email: 'ana@empresa.mx',
+      displayName: 'Ana Pérez',
+      role: 'accountant',
+    );
+    AuthSession authSession({String token = 'bvs_t'}) => AuthSession(
+      token: token,
+      expiresAt: DateTime.now().add(const Duration(hours: 4)),
+      user: user,
+    );
+
+    final meJson = {
+      'role': 'accountant',
+      'permissions': {
+        'createOrder': true,
+        'rejectOrder': false,
+        'requestReview': false,
+      },
+      'user': user.toJson(),
+    };
+
+    http.Response json(Object body, [int status = 200]) => http.Response(
+      jsonEncode(body),
+      status,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+
+    /// Servidor falso del dominio. [unauthorizedPaths] responden 401.
+    ({AuthController auth, List<String> calls}) makeAuth({
+      Set<String> unauthorizedPaths = const {},
+      Object? meBody,
+    }) {
+      final calls = <String>[];
+      late final AuthController auth;
+      auth = AuthController(
+        store: MemorySessionStore(),
+        clientFor: (token) => ApiClient(
+          baseUrl: 'http://localhost:8080',
+          token: token,
+          onUnauthorized: () => auth.handleUnauthorized(),
+          httpClient: MockClient((req) async {
+            calls.add('${req.method} ${req.url.path}');
+            if (unauthorizedPaths.contains(req.url.path)) {
+              return json({
+                'error': {'code': 'unauthorized', 'message': 'No autorizado.'},
+              }, 401);
+            }
+            switch (req.url.path) {
+              case '/api/me':
+                return json(meBody ?? meJson);
+              case '/api/orders':
+                return json({'items': <Object>[]});
+              case '/api/integration/tangem':
+                return json({
+                  'status': 'simulated',
+                  'label': 'Simulado',
+                  'operation': 'review',
+                  'network': 'Tron',
+                });
+              case '/api/auth/logout':
+                return http.Response('', 204);
+            }
+            return http.Response('', 404);
+          }),
+        ),
+      );
+      addTearDown(auth.dispose);
+      return (auth: auth, calls: calls);
+    }
+
+    Future<void> boot(WidgetTester tester, AuthController auth) async {
+      tester.view.physicalSize = const Size(600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(BovedaApp(clientFor: FakeApi.new, auth: auth));
+    }
+
+    testWidgets('restoring muestra un spinner', (tester) async {
+      final c = makeAuth();
+      await boot(tester, c.auth);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+      expect(find.text('Entrar como Dueño'), findsNothing);
+    });
+
+    testWidgets('signedOut muestra el inicio de sesión con salida a demo', (
+      tester,
+    ) async {
+      final c = makeAuth();
+      await c.auth.restore(); // sin sesión guardada
+      await boot(tester, c.auth);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      final login = tester.widget<LoginScreen>(find.byType(LoginScreen));
+      expect(login.onDemo, isNotNull);
+      login.onDemo!();
+      await tester.pumpAndSettle();
+      expect(c.auth.status, AuthStatus.demo);
+      expect(find.text('Entrar como Dueño'), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+    });
+
+    testWidgets('demo: «Volver al inicio de sesión» regresa al login', (
+      tester,
+    ) async {
+      final c = makeAuth();
+      c.auth.enterDemo();
+      await boot(tester, c.auth);
+      expect(find.text('Volver al inicio de sesión'), findsOneWidget);
+      await tester.ensureVisible(find.text('Volver al inicio de sesión'));
+      await tester.tap(find.text('Volver al inicio de sesión'));
+      await tester.pumpAndSettle();
+      expect(c.auth.status, AuthStatus.signedOut);
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+
+    testWidgets('LoginScreen recibe un cliente sin token y onAuthenticated', (
+      tester,
+    ) async {
+      final c = makeAuth();
+      await c.auth.restore();
+      await boot(tester, c.auth);
+      final login = tester.widget<LoginScreen>(find.byType(LoginScreen));
+      login.onAuthenticated(authSession());
+      await tester.pumpAndSettle();
+      expect(c.auth.status, AuthStatus.signedIn);
+      expect(find.byType(OrdersScreen), findsOneWidget);
+    });
+
+    testWidgets('signedIn: órdenes con AccountMenu y sin selector de rol', (
+      tester,
+    ) async {
+      final c = makeAuth();
+      await c.auth.signIn(authSession());
+      await boot(tester, c.auth);
+      await tester.pumpAndSettle();
+      expect(find.byType(OrdersScreen), findsOneWidget);
+      final menu = tester.widget<AccountMenu>(find.byType(AccountMenu));
+      expect(menu.user.email, 'ana@empresa.mx');
+      expect(find.byTooltip('Cambiar de rol'), findsNothing);
+      expect(find.text('Entrar como Dueño'), findsNothing);
+      final orders = tester.widget<OrdersScreen>(find.byType(OrdersScreen));
+      expect(orders.session.role, 'accountant');
+      expect(orders.session.permissions.createOrder, isTrue);
+      expect(orders.session.user!.displayName, 'Ana Pérez');
+    });
+
+    testWidgets('signedIn tras restore no vuelve a pedir me()', (tester) async {
+      final c = makeAuth();
+      await c.auth.signIn(authSession());
+      await c.auth.restore();
+      c.calls.clear();
+      await boot(tester, c.auth);
+      await tester.pumpAndSettle();
+      expect(c.calls.where((x) => x == 'GET /api/me'), isEmpty);
+      expect(find.byType(OrdersScreen), findsOneWidget);
+    });
+
+    testWidgets('«Cerrar sesión» llama a logout y vuelve al login', (
+      tester,
+    ) async {
+      final c = makeAuth();
+      await c.auth.signIn(authSession());
+      await boot(tester, c.auth);
+      await tester.pumpAndSettle();
+      final menu = tester.widget<AccountMenu>(find.byType(AccountMenu));
+      await tester.runAsync(menu.onSignOut);
+      await tester.pumpAndSettle();
+      expect(c.auth.status, AuthStatus.signedOut);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(OrdersScreen), findsNothing);
+      expect(c.calls, contains('POST /api/auth/logout'));
+    });
+
+    testWidgets('un 401 en la sesión vuelve al login con aviso', (
+      tester,
+    ) async {
+      final c = makeAuth(unauthorizedPaths: {'/api/orders'});
+      await c.auth.signIn(authSession());
+      await boot(tester, c.auth);
+      await tester.pumpAndSettle();
+      expect(c.auth.status, AuthStatus.signedOut);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(
+        find.text('Tu sesión terminó. Inicia sesión de nuevo.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('el 401 cierra también las pantallas apiladas', (tester) async {
+      final c = makeAuth();
+      await c.auth.signIn(authSession());
+      await boot(tester, c.auth);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Proveedores'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OrdersScreen), findsNothing); // tapada por la nueva
+      c.auth.handleUnauthorized();
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.text('Proveedores'), findsNothing);
+    });
+
+    testWidgets('sesión sin perfil: lo pide a me() y muestra las órdenes', (
+      tester,
+    ) async {
+      final c = makeAuth();
+      await c.auth.signIn(authSession()); // sin me() previo
+      await boot(tester, c.auth);
+      await tester.pumpAndSettle();
+      expect(c.calls, contains('GET /api/me'));
+      expect(find.byType(OrdersScreen), findsOneWidget);
+    });
+
+    testWidgets('si me() falla por red, ofrece reintentar y cerrar sesión', (
+      tester,
+    ) async {
+      final auth = AuthController(
+        store: MemorySessionStore(),
+        clientFor: (t) => ApiClient(
+          baseUrl: 'http://localhost:8080',
+          token: t,
+          httpClient: MockClient((_) async => http.Response('', 500)),
+        ),
+      );
+      addTearDown(auth.dispose);
+      await auth.signIn(authSession());
+      await boot(tester, auth);
+      await tester.pumpAndSettle();
+      expect(find.byType(OrdersScreen), findsNothing);
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(find.byType(AccountMenu), findsOneWidget);
+    });
   });
 }

@@ -12,11 +12,15 @@ class RoleScreen extends StatefulWidget {
     required this.apiUrl,
     required this.clientFor,
     required this.tokenMissing,
+    this.onBackToLogin,
   });
 
   final String apiUrl;
   final ApiClient Function(String role) clientFor;
   final bool Function(String role) tokenMissing;
+
+  /// Si se da, se ofrece volver al inicio de sesión (modo demostración).
+  final VoidCallback? onBackToLogin;
 
   @override
   State<RoleScreen> createState() => _RoleScreenState();
@@ -151,6 +155,14 @@ class _RoleScreenState extends State<RoleScreen> {
             if (_session != null)
               _SessionPanel(_session!, onContinue: _continue),
             const SizedBox(height: 16),
+            if (widget.onBackToLogin != null)
+              Center(
+                child: TextButton.icon(
+                  onPressed: _loadingRole == null ? widget.onBackToLogin : null,
+                  icon: const Icon(Icons.login),
+                  label: const Text('Volver al inicio de sesión'),
+                ),
+              ),
             Text(
               'API: ${widget.apiUrl}',
               textAlign: TextAlign.center,

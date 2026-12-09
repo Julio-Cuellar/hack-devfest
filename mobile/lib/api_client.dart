@@ -11,11 +11,14 @@ class ApiClient {
     required String baseUrl,
     required String token,
     http.Client? httpClient,
+    void Function()? onUnauthorized,
   }) : _base = baseUrl.endsWith('/')
            ? baseUrl.substring(0, baseUrl.length - 1)
            : baseUrl,
        // ignore: prefer_initializing_formals
        _token = token,
+       // ignore: prefer_initializing_formals
+       _onUnauthorized = onUnauthorized,
        _http = httpClient ?? http.Client();
 
   static const _timeout = Duration(seconds: 15);
@@ -25,7 +28,45 @@ class ApiClient {
   final String _token;
   final http.Client _http;
 
+  /// Se avisa cuando una petición con token recibe 401 (sesión vencida o
+  /// revocada). Sin token (inicio de sesión, registro) nunca se avisa.
+  final void Function()? _onUnauthorized;
+
   Future<Session> me() => _call('GET', '/api/me', Session.fromJson);
+
+  /// Crea la cuenta e inicia sesión. [inviteCode] solo viaja si no está vacío.
+  /// Ni la contraseña ni el código se conservan ni aparecen en excepciones.
+  Future<AuthSession> register({
+    required String email,
+    required String password,
+    required String displayName,
+    required String role,
+    String? inviteCode,
+  }) => _call(
+    'POST',
+    '/api/auth/register',
+    AuthSession.fromJson,
+    body: {
+      'email': email,
+      'password': password,
+      'displayName': displayName,
+      'role': role,
+      if (inviteCode != null && inviteCode.isNotEmpty) 'inviteCode': inviteCode,
+    },
+  );
+
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) => _call(
+    'POST',
+    '/api/auth/login',
+    AuthSession.fromJson,
+    body: {'email': email, 'password': password},
+  );
+
+  /// Revoca la sesión del token de este cliente (204 sin cuerpo).
+  Future<void> logout() => _send('POST', '/api/auth/logout', expectEmpty: true);
 
   Future<IntegrationStatus> integration() =>
       _call('GET', '/api/integration/tangem', IntegrationStatus.fromJson);
@@ -192,11 +233,12 @@ class ApiClient {
     String path, {
     Map<String, Object?>? body,
     Duration timeout = _timeout,
+    bool expectEmpty = false,
   }) async {
     final request = http.Request(method, Uri.parse('$_base$path'))
-      ..headers['Authorization'] = 'Bearer $_token'
       ..headers['Accept'] = 'application/json'
       ..headers['Content-Type'] = 'application/json';
+    if (_token.isNotEmpty) request.headers['Authorization'] = 'Bearer $_token';
     if (body != null) request.body = jsonEncode(body);
 
     final http.Response response;
@@ -222,8 +264,13 @@ class ApiClient {
 
     final decoded = _decode(response);
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      if (decoded == null) throw _unreadable(response.statusCode);
+      if (decoded == null && !expectEmpty) {
+        throw _unreadable(response.statusCode);
+      }
       return decoded;
+    }
+    if (response.statusCode == 401 && _token.isNotEmpty) {
+      _onUnauthorized?.call();
     }
     throw _errorFrom(response.statusCode, decoded);
   }
@@ -285,6 +332,7 @@ class ApiClient {
     404 => 'not_found',
     409 => 'invalid_state',
     422 => 'validation_failed',
+    429 => 'too_many_attempts',
     503 => 'tangem_not_connected',
     _ => 'unknown',
   };

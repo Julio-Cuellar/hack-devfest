@@ -475,6 +475,134 @@ void main() {
     });
   });
 
+  group('Autenticación (contrato login y registro)', () {
+    const userJson = {
+      'id': 'u1',
+      'email': 'ana@empresa.mx',
+      'displayName': 'Ana Pérez',
+      'role': 'accountant',
+      'createdAt': '2026-12-09T05:30:00Z',
+    };
+
+    test('AuthUser.fromJson y toJson hacen ida y vuelta', () {
+      final u = AuthUser.fromJson(Map<String, dynamic>.from(userJson));
+      expect(u.id, 'u1');
+      expect(u.email, 'ana@empresa.mx');
+      expect(u.displayName, 'Ana Pérez');
+      expect(u.role, 'accountant');
+      expect(u.createdAt, DateTime.utc(2026, 12, 9, 5, 30));
+      final again = AuthUser.fromJson(u.toJson());
+      expect(again.toJson(), u.toJson());
+      expect(again.createdAt, u.createdAt);
+    });
+
+    test('AuthUser tolera createdAt ausente y no lo serializa', () {
+      final u = AuthUser.fromJson({
+        'id': 'u1',
+        'email': 'a@b.mx',
+        'displayName': 'Ana',
+        'role': 'owner',
+      });
+      expect(u.createdAt, isNull);
+      expect(u.toJson().containsKey('createdAt'), isFalse);
+    });
+
+    test('AuthUser exige id, email, displayName y role', () {
+      for (final key in ['id', 'email', 'displayName', 'role']) {
+        final json = Map<String, dynamic>.from(userJson)..remove(key);
+        expect(() => AuthUser.fromJson(json), throwsFormatException);
+      }
+    });
+
+    test('AuthSession.fromJson parsea token, vencimiento y usuario', () {
+      final s = AuthSession.fromJson({
+        'token': 'bvs_abc',
+        'expiresAt': '2099-12-10T05:30:00Z',
+        'user': userJson,
+      });
+      expect(s.token, 'bvs_abc');
+      expect(s.expiresAt, DateTime.utc(2099, 12, 10, 5, 30));
+      expect(s.user.email, 'ana@empresa.mx');
+      expect(s.isExpired, isFalse);
+    });
+
+    test('AuthSession.isExpired es verdadero si expiresAt <= ahora', () {
+      AuthSession at(DateTime t) => AuthSession(
+        token: 'bvs_x',
+        expiresAt: t,
+        user: AuthUser.fromJson(Map<String, dynamic>.from(userJson)),
+      );
+      expect(at(DateTime.now().subtract(const Duration(seconds: 1))).isExpired,
+          isTrue);
+      expect(at(DateTime.now().add(const Duration(hours: 1))).isExpired,
+          isFalse);
+    });
+
+    test('AuthSession exige token, expiresAt y user', () {
+      final full = {
+        'token': 'bvs_abc',
+        'expiresAt': '2099-12-10T05:30:00Z',
+        'user': userJson,
+      };
+      for (final key in ['token', 'expiresAt', 'user']) {
+        final json = Map<String, dynamic>.from(full)..remove(key);
+        expect(() => AuthSession.fromJson(json), throwsA(anything));
+      }
+    });
+
+    test('AuthSession.toString no revela el token', () {
+      final s = AuthSession.fromJson({
+        'token': 'bvs_secreto',
+        'expiresAt': '2099-12-10T05:30:00Z',
+        'user': userJson,
+      });
+      expect(s.toString(), isNot(contains('bvs_secreto')));
+    });
+
+    const perms = {
+      'createOrder': true,
+      'rejectOrder': false,
+      'requestReview': false,
+    };
+
+    test('Session.fromJson con user presente', () {
+      final s = Session.fromJson({
+        'role': 'accountant',
+        'permissions': perms,
+        'user': userJson,
+      });
+      expect(s.user, isNotNull);
+      expect(s.user!.displayName, 'Ana Pérez');
+    });
+
+    test('Session.fromJson tolera user ausente o nulo (tokens demo)', () {
+      expect(
+        Session.fromJson({'role': 'owner', 'permissions': perms}).user,
+        isNull,
+      );
+      expect(
+        Session.fromJson({
+          'role': 'owner',
+          'permissions': perms,
+          'user': null,
+        }).user,
+        isNull,
+      );
+    });
+
+    test('Session sigue construyéndose sin user', () {
+      const s = Session(
+        role: 'owner',
+        permissions: Permissions(
+          createOrder: false,
+          rejectOrder: true,
+          requestReview: true,
+        ),
+      );
+      expect(s.user, isNull);
+    });
+  });
+
   group('fixtures reales', () {
     test('me_owner / me_accountant', () {
       final owner = fixture('me_owner.json');

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:boveda_proto/api_client.dart';
+import 'package:boveda_proto/auth_controller.dart';
 import 'package:boveda_proto/main.dart';
 import 'package:boveda_proto/screens/settings_screen.dart';
 import 'package:boveda_proto/settings_store.dart';
@@ -17,6 +18,12 @@ const _defaults = AppSettings(
 );
 const _ownerTok = 'tok-owner-abc';
 const _accTok = 'tok-acc-xyz';
+
+/// Sesión en modo demostración: estas pruebas ejercitan la pantalla de rol.
+AuthController _demoAuth() => AuthController(
+  store: MemorySessionStore(),
+  clientFor: (_) => throw UnimplementedError(),
+)..enterDemo();
 
 http.Response _json(Object body, int status) => http.Response(
   jsonEncode(body),
@@ -432,7 +439,7 @@ void main() {
       addTearDown(tester.view.reset);
       final server = _Server();
       final c = _controller(server: server);
-      await tester.pumpWidget(BovedaApp(settings: c));
+      await tester.pumpWidget(BovedaApp(settings: c, auth: _demoAuth()));
       await tester.pumpAndSettle();
       expect(find.text('API: http://build.example:8080'), findsOneWidget);
 
@@ -469,7 +476,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpWidget(BovedaApp(settings: c));
+      await tester.pumpWidget(BovedaApp(settings: c, auth: _demoAuth()));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Entrar como Dueño'));
       await tester.pumpAndSettle();

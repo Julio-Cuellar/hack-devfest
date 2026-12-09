@@ -76,10 +76,19 @@ class OrdersScreen extends StatefulWidget {
     required this.api,
     required this.session,
     this.refreshInterval = const Duration(seconds: 5),
+    this.extraActions = const [],
+    this.showRoleSwitch = true,
   });
 
   final ApiClient api;
   final Session session;
+
+  /// Acciones que se añaden al final de la barra (por ejemplo, el menú de la
+  /// cuenta).
+  final List<Widget> extraActions;
+
+  /// El botón «Cambiar de rol» solo tiene sentido en el modo demostración.
+  final bool showRoleSwitch;
 
   /// Cada cuánto se actualiza la lista en silencio.
   final Duration refreshInterval;
@@ -271,11 +280,13 @@ class _OrdersScreenState extends State<OrdersScreen>
             tooltip: 'Asesor de créditos',
             onPressed: _openAdvisor,
           ),
-          IconButton(
-            icon: const Icon(Icons.swap_horiz),
-            tooltip: 'Cambiar de rol',
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+          if (widget.showRoleSwitch)
+            IconButton(
+              icon: const Icon(Icons.swap_horiz),
+              tooltip: 'Cambiar de rol',
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ...widget.extraActions,
         ],
       ),
       floatingActionButton: widget.session.permissions.createOrder

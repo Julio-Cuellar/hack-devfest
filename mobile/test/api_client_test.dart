@@ -1076,4 +1076,285 @@ void main() {
       });
     }
   });
+
+  group('autenticación (login y registro)', () {
+    final sessionBody = {
+      'token': 'bvs_abc123',
+      'expiresAt': '2099-12-10T05:30:00Z',
+      'user': {
+        'id': 'u1',
+        'email': 'ana@empresa.mx',
+        'displayName': 'Ana Pérez',
+        'role': 'accountant',
+        'createdAt': '2026-12-09T05:30:00Z',
+      },
+    };
+
+    ApiClient noToken(
+      http.Response Function(http.Request) handler, [
+      Captured? cap,
+    ]) => ApiClient(
+      baseUrl: base,
+      token: '',
+      httpClient: MockClient((req) async {
+        if (cap != null) {
+          cap.request = req;
+          cap.body = req.body;
+        }
+        return handler(req);
+      }),
+    );
+
+    test('register: POST /api/auth/register sin inviteCode si no viene', () async {
+      final cap = Captured();
+      final client = noToken((_) => jsonResponse(sessionBody, 201), cap);
+      final s = await client.register(
+        email: 'ana@empresa.mx',
+        password: 'Clave-segura-2026',
+        displayName: 'Ana Pérez',
+        role: 'accountant',
+      );
+      expect(cap.request.method, 'POST');
+      expect(cap.request.url.toString(), '$base/api/auth/register');
+      expect(jsonDecode(cap.body), {
+        'email': 'ana@empresa.mx',
+        'password': 'Clave-segura-2026',
+        'displayName': 'Ana Pérez',
+        'role': 'accountant',
+      });
+      expect(s.token, 'bvs_abc123');
+      expect(s.user.displayName, 'Ana Pérez');
+      expect(s.expiresAt, DateTime.utc(2099, 12, 10, 5, 30));
+    });
+
+    test('register: inviteCode viaja solo si viene y no está vacío', () async {
+      final cap = Captured();
+      final client = noToken((_) => jsonResponse(sessionBody, 201), cap);
+      await client.register(
+        email: 'o@empresa.mx',
+        password: 'Clave-segura-2026',
+        displayName: 'Dueño',
+        role: 'owner',
+        inviteCode: 'codigo-de-prueba',
+      );
+      expect(
+        (jsonDecode(cap.body) as Map)['inviteCode'],
+        'codigo-de-prueba',
+      );
+      await client.register(
+        email: 'o@empresa.mx',
+        password: 'Clave-segura-2026',
+        displayName: 'Dueño',
+        role: 'owner',
+        inviteCode: '',
+      );
+      expect((jsonDecode(cap.body) as Map).containsKey('inviteCode'), isFalse);
+    });
+
+    test('login: POST /api/auth/login con correo y contraseña', () async {
+      final cap = Captured();
+      final client = noToken((_) => jsonResponse(sessionBody, 200), cap);
+      final s = await client.login(
+        email: 'ana@empresa.mx',
+        password: 'Clave-segura-2026',
+      );
+      expect(cap.request.method, 'POST');
+      expect(cap.request.url.toString(), '$base/api/auth/login');
+      expect(jsonDecode(cap.body), {
+        'email': 'ana@empresa.mx',
+        'password': 'Clave-segura-2026',
+      });
+      expect(s.user.role, 'accountant');
+    });
+
+    test('no envía Authorization cuando el token está vacío', () async {
+      final cap = Captured();
+      final client = noToken((_) => jsonResponse(sessionBody, 200), cap);
+      await client.login(email: 'a@b.mx', password: 'Clave-segura-2026');
+      expect(cap.request.headers.containsKey('Authorization'), isFalse);
+      expect(cap.request.headers['Accept'], 'application/json');
+    });
+
+    test('sí envía Authorization cuando hay token', () async {
+      final cap = Captured();
+      final client = clientFor((_) => jsonResponse(sessionBody, 200), cap);
+      await client.login(email: 'a@b.mx', password: 'Clave-segura-2026');
+      expect(cap.request.headers['Authorization'], 'Bearer tok-123');
+    });
+
+    test('logout: POST /api/auth/logout con el token y 204 sin cuerpo', () async {
+      final cap = Captured();
+      final client = clientFor((_) => http.Response('', 204), cap);
+      await client.logout();
+      expect(cap.request.method, 'POST');
+      expect(cap.request.url.toString(), '$base/api/auth/logout');
+      expect(cap.request.headers['Authorization'], 'Bearer tok-123');
+    });
+
+    test('logout: 401 se informa como ApiException', () async {
+      final client = clientFor(
+        (_) => jsonResponse({
+          'error': {'code': 'unauthorized', 'message': 'Falta el token.'},
+        }, 401),
+      );
+      final e = await failure(() => client.logout());
+      expect(e.statusCode, 401);
+      expect(e.code, 'unauthorized');
+    });
+
+    test('login 401: mensaje del servidor', () async {
+      final client = noToken(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'unauthorized',
+            'message': 'Correo o contraseña incorrectos.',
+          },
+        }, 401),
+      );
+      final e = await failure(
+        () => client.login(email: 'a@b.mx', password: 'Clave-segura-2026'),
+      );
+      expect(e.statusCode, 401);
+      expect(e.code, 'unauthorized');
+      expect(e.message, 'Correo o contraseña incorrectos.');
+    });
+
+    test('register 403: código de invitación inválido', () async {
+      final client = noToken(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'forbidden',
+            'message': 'El código de invitación no es válido.',
+          },
+        }, 403),
+      );
+      final e = await failure(
+        () => client.register(
+          email: 'o@empresa.mx',
+          password: 'Clave-segura-2026',
+          displayName: 'Dueño',
+          role: 'owner',
+          inviteCode: 'mal',
+        ),
+      );
+      expect(e.statusCode, 403);
+      expect(e.code, 'forbidden');
+      expect(e.message, 'El código de invitación no es válido.');
+    });
+
+    test('register 422: fields como lista campo/mensaje', () async {
+      final client = noToken(
+        (_) => jsonResponse({
+          'error': {
+            'code': 'validation_failed',
+            'message': 'Hay datos inválidos.',
+            'fields': [
+              {'field': 'email', 'message': 'Ya existe una cuenta con ese correo.'},
+              {
+                'field': 'password',
+                'message': 'La contraseña debe incluir letras y números.',
+              },
+            ],
+          },
+        }, 422),
+      );
+      final e = await failure(
+        () => client.register(
+          email: 'a@b.mx',
+          password: 'x',
+          displayName: 'A',
+          role: 'accountant',
+        ),
+      );
+      expect(e.statusCode, 422);
+      expect(e.code, 'validation_failed');
+      expect(e.fields['email'], 'Ya existe una cuenta con ese correo.');
+      expect(e.fields['password'], contains('letras y números'));
+    });
+
+    test('login 429: too_many_attempts', () async {
+      final client = noToken(
+        (_) => http.Response(
+          jsonEncode({
+            'error': {
+              'code': 'too_many_attempts',
+              'message': 'Demasiados intentos. Intenta de nuevo en unos minutos.',
+            },
+          }),
+          429,
+          headers: {'content-type': 'application/json', 'retry-after': '900'},
+        ),
+      );
+      final e = await failure(
+        () => client.login(email: 'a@b.mx', password: 'Clave-segura-2026'),
+      );
+      expect(e.statusCode, 429);
+      expect(e.code, 'too_many_attempts');
+      expect(e.message, contains('Demasiados intentos'));
+    });
+
+    test('429 sin cuerpo legible igual se clasifica como too_many_attempts',
+        () async {
+      final client = noToken((_) => http.Response('', 429));
+      final e = await failure(
+        () => client.login(email: 'a@b.mx', password: 'Clave-segura-2026'),
+      );
+      expect(e.code, 'too_many_attempts');
+    });
+
+    test('respuesta 200 ilegible en login es ApiException unknown', () async {
+      final client = noToken((_) => jsonResponse({'token': 'x'}, 200));
+      final e = await failure(
+        () => client.login(email: 'a@b.mx', password: 'Clave-segura-2026'),
+      );
+      expect(e.code, 'unknown');
+    });
+
+    test('error de red en login es network_error', () async {
+      final client = ApiClient(
+        baseUrl: base,
+        token: '',
+        httpClient: MockClient((_) async => throw const SocketException('x')),
+      );
+      final e = await failure(
+        () => client.login(email: 'a@b.mx', password: 'Clave-segura-2026'),
+      );
+      expect(e.code, 'network_error');
+    });
+
+    test('la contraseña no aparece en el texto de las excepciones', () async {
+      final client = noToken((_) => http.Response('no es json', 500));
+      final e = await failure(
+        () => client.login(email: 'a@b.mx', password: 'Clave-segura-2026'),
+      );
+      expect('$e ${e.message}', isNot(contains('Clave-segura-2026')));
+    });
+
+    test('me() con user lo expone; sin user queda nulo', () async {
+      final withUser = noToken(
+        (_) => jsonResponse({
+          'role': 'accountant',
+          'permissions': {
+            'createOrder': true,
+            'rejectOrder': false,
+            'requestReview': false,
+          },
+          'user': sessionBody['user'],
+        }, 200),
+      );
+      expect((await withUser.me()).user!.email, 'ana@empresa.mx');
+      final demo = noToken(
+        (_) => jsonResponse({
+          'role': 'owner',
+          'permissions': {
+            'createOrder': false,
+            'rejectOrder': true,
+            'requestReview': true,
+          },
+          'user': null,
+        }, 200),
+      );
+      expect((await demo.me()).user, isNull);
+    });
+  });
 }

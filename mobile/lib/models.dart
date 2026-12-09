@@ -14,16 +14,79 @@ class Permissions {
   );
 }
 
+/// Persona que inició sesión con correo y contraseña.
+class AuthUser {
+  final String id, email, displayName, role; // role: owner | accountant
+  final DateTime? createdAt;
+
+  const AuthUser({
+    required this.id,
+    required this.email,
+    required this.displayName,
+    required this.role,
+    this.createdAt,
+  });
+
+  factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
+    id: _str(json, 'id'),
+    email: _str(json, 'email'),
+    displayName: _str(json, 'displayName'),
+    role: _str(json, 'role'),
+    createdAt: _dateOrNull(json['createdAt']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'displayName': displayName,
+    'role': role,
+    'createdAt': ?createdAt?.toUtc().toIso8601String(),
+  };
+}
+
+/// Sesión devuelta por registro e inicio de sesión. El [token] es un secreto:
+/// nunca se escribe en logs, mensajes ni [toString].
+class AuthSession {
+  final String token;
+  final DateTime expiresAt;
+  final AuthUser user;
+
+  const AuthSession({
+    required this.token,
+    required this.expiresAt,
+    required this.user,
+  });
+
+  factory AuthSession.fromJson(Map<String, dynamic> json) => AuthSession(
+    token: _str(json, 'token'),
+    expiresAt: _date(json, 'expiresAt'),
+    user: AuthUser.fromJson(_map(json['user'])),
+  );
+
+  /// Verdadero si [expiresAt] ya llegó.
+  bool get isExpired => !expiresAt.isAfter(DateTime.now());
+
+  @override
+  String toString() => 'AuthSession(user: ${user.id}, token: oculto)';
+}
+
 class Session {
   final String role;
   final Permissions permissions;
 
-  const Session({required this.role, required this.permissions});
+  /// Nulo con los tokens de demostración.
+  final AuthUser? user;
 
-  factory Session.fromJson(Map<String, dynamic> json) => Session(
-    role: _str(json, 'role'),
-    permissions: Permissions.fromJson(_map(json['permissions'])),
-  );
+  const Session({required this.role, required this.permissions, this.user});
+
+  factory Session.fromJson(Map<String, dynamic> json) {
+    final rawUser = json['user'];
+    return Session(
+      role: _str(json, 'role'),
+      permissions: Permissions.fromJson(_map(json['permissions'])),
+      user: rawUser == null ? null : AuthUser.fromJson(_map(rawUser)),
+    );
+  }
 }
 
 /// Solicitud de cambio de cuenta de un proveedor.
@@ -398,7 +461,8 @@ class AdvisorReply {
 }
 
 /// code: unauthorized|forbidden|not_found|invalid_state|validation_failed|
-/// tangem_not_connected|advisor_not_connected|network_error|unknown
+/// too_many_attempts|tangem_not_connected|advisor_not_connected|network_error|
+/// unknown
 class ApiException implements Exception {
   final int statusCode;
   final String code, message;
