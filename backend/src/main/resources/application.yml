@@ -41,3 +41,11 @@ boveda:
     # Tamaño máximo de la imagen ya decodificada y tiempo máximo de espera al asesor
     max-image-bytes: ${ADVISOR_MAX_IMAGE_BYTES:4194304}
     timeout: ${ADVISOR_TIMEOUT:30s}
+  auth:
+    # Tiempo de vida de una sesión (se acepta 12h, 30m, etc.)
+    session-ttl: ${AUTH_SESSION_TTL:12h}
+    # Código que exige el registro del rol dueño. Vacío = el registro de dueños queda deshabilitado. Nunca se versiona.
+    owner-invite-code: ${AUTH_OWNER_INVITE_CODE:}
+    # Intentos fallidos de inicio de sesión por correo antes de bloquear, y duración del bloqueo
+    max-failed-attempts: ${AUTH_MAX_FAILED_ATTEMPTS:5}
+    lockout: ${AUTH_LOCKOUT:15m}
