@@ -39,9 +39,29 @@ export async function probeService(): Promise<'up' | 'down'> {
   }
 }
 
-let session: SessionUser | null = null
-let orders: OrderDetail[] = seedOrders()
-let seq = 100
+// Persistencia de la demostración en el navegador: las órdenes, decisiones e historial sobreviven a recargas.
+const DEMO_KEY = 'boveda.demo.v2'
+function loadDemo(): { session: SessionUser | null; orders: OrderDetail[]; seq: number } | null {
+  try {
+    const raw = localStorage.getItem(DEMO_KEY)
+    if (!raw) return null
+    const d = JSON.parse(raw)
+    return Array.isArray(d.orders) && typeof d.seq === 'number' ? d : null
+  } catch {
+    return null
+  }
+}
+const saved = loadDemo()
+let session: SessionUser | null = saved?.session ?? null
+let orders: OrderDetail[] = saved?.orders ?? seedOrders()
+let seq = saved?.seq ?? 100
+function saveDemo() {
+  try { localStorage.setItem(DEMO_KEY, JSON.stringify({ session, orders, seq })) } catch { /* sin almacenamiento */ }
+}
+/** Vuelve la demostración a sus dos órdenes de ejemplo. */
+export function resetDemo() {
+  orders = seedOrders(); seq = 100; saveDemo()
+}
 
 const wait = (ms = 350) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const nextId = (p: string) => `${p}-${++seq}`
@@ -71,6 +91,7 @@ function ev(type: OrderEvent['type'], actor: string | null, reason: string | nul
 const toSummary = (o: OrderDetail): OrderSummary => ({
   id: o.id,
   supplierName: o.supplierName,
+  concept: o.concept,
   amount: o.amount,
   asset: o.asset,
   network: o.network,
@@ -134,7 +155,7 @@ const mockApi = {
     const supplier = SUPPLIERS.find((s) => s.id === input.supplierId)
     if (!supplier) fields.supplierId = 'Elige un proveedor del catálogo.'
     if (!/^\d+(\.\d{1,6})?$/.test(input.amount) || Number(input.amount) <= 0) {
-      fields.amount = 'Escribe un importe mayor que cero con punto decimal, por ejemplo 1250.00.'
+      fields.amount = 'Escribe un importe mayor que cero con punto decimal, por ejemplo 18450.00.'
     }
     if (!/^0x[0-9a-fA-F]{40}$/.test(input.requestedDestination.trim())) {
       fields.requestedDestination = 'Debe ser una dirección EVM: 0x y 40 caracteres hexadecimales.'
@@ -149,6 +170,7 @@ const mockApi = {
     const order: OrderDetail = {
       id: nextId('o'),
       supplierName: supplier.name,
+      concept: input.concept?.trim() || 'Sin concepto',
       amount: Number(input.amount).toFixed(2),
       asset: supplier.asset,
       network: supplier.network,
@@ -338,6 +360,7 @@ function toSummary_(o: BOrder, events?: OrderEvent[]): OrderSummary {
     status: o.status,
     createdAt: o.createdAt,
     createdByName: ROLE_LABEL.accountant,
+    concept: 'Orden de pago a proveedor',
     reviewSimulated: o.status === 'review_requested' && (simFromEvents ?? tangemSimulated === true),
   }
 }
@@ -435,6 +458,15 @@ const apiMode: typeof mockApi = {
   },
 }
 
-export const api: typeof mockApi = IS_MOCK ? mockApi : apiMode
+const persistentMock: typeof mockApi = {
+  ...mockApi,
+  login: async (...a) => { try { return await mockApi.login(...a) } finally { saveDemo() } },
+  logout: async () => { try { return await mockApi.logout() } finally { saveDemo() } },
+  createOrder: async (...a) => { try { return await mockApi.createOrder(...a) } finally { saveDemo() } },
+  rejectOrder: async (...a) => { try { return await mockApi.rejectOrder(...a) } finally { saveDemo() } },
+  requestReview: async (...a) => { try { return await mockApi.requestReview(...a) } finally { saveDemo() } },
+}
+
+export const api: typeof mockApi = IS_MOCK ? persistentMock : apiMode
 
 export { ALTERED_DESTINATION, REGISTERED_DESTINATION }

@@ -1,4 +1,4 @@
-import { IS_MOCK, mockControl, type MockReviewOutcome } from '../api/client'
+import { IS_MOCK, mockControl, resetDemo, type MockReviewOutcome } from '../api/client'
 import { Alert } from '../components/ui'
 import { href } from '../router'
 
@@ -29,8 +29,8 @@ export function DemoControlsPage() {
         Controles de la demostración
       </h1>
       <p className="lead">
-        Sin servidor ni Tangem conectados. Elige qué responde «Solicitar revisión» en la orden B. Los datos se pierden al
-        recargar.
+        Sin servidor ni Tangem conectados. Elige qué responde «Solicitar revisión» en la orden B. Las órdenes y su historial se guardan en este
+        navegador.
       </p>
       <div className="bp-panel auth-form">
         <div className="bp-field">
@@ -53,6 +53,17 @@ export function DemoControlsPage() {
             ))}
           </select>
         </div>
+        <button
+          type="button"
+          className="bp-btn bp-btn--secondary"
+          onClick={() => {
+            resetDemo()
+            window.location.hash = href.inbox
+            window.location.reload()
+          }}
+        >
+          Reiniciar la demostración
+        </button>
       </div>
       <p>
         <a href={href.inbox}>← Volver a la bandeja</a>

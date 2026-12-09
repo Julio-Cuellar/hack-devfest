@@ -68,7 +68,7 @@ export default function App() {
       >
         Saltar al contenido
       </a>
-      {IS_MOCK || FICTITIOUS_DATA ? <DemoBanner>Datos ficticios de demostración</DemoBanner> : null}
+      {IS_MOCK || FICTITIOUS_DATA ? <DemoBanner>Datos ficticios · la revisión de Tangem es simulada</DemoBanner> : null}
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href={href.landing}>
@@ -77,12 +77,14 @@ export default function App() {
           <nav aria-label="Principal" className="nav">
             {user ? (
               <>
-                <a href={href.inbox}>Bandeja</a>
-                {user.role === 'accountant' ? <a href={href.new}>Nueva orden</a> : null}
-                <span className="who">
-                  {user.name} · {user.role === 'owner' ? 'Dueño' : 'Contador'}
+                <span className="nav-links">
+                  <a href={href.inbox}>Bandeja</a>
+                  {user.role === 'accountant' ? <a href={href.new}>Nueva orden</a> : null}
+                  <span className="who">
+                    {user.name} · {user.role === 'owner' ? 'Dueño' : 'Contador'}
+                  </span>
                 </span>
-                <Button variant="secondary" onClick={() => void logout().then(() => go(href.landing))}>
+                <Button variant="secondary" className="nav-exit" onClick={() => void logout().then(() => go(href.landing))}>
                   Salir
                 </Button>
               </>

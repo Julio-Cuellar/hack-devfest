@@ -28,6 +28,7 @@ export function InboxPage() {
   const counts = {
     blocked: orders?.filter((o) => o.status === 'blocked').length ?? 0,
     pending: orders?.filter((o) => o.status === 'pending').length ?? 0,
+    review: orders?.filter((o) => ['review_in_progress', 'review_requested', 'review_unconfirmed'].includes(o.status)).length ?? 0,
   }
   // La acción dice qué se hace en esa fila: ver el motivo, revisar (dueño) o abrir el detalle.
   const actionLabel = (o: OrderSummary) =>
@@ -35,19 +36,41 @@ export function InboxPage() {
 
   return (
     <>
-      <div className="title-row">
-        <h1 className="bp-h1" tabIndex={-1} data-main-heading>
-          Bandeja de órdenes
-        </h1>
+      <header className="inbox-head">
+        <div className="inbox-head__title">
+          <h1 className="bp-h1" tabIndex={-1} data-main-heading>
+            Bandeja de órdenes
+          </h1>
+          <p className="inbox-head__sub">{isAccountant ? 'Tus órdenes capturadas' : (user?.companyName ?? '—')}</p>
+        </div>
+        {orders && orders.length > 0 ? (
+          <ul className="counts" aria-label="Resumen de órdenes">
+            <li className="count">
+              <span className="count__n">{orders.length}</span> {orders.length === 1 ? 'orden' : 'órdenes'}
+            </li>
+            {counts.blocked > 0 ? (
+              <li className="count count--blocked">
+                <span className="count__n">{counts.blocked}</span> {counts.blocked === 1 ? 'bloqueada' : 'bloqueadas'}
+              </li>
+            ) : null}
+            {counts.pending > 0 ? (
+              <li className="count count--pending">
+                <span className="count__n">{counts.pending}</span> {counts.pending === 1 ? 'pendiente' : 'pendientes'}
+              </li>
+            ) : null}
+            {counts.review > 0 ? (
+              <li className="count count--review">
+                <span className="count__n">{counts.review}</span> en revisión
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
         {isAccountant ? (
-          <a className="bp-btn bp-btn--primary" href={href.new}>
+          <a className="bp-btn bp-btn--primary inbox-head__cta" href={href.new}>
             Nueva orden
           </a>
         ) : null}
-      </div>
-      <p className="lead">
-        {isAccountant ? 'Tus órdenes de pago capturadas.' : `Órdenes de la empresa: ${user?.companyName ?? '—'}`}
-      </p>
+      </header>
 
       {error ? (
         <>
@@ -78,16 +101,15 @@ export function InboxPage() {
       ) : null}
 
       {orders && orders.length > 0 ? (
-        <p className="summary-line" aria-live="polite">
-          <strong>{orders.length}</strong> {orders.length === 1 ? 'orden' : 'órdenes'}
-          {counts.blocked > 0 ? <> · <span className="summary-line__blocked">{counts.blocked} {counts.blocked === 1 ? 'bloqueada' : 'bloqueadas'}</span></> : null}
-          {counts.pending > 0 ? <> · {counts.pending} {counts.pending === 1 ? 'pendiente' : 'pendientes'}</> : null}
-        </p>
-      ) : null}
-
-      {orders && orders.length > 0 ? (
         <div className="bp-panel table-panel">
-          <table className="bp-table bp-table--stack">
+          <table className="bp-table bp-table--stack inbox-table">
+            <colgroup>
+              <col className="col-prov" />
+              <col className="col-amount" />
+              <col className="col-status" />
+              <col className="col-date" />
+              <col className="col-action" />
+            </colgroup>
             <caption className="bp-sr-only">Órdenes de pago, de la más reciente a la más antigua</caption>
             <thead>
               <tr>
@@ -107,7 +129,7 @@ export function InboxPage() {
                 <tr key={o.id} className={o.status === 'blocked' ? 'bp-row--blocked' : undefined}>
                   <td>
                     <span className="bp-table__primary">{o.supplierName}</span>
-                    <span className="bp-table__secondary">Capturó {o.createdByName}</span>
+                    <span className="bp-table__secondary">{o.concept}</span>
                   </td>
                   <td className="bp-num">
                     <span className="bp-mono">{o.amount}</span> <span className="muted">{o.asset}</span>

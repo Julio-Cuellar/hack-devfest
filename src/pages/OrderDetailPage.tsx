@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { Badge, Panel } from '../design/components/Basics'
-import { AddressCompare, EventTimeline, KeyValueList, PaymentStatusHeader, PaymentSummary, countDifferences } from '../design/components/Payment'
+import { AddressCompare, EventTimeline, PaymentStatusHeader, PaymentSummary, countDifferences } from '../design/components/Payment'
 import type { TimelineEvent, Tone } from '../design/components/types'
-import { Alert, Amount, Button, FieldError, Skeleton, StatusBadge, formatDate, formatTime } from '../components/ui'
+import { Alert, Amount, Button, DiffNote, FieldError, Skeleton, StatusBadge, formatDate, formatTime } from '../components/ui'
 import { href } from '../router'
 import { useSession } from '../session'
 import { ApiError, type EventType, type OrderDetail } from '../types.provisional'
@@ -226,12 +226,23 @@ export function OrderDetailPage({ id }: { id: string }) {
       <p className="breadcrumb">
         <a href={href.inbox}>← Bandeja</a>
       </p>
-      <div className="title-row">
-        <h1 className="bp-h1" tabIndex={-1} data-main-heading>
-          Orden de {order.supplierName}
-        </h1>
-        <StatusBadge status={order.status} simulated={order.reviewSimulated} />
-      </div>
+      <header className="detail-head">
+        <div className="detail-head__id">
+          <h1 className="bp-h1" tabIndex={-1} data-main-heading>
+            Orden de {order.supplierName}
+          </h1>
+          <p className="detail-head__concept">{order.concept}</p>
+          <p className="detail-head__meta">
+            {order.network} · Capturó {order.createdByName} · {formatDate(order.createdAt)}
+          </p>
+        </div>
+        <div className="detail-head__figure">
+          <span className="detail-head__amount">
+            <Amount amount={order.amount} asset={order.asset} />
+          </span>
+          <StatusBadge status={order.status} simulated={order.reviewSimulated} />
+        </div>
+      </header>
 
       {/* Orden A: el motivo del bloqueo va primero */}
       {isBlocked ? (
@@ -288,18 +299,7 @@ export function OrderDetailPage({ id }: { id: string }) {
               state={compareState}
               stacked
             />
-          </Panel>
-
-          <Panel title="Detalle de la orden">
-            <KeyValueList
-              items={[
-                { label: 'Importe', value: <Amount amount={order.amount} asset={order.asset} /> },
-                { label: 'Proveedor', value: order.supplierName },
-                { label: 'Red', value: order.network },
-                { label: 'Capturó', value: order.createdByName },
-                { label: 'Fecha', value: formatDate(order.createdAt) },
-              ]}
-            />
+            {differences > 0 ? <DiffNote registered={order.registeredDestination} requested={order.requestedDestination} /> : null}
           </Panel>
         </div>
 

@@ -79,6 +79,7 @@ export function Button({
   variant = 'primary',
   busy = false,
   block = false,
+  className,
   children,
   disabled,
   ...rest
@@ -90,7 +91,7 @@ export function Button({
   return (
     <button
       {...rest}
-      className={`bp-btn bp-btn--${variant}${block ? ' bp-btn--block' : ''}`}
+      className={`bp-btn bp-btn--${variant}${block ? ' bp-btn--block' : ''}${className ? ` ${className}` : ''}`}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
     >
@@ -138,5 +139,18 @@ export function Amount({ amount, asset }: { amount: string; asset: string }) {
       <span className="bp-amount">{formatAmount(amount)}</span>
       <span className="bp-amount__currency">{asset}</span>
     </span>
+  )
+}
+
+/** Texto que acompaña al resaltado: posición del primer carácter alterado (tras «0x»), para no depender del color. */
+export function DiffNote({ registered, requested }: { registered: string; requested: string }) {
+  const reg = registered.replace(/^0x/i, '')
+  const req = requested.replace(/^0x/i, '')
+  const at = [...reg].findIndex((c, i) => c.toLowerCase() !== (req[i] ?? '').toLowerCase())
+  if (at < 0) return null
+  return (
+    <p className="diff-note">
+      Carácter alterado: posición {at + 1} de {reg.length}. Registrado <code>{reg[at]}</code>, solicitado <code>{req[at] ?? '∅'}</code>.
+    </p>
   )
 }
