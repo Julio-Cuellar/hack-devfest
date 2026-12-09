@@ -7,31 +7,52 @@ import mx.boveda.backend.orders.OrderService;
 import mx.boveda.backend.orders.OrderStatus;
 import mx.boveda.backend.orders.PaymentOrderRepository;
 import mx.boveda.backend.suppliers.SupplierRepository;
+import mx.boveda.backend.suppliers.SupplierEventRepository;
+import mx.boveda.backend.suppliers.SupplierService;
+import mx.boveda.backend.suppliers.SupplierStatus;
 import mx.boveda.backend.support.IntegrationTest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @IntegrationTest
 class DemoDataLoaderTest {
 
     @Autowired SupplierRepository suppliers;
+    @Autowired SupplierService supplierService;
+    @Autowired SupplierEventRepository supplierEvents;
     @Autowired PaymentOrderRepository orders;
     @Autowired OrderEventRepository events;
     @Autowired OrderService orderService;
+    @Autowired JdbcTemplate jdbc;
 
     @BeforeEach
-    void clean() {
-        events.deleteAll();
-        orders.deleteAll();
-        suppliers.deleteAll();
+    void cleanBefore() {
+        clean();
+    }
+
+    @AfterEach void cleanAfter() { clean(); }
+    private void clean() {
+        jdbc.update("delete from order_events");
+        jdbc.update("delete from payment_orders");
+        jdbc.update("delete from supplier_events");
+        jdbc.update("delete from supplier_destination_changes");
+        jdbc.update("delete from suppliers");
     }
 
     @Test
     void seedsOneSupplierAndOrdersAAndBCreatedThroughTheService() throws Exception {
-        new DemoDataLoader(suppliers, orderService).run(null);
+        new DemoDataLoader(supplierService, orderService).run(null);
 
         assertThat(suppliers.findById(DemoDataLoader.SUPPLIER_ID)).isPresent();
+        assertThat(suppliers.count()).isEqualTo(2);
+        assertThat(suppliers.findById(DemoDataLoader.SUPPLIER_ID).orElseThrow().getStatus())
+                .isEqualTo(SupplierStatus.VERIFIED);
+        assertThat(suppliers.findById(DemoDataLoader.NEW_SUPPLIER_ID).orElseThrow().getStatus())
+                .isEqualTo(SupplierStatus.PENDING_VERIFICATION);
+        assertThat(supplierEvents.count()).isEqualTo(3);
         var all = orders.findAllNewestFirst();
         assertThat(all).hasSize(2);
         assertThat(all).extracting(o -> o.getStatus())
@@ -49,7 +70,7 @@ class DemoDataLoaderTest {
 
     @Test
     void usesTheSameExampleDataAsTheFrontendWalkthrough() throws Exception {
-        new DemoDataLoader(suppliers, orderService).run(null);
+        new DemoDataLoader(supplierService, orderService).run(null);
 
         var supplier = suppliers.findById(DemoDataLoader.SUPPLIER_ID).orElseThrow();
         assertThat(supplier.getName()).isEqualTo("Proveedor Demo");
@@ -64,11 +85,11 @@ class DemoDataLoaderTest {
 
     @Test
     void runningTwiceDoesNotDuplicateData() throws Exception {
-        var loader = new DemoDataLoader(suppliers, orderService);
+        var loader = new DemoDataLoader(supplierService, orderService);
         loader.run(null);
         loader.run(null);
 
-        assertThat(suppliers.count()).isEqualTo(1);
+        assertThat(suppliers.count()).isEqualTo(2);
         assertThat(orders.count()).isEqualTo(2);
     }
 }
