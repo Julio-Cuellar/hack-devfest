@@ -1,0 +1,553 @@
+{
+  "version": "despues",
+  "parametros": {
+    "K": 0.2,
+    "M": 1.35,
+    "fitts": [
+      0.2,
+      0.12
+    ],
+    "personas": {
+      "experto": {
+        "wpm": 350,
+        "m": 0.7
+      },
+      "promedio": {
+        "wpm": 230,
+        "m": 1.0
+      },
+      "novato": {
+        "wpm": 160,
+        "m": 1.5
+      }
+    }
+  },
+  "tareas": [
+    {
+      "id": "T1",
+      "nombre": "Saber cuántos pagos están bloqueados",
+      "dispositivo": "desktop",
+      "personas": {
+        "experto": {
+          "tiempo_s": 3.5,
+          "clics": 0,
+          "palabras": 5,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +1.75s",
+            "lee 5 palabras (métrica Bloqueados) +0.86s",
+            "decide: identificar la cifra +0.94s"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 4.8,
+          "clics": 0,
+          "palabras": 5,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +2.15s",
+            "lee 5 palabras (métrica Bloqueados) +1.30s",
+            "decide: identificar la cifra +1.35s"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 6.7,
+          "clics": 0,
+          "palabras": 5,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +2.83s",
+            "lee 5 palabras (métrica Bloqueados) +1.88s",
+            "decide: identificar la cifra +2.03s"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T2",
+      "nombre": "Abrir el pago bloqueado de Papelera del Golfo",
+      "dispositivo": "desktop",
+      "personas": {
+        "experto": {
+          "tiempo_s": 6.4,
+          "clics": 1,
+          "palabras": 16,
+          "desplazamientos": 0,
+          "recorrido_px": 363,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +1.75s",
+            "lee 4 palabras (tabla de atención) +0.69s",
+            "lee 12 palabras (tabla de atención) +2.06s",
+            "decide: elegir la fila +0.94s",
+            "clic en fila de Papelera del Golfo (118x18px, 363px) +0.93s"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 8.6,
+          "clics": 1,
+          "palabras": 16,
+          "desplazamientos": 0,
+          "recorrido_px": 363,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +2.15s",
+            "lee 4 palabras (tabla de atención) +1.04s",
+            "lee 12 palabras (tabla de atención) +3.13s",
+            "decide: elegir la fila +1.35s",
+            "clic en fila de Papelera del Golfo (118x18px, 363px) +0.93s"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 11.8,
+          "clics": 1,
+          "palabras": 16,
+          "desplazamientos": 0,
+          "recorrido_px": 363,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +2.83s",
+            "lee 4 palabras (tabla de atención) +1.50s",
+            "lee 12 palabras (tabla de atención) +4.50s",
+            "decide: elegir la fila +2.03s",
+            "clic en fila de Papelera del Golfo (118x18px, 363px) +0.93s"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T3",
+      "nombre": "Entender por qué se bloqueó",
+      "dispositivo": "desktop",
+      "personas": {
+        "experto": {
+          "tiempo_s": 8.7,
+          "clics": 0,
+          "palabras": 35,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +1.75s",
+            "lee 2 palabras (encabezado de estado) +0.34s",
+            "lee 17 palabras (encabezado de estado) +2.91s",
+            "lee 16 palabras (resumen de la comparación) +2.74s",
+            "decide: entender la causa +0.94s"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 12.6,
+          "clics": 0,
+          "palabras": 35,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +2.15s",
+            "lee 2 palabras (encabezado de estado) +0.52s",
+            "lee 17 palabras (encabezado de estado) +4.43s",
+            "lee 16 palabras (resumen de la comparación) +4.17s",
+            "decide: entender la causa +1.35s"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 18.0,
+          "clics": 0,
+          "palabras": 35,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +2.83s",
+            "lee 2 palabras (encabezado de estado) +0.75s",
+            "lee 17 palabras (encabezado de estado) +6.38s",
+            "lee 16 palabras (resumen de la comparación) +6.00s",
+            "decide: entender la causa +2.03s"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T4",
+      "nombre": "Rechazar el pago bloqueado",
+      "dispositivo": "desktop",
+      "personas": {
+        "experto": {
+          "tiempo_s": 14.0,
+          "clics": 2,
+          "palabras": 46,
+          "desplazamientos": 0,
+          "recorrido_px": 968,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +1.75s",
+            "lee 28 palabras (panel Qué hacer ahora) +4.80s",
+            "decide: elegir la acción principal +0.94s",
+            "clic en Rechazar pago (318x40px, 519px) +0.86s",
+            "confirma en modal (confirmar rechazo)"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 19.3,
+          "clics": 2,
+          "palabras": 46,
+          "desplazamientos": 0,
+          "recorrido_px": 968,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +2.15s",
+            "lee 28 palabras (panel Qué hacer ahora) +7.30s",
+            "decide: elegir la acción principal +1.35s",
+            "clic en Rechazar pago (318x40px, 519px) +0.86s",
+            "confirma en modal (confirmar rechazo)"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 26.6,
+          "clics": 2,
+          "palabras": 46,
+          "desplazamientos": 0,
+          "recorrido_px": 968,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +2.83s",
+            "lee 28 palabras (panel Qué hacer ahora) +10.50s",
+            "decide: elegir la acción principal +2.03s",
+            "clic en Rechazar pago (318x40px, 519px) +0.86s",
+            "confirma en modal (confirmar rechazo)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T5",
+      "nombre": "Revisar el pago validado y solicitar autorización",
+      "dispositivo": "desktop",
+      "personas": {
+        "experto": {
+          "tiempo_s": 15.0,
+          "clics": 2,
+          "palabras": 52,
+          "desplazamientos": 0,
+          "recorrido_px": 976,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-validado.html y se orienta +1.75s",
+            "lee 5 palabras (encabezado de estado) +0.86s",
+            "lee 19 palabras (encabezado de estado) +3.26s",
+            "lee 10 palabras (resumen junto al botón) +1.71s",
+            "decide: confirmar que todo cuadra +0.94s",
+            "clic en Solicitar autorización (318x40px, 525px) +0.86s",
+            "confirma en modal (confirmar solicitud)"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 20.9,
+          "clics": 2,
+          "palabras": 52,
+          "desplazamientos": 0,
+          "recorrido_px": 976,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-validado.html y se orienta +2.15s",
+            "lee 5 palabras (encabezado de estado) +1.30s",
+            "lee 19 palabras (encabezado de estado) +4.96s",
+            "lee 10 palabras (resumen junto al botón) +2.61s",
+            "decide: confirmar que todo cuadra +1.35s",
+            "clic en Solicitar autorización (318x40px, 525px) +0.86s",
+            "confirma en modal (confirmar solicitud)"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 28.9,
+          "clics": 2,
+          "palabras": 52,
+          "desplazamientos": 0,
+          "recorrido_px": 976,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-validado.html y se orienta +2.83s",
+            "lee 5 palabras (encabezado de estado) +1.88s",
+            "lee 19 palabras (encabezado de estado) +7.12s",
+            "lee 10 palabras (resumen junto al botón) +3.75s",
+            "decide: confirmar que todo cuadra +2.03s",
+            "clic en Solicitar autorización (318x40px, 525px) +0.86s",
+            "confirma en modal (confirmar solicitud)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T1",
+      "nombre": "Saber cuántos pagos están bloqueados",
+      "dispositivo": "mobile",
+      "personas": {
+        "experto": {
+          "tiempo_s": 3.5,
+          "clics": 0,
+          "palabras": 5,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +1.75s",
+            "lee 5 palabras (métrica Bloqueados) +0.86s",
+            "decide: identificar la cifra +0.94s"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 4.8,
+          "clics": 0,
+          "palabras": 5,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +2.15s",
+            "lee 5 palabras (métrica Bloqueados) +1.30s",
+            "decide: identificar la cifra +1.35s"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 6.7,
+          "clics": 0,
+          "palabras": 5,
+          "desplazamientos": 0,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +2.83s",
+            "lee 5 palabras (métrica Bloqueados) +1.88s",
+            "decide: identificar la cifra +2.03s"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T2",
+      "nombre": "Abrir el pago bloqueado de Papelera del Golfo",
+      "dispositivo": "mobile",
+      "personas": {
+        "experto": {
+          "tiempo_s": 5.7,
+          "clics": 1,
+          "palabras": 12,
+          "desplazamientos": 0,
+          "recorrido_px": 303,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +1.75s",
+            "lee 4 palabras (tabla de atención) +0.69s",
+            "lee 8 palabras (tabla de atención) +1.37s",
+            "decide: elegir la fila +0.94s",
+            "toca en fila de Papelera del Golfo (118x18px, 303px) +1.00s"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 7.6,
+          "clics": 1,
+          "palabras": 12,
+          "desplazamientos": 0,
+          "recorrido_px": 303,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +2.15s",
+            "lee 4 palabras (tabla de atención) +1.04s",
+            "lee 8 palabras (tabla de atención) +2.09s",
+            "decide: elegir la fila +1.35s",
+            "toca en fila de Papelera del Golfo (118x18px, 303px) +1.00s"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 10.3,
+          "clics": 1,
+          "palabras": 12,
+          "desplazamientos": 0,
+          "recorrido_px": 303,
+          "estado": "completada",
+          "pasos": [
+            "llega a dashboard.html y se orienta +2.83s",
+            "lee 4 palabras (tabla de atención) +1.50s",
+            "lee 8 palabras (tabla de atención) +3.00s",
+            "decide: elegir la fila +2.03s",
+            "toca en fila de Papelera del Golfo (118x18px, 303px) +1.00s"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T3",
+      "nombre": "Entender por qué se bloqueó",
+      "dispositivo": "mobile",
+      "personas": {
+        "experto": {
+          "tiempo_s": 9.7,
+          "clics": 0,
+          "palabras": 35,
+          "desplazamientos": 1,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +1.75s",
+            "lee 2 palabras (encabezado de estado) +0.34s",
+            "lee 17 palabras (encabezado de estado) +2.91s",
+            "desplaza 1 pantalla(s) +1.00s",
+            "lee 16 palabras (resumen de la comparación) +2.74s",
+            "decide: entender la causa +0.94s"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 13.6,
+          "clics": 0,
+          "palabras": 35,
+          "desplazamientos": 1,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +2.15s",
+            "lee 2 palabras (encabezado de estado) +0.52s",
+            "lee 17 palabras (encabezado de estado) +4.43s",
+            "desplaza 1 pantalla(s) +1.00s",
+            "lee 16 palabras (resumen de la comparación) +4.17s",
+            "decide: entender la causa +1.35s"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 19.0,
+          "clics": 0,
+          "palabras": 35,
+          "desplazamientos": 1,
+          "recorrido_px": 0,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +2.83s",
+            "lee 2 palabras (encabezado de estado) +0.75s",
+            "lee 17 palabras (encabezado de estado) +6.38s",
+            "desplaza 1 pantalla(s) +1.00s",
+            "lee 16 palabras (resumen de la comparación) +6.00s",
+            "decide: entender la causa +2.03s"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T4",
+      "nombre": "Rechazar el pago bloqueado",
+      "dispositivo": "mobile",
+      "personas": {
+        "experto": {
+          "tiempo_s": 15.2,
+          "clics": 2,
+          "palabras": 46,
+          "desplazamientos": 2,
+          "recorrido_px": 192,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +1.75s",
+            "desplaza 2 pantalla(s) +1.60s",
+            "lee 28 palabras (panel Qué hacer ahora) +4.80s",
+            "decide: elegir la acción principal +0.94s",
+            "toca en Rechazar pago (324x44px, 56px) +0.64s",
+            "confirma en modal (confirmar rechazo)"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 20.5,
+          "clics": 2,
+          "palabras": 46,
+          "desplazamientos": 2,
+          "recorrido_px": 192,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +2.15s",
+            "desplaza 2 pantalla(s) +1.60s",
+            "lee 28 palabras (panel Qué hacer ahora) +7.30s",
+            "decide: elegir la acción principal +1.35s",
+            "toca en Rechazar pago (324x44px, 56px) +0.64s",
+            "confirma en modal (confirmar rechazo)"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 27.8,
+          "clics": 2,
+          "palabras": 46,
+          "desplazamientos": 2,
+          "recorrido_px": 192,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-bloqueado.html y se orienta +2.83s",
+            "desplaza 2 pantalla(s) +1.60s",
+            "lee 28 palabras (panel Qué hacer ahora) +10.50s",
+            "decide: elegir la acción principal +2.03s",
+            "toca en Rechazar pago (324x44px, 56px) +0.64s",
+            "confirma en modal (confirmar rechazo)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "T5",
+      "nombre": "Revisar el pago validado y solicitar autorización",
+      "dispositivo": "mobile",
+      "personas": {
+        "experto": {
+          "tiempo_s": 14.9,
+          "clics": 2,
+          "palabras": 52,
+          "desplazamientos": 0,
+          "recorrido_px": 434,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-validado.html y se orienta +1.75s",
+            "lee 5 palabras (encabezado de estado) +0.86s",
+            "lee 19 palabras (encabezado de estado) +3.26s",
+            "lee 10 palabras (resumen junto al botón) +1.71s",
+            "decide: confirmar que todo cuadra +0.94s",
+            "toca en Solicitar autorización (324x44px, 257px) +0.83s",
+            "confirma en modal (confirmar solicitud)"
+          ]
+        },
+        "promedio": {
+          "tiempo_s": 20.7,
+          "clics": 2,
+          "palabras": 52,
+          "desplazamientos": 0,
+          "recorrido_px": 434,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-validado.html y se orienta +2.15s",
+            "lee 5 palabras (encabezado de estado) +1.30s",
+            "lee 19 palabras (encabezado de estado) +4.96s",
+            "lee 10 palabras (resumen junto al botón) +2.61s",
+            "decide: confirmar que todo cuadra +1.35s",
+            "toca en Solicitar autorización (324x44px, 257px) +0.83s",
+            "confirma en modal (confirmar solicitud)"
+          ]
+        },
+        "novato": {
+          "tiempo_s": 28.7,
+          "clics": 2,
+          "palabras": 52,
+          "desplazamientos": 0,
+          "recorrido_px": 434,
+          "estado": "completada",
+          "pasos": [
+            "llega a pago-validado.html y se orienta +2.83s",
+            "lee 5 palabras (encabezado de estado) +1.88s",
+            "lee 19 palabras (encabezado de estado) +7.12s",
+            "lee 10 palabras (resumen junto al botón) +3.75s",
+            "decide: confirmar que todo cuadra +2.03s",
+            "toca en Solicitar autorización (324x44px, 257px) +0.83s",
+            "confirma en modal (confirmar solicitud)"
+          ]
+        }
+      }
+    }
+  ]
+}

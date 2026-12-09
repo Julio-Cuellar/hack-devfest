@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pago validado PAG-0140 | Bóveda PyME</title>
+<link rel="icon" href="../assets/logos/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components/boveda-ui.css">
+</head>
+<body class="bp-root" style="margin:0">
+<a class="bp-skip" href="#contenido">Saltar al contenido</a>
+<div class="bp-shell">
+  <aside class="bp-sidebar" aria-label="Navegación principal">
+    <div class="bp-sidebar__brand"><img src="../assets/logos/logo-horizontal.svg" alt="Bóveda PyME"></div>
+    <nav>
+      <ul class="bp-nav">
+        <li><a href="#"><i data-i="resumen"></i>Resumen</a></li>
+        <li><a href="#" aria-current="page"><i data-i="pagos"></i>Pagos<span class="bp-nav__count" aria-label="2 bloqueados">2</span></a></li>
+        <li><a href="#"><i data-i="proveedores"></i>Proveedores</a></li>
+        <li><a href="#"><i data-i="alertas"></i>Alertas de seguridad</a></li>
+        <li><a href="#"><i data-i="auditoria"></i>Historial de auditoría</a></li>
+      </ul>
+      <p class="bp-nav__group">Configuración</p>
+      <ul class="bp-nav">
+        <li><a href="#"><i data-i="tangem"></i>Integración Tangem</a></li>
+        <li><a href="#"><i data-i="ajustes"></i>Ajustes</a></li>
+      </ul>
+    </nav>
+    <div class="bp-sidebar__foot">
+      <div class="bp-device">
+        <div class="bp-device__card" aria-hidden="true"></div>
+        <div>
+          <p class="bp-device__name">Tangem</p>
+          <p class="bp-device__state"><span class="bp-dot bp-dot--warn"></span>Modo demostración</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="bp-main">
+    <div class="bp-demo-banner" role="note"><i data-i="info"></i>Datos ficticios de demostración. Ningún pago de esta pantalla es real.</div>
+    <header class="bp-topbar">
+      <button class="bp-btn bp-btn--ghost bp-btn--sm bp-menu-btn" aria-label="Abrir menú"><i data-i="menu"></i></button>
+      <nav class="bp-topbar__crumbs" aria-label="Ruta"><a href="#">Pagos</a><span aria-hidden="true">/</span><h1 class="bp-topbar__title" aria-current="page">PAG-0140</h1></nav>
+      <div class="bp-topbar__spacer"></div>
+      <span class="bp-topbar__hide-sm bp-caption">Empresa demo: Comercializadora Tamesí (ficticia)</span>
+      <div class="bp-user"><span class="bp-avatar" aria-hidden="true">AR</span><span class="bp-topbar__hide-sm">Ana Ruiz, administradora</span></div>
+    </header>
+
+    <main id="contenido" class="bp-content">
+      <section class="bp-status-head bp-status-head--validated" role="status" aria-labelledby="estado-titulo">
+        <div class="bp-status-head__icon"><i data-i="validado"></i></div>
+        <div>
+          <h2 class="bp-status-head__title" id="estado-titulo">Destino validado. Falta autorización humana.</h2>
+          <p class="bp-status-head__text">El destino coincide con el registrado para Empaques Tamaulipas. Aún no se ejecuta: falta autorizar y firmar con Tangem.</p>
+        </div>
+        <div class="bp-status-head__meta">
+          <span class="bp-badge bp-badge--pending"><i data-i="pendiente"></i>Sin ejecutar</span>
+          <span class="bp-caption">Validado hoy 12:01</span>
+        </div>
+      </section>
+
+      <ol class="bp-steps" aria-label="Avance del pago">
+        <li class="bp-steps__done">Solicitud recibida</li>
+        <li class="bp-steps__done">Validación de destino</li>
+        <li class="bp-steps__current" aria-current="step">Autorización humana</li>
+        <li>Firma en Tangem</li>
+        <li>Envío</li>
+      </ol>
+
+      <div class="bp-grid-2">
+        <div class="bp-stack">
+          <section class="bp-panel" aria-labelledby="t-compare" data-priority="2">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-compare">Destino validado</h2><span class="bp-badge bp-badge--validated"><i data-i="check"></i>Coincide</span></div>
+            <div class="bp-panel__body">
+              <div class="bp-compare bp-compare--validated" data-compare data-state="validated"
+                   data-reg="0x4C82aE19b07D3f5E8c21A6d94B3e0F7a1D5c8E26"
+                   data-req="0x4C82aE19b07D3f5E8c21A6d94B3e0F7a1D5c8E26">
+                <div class="bp-compare__row"><span class="bp-compare__label"><strong>Registrado</strong>Del proveedor</span><span class="bp-compare__value" data-row="reg"></span></div>
+                <div class="bp-compare__row"><span class="bp-compare__label"><strong>Solicitado</strong>En este pago</span><span class="bp-compare__value" data-row="req"></span></div>
+                <p class="bp-compare__summary"><i data-i="validado"></i><span><strong>Los 40 caracteres coinciden.</strong> Es el mismo destino que se verificó al registrar al proveedor.</span></p>
+              </div>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-detalle">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-detalle">Información del pago</h2><span class="bp-caption">PAG-0140</span></div>
+            <div class="bp-panel__body">
+              <dl class="bp-kv">
+                <dt>Importe</dt><dd><span class="bp-amount">$22,150.00</span><span class="bp-amount__currency">MXN</span></dd>
+                <dt>Proveedor</dt><dd>Empaques Tamaulipas S.A. de C.V. <span class="bp-muted" style="font-weight:400">(ficticio)</span></dd>
+                <dt>Concepto</dt><dd>Factura E-0417, cajas corrugadas</dd>
+                <dt>Solicitado por</dt><dd>Luis Garza, compras</dd>
+                <dt>Proveedor desde</dt><dd>2 sep 2026, 7 pagos previos al mismo destino</dd>
+              </dl>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-verif">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-verif">Resultado de las verificaciones</h2><span class="bp-badge bp-badge--validated">3 de 3 correctas</span></div>
+            <div class="bp-panel__body" style="padding-top:4px;padding-bottom:4px">
+              <ul class="bp-checks">
+                <li class="bp-checks__ok"><i data-i="validado"></i><span><span class="bp-checks__title">Proveedor registrado y activo</span><span class="bp-checks__detail">Alta el 2 sep 2026 por Ana Ruiz</span></span><span class="bp-checks__result">Correcto</span></li>
+                <li class="bp-checks__ok"><i data-i="validado"></i><span><span class="bp-checks__title">El destino coincide con el registrado</span><span class="bp-checks__detail">Comparación carácter por carácter</span></span><span class="bp-checks__result">Correcto</span></li>
+                <li class="bp-checks__ok"><i data-i="validado"></i><span><span class="bp-checks__title">El destino está en la lista autorizada</span><span class="bp-checks__detail">Usado en 7 pagos anteriores</span></span><span class="bp-checks__result">Correcto</span></li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <div class="bp-stack">
+          <section class="bp-panel" aria-labelledby="t-acciones" data-priority="1">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-acciones">Siguiente paso</h2></div>
+            <div class="bp-panel__body bp-actions">
+              <dl class="bp-auth-summary">
+                <dt>Importe</dt><dd><span class="bp-amount">$22,150.00</span><span class="bp-amount__currency">MXN</span></dd>
+                <dt>Para</dt><dd>Empaques Tamaulipas (ficticio)</dd>
+                <dt>Destino</dt><dd><span class="bp-mono">0x4C82…8E26</span> <span class="bp-badge bp-badge--validated"><i data-i="check"></i>Coincide</span></dd>
+              </dl>
+              <button class="bp-btn bp-btn--primary bp-btn--block"><i data-i="usuario"></i>Solicitar autorización</button>
+              <p class="bp-caption" style="margin:0 0 8px">Se enviará a una persona con permiso de autorizar. Nada se firma ni se envía en este paso.</p>
+              <button class="bp-btn bp-btn--secondary bp-btn--block"><i data-i="buscar"></i>Solicitar revisión</button>
+              <button class="bp-btn bp-btn--ghost bp-btn--block"><i data-i="cerrar"></i>Rechazar pago</button>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-tangem">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-tangem">Integración Tangem</h2><span class="bp-badge bp-badge--pending">Demostración</span></div>
+            <div class="bp-panel__body" style="display:grid;gap:12px">
+              <div class="bp-device">
+                <div class="bp-device__card" aria-hidden="true"></div>
+                <div><p class="bp-device__name">Tarjeta Tangem</p><p class="bp-device__state"><span class="bp-dot bp-dot--warn"></span>Conexión simulada</p></div>
+              </div>
+              <ul class="bp-checks">
+                <li class="bp-checks__wait"><i data-i="pendiente"></i><span class="bp-checks__title">Firma</span><span class="bp-checks__result">No solicitada</span></li>
+                <li class="bp-checks__wait"><i data-i="pagos"></i><span class="bp-checks__title">Fondos</span><span class="bp-checks__result">Sin mover</span></li>
+              </ul>
+              <p class="bp-caption" style="margin:0">La firma solo se habilita después de la autorización humana. En la demostración no se firman ni envían fondos reales.</p>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-inc">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-inc">Historial del pago</h2></div>
+            <div class="bp-panel__body">
+              <ol class="bp-timeline">
+                <li><span class="bp-timeline__time">12:01</span><span class="bp-timeline__dot"></span><div><p class="bp-timeline__title">Solicitud recibida</p><p class="bp-timeline__meta">Luis Garza capturó PAG-0140</p></div></li>
+                <li><span class="bp-timeline__time">12:01</span><span class="bp-timeline__dot bp-timeline__dot--success"></span><div><p class="bp-timeline__title">Destino validado</p><p class="bp-timeline__meta">3 de 3 verificaciones correctas</p></div></li>
+                <li><span class="bp-timeline__time">12:01</span><span class="bp-timeline__dot bp-timeline__dot--warning"></span><div><p class="bp-timeline__title">Esperando autorización humana</p></div></li>
+              </ol>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<nav class="bp-tabbar" aria-label="Navegación móvil">
+  <a href="#"><i data-i="resumen"></i>Resumen</a>
+  <a href="#" aria-current="page"><i data-i="pagos"></i><span class="bp-tabbar__badge">2</span>Pagos</a>
+  <a href="#"><i data-i="proveedores"></i>Proveedores</a>
+  <a href="#"><i data-i="auditoria"></i>Historial</a>
+</nav>
+<script src="compare.js"></script>
+<script src="icons.js"></script>
+</body>
+</html>

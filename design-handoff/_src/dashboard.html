@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resumen | Bóveda PyME</title>
+<link rel="icon" href="../assets/logos/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components/boveda-ui.css">
+</head>
+<body class="bp-root" style="margin:0">
+<a class="bp-skip" href="#contenido">Saltar al contenido</a>
+<div class="bp-shell">
+  <aside class="bp-sidebar" aria-label="Navegación principal">
+    <div class="bp-sidebar__brand"><img src="../assets/logos/logo-horizontal.svg" alt="Bóveda PyME"></div>
+    <nav>
+      <ul class="bp-nav">
+        <li><a href="#" aria-current="page"><i data-i="resumen"></i>Resumen</a></li>
+        <li><a href="#"><i data-i="pagos"></i>Pagos<span class="bp-nav__count" aria-label="2 bloqueados">2</span></a></li>
+        <li><a href="#"><i data-i="proveedores"></i>Proveedores</a></li>
+        <li><a href="#"><i data-i="alertas"></i>Alertas de seguridad</a></li>
+        <li><a href="#"><i data-i="auditoria"></i>Historial de auditoría</a></li>
+      </ul>
+      <p class="bp-nav__group">Configuración</p>
+      <ul class="bp-nav">
+        <li><a href="#"><i data-i="tangem"></i>Integración Tangem</a></li>
+        <li><a href="#"><i data-i="ajustes"></i>Ajustes</a></li>
+      </ul>
+    </nav>
+    <div class="bp-sidebar__foot">
+      <div class="bp-device">
+        <div class="bp-device__card" aria-hidden="true"></div>
+        <div>
+          <p class="bp-device__name">Tangem</p>
+          <p class="bp-device__state"><span class="bp-dot bp-dot--warn"></span>Modo demostración</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="bp-main">
+    <div class="bp-demo-banner" role="note"><i data-i="info"></i>Datos ficticios de demostración. Ningún pago de esta pantalla es real.</div>
+    <header class="bp-topbar">
+      <button class="bp-btn bp-btn--ghost bp-btn--sm bp-menu-btn" aria-label="Abrir menú"><i data-i="menu"></i></button>
+      <h1 class="bp-topbar__title">Resumen</h1>
+      <div class="bp-topbar__spacer"></div>
+      <span class="bp-topbar__hide-sm bp-caption">Empresa demo: Comercializadora Tamesí (ficticia)</span>
+      <div class="bp-user"><span class="bp-avatar" aria-hidden="true">AR</span><span class="bp-topbar__hide-sm">Ana Ruiz, administradora</span></div>
+    </header>
+
+    <main id="contenido" class="bp-content">
+      <div class="bp-page-head">
+        <div>
+          <h2 class="bp-h1">Buenas tardes, Ana</h2>
+          <p>Hay 2 pagos bloqueados y 14 por autorizar. Actividad de los últimos 30 días.</p>
+        </div>
+        <a class="bp-btn bp-btn--primary" href="pago-bloqueado.html"><i data-i="bloqueado"></i>Revisar pagos bloqueados</a>
+      </div>
+
+      <section class="bp-metrics" aria-label="Resumen de operaciones">
+        <a class="bp-metric bp-metric--blocked" href="#"><p class="bp-metric__label"><span class="bp-metric__dot"></span>Bloqueados</p><p class="bp-metric__value">2</p><p class="bp-metric__hint">$61,900 MXN detenidos</p></a>
+        <a class="bp-metric bp-metric--pending" href="#"><p class="bp-metric__label"><span class="bp-metric__dot"></span>En validación</p><p class="bp-metric__value">3</p><p class="bp-metric__hint">Comparación automática en curso</p></a>
+        <a class="bp-metric bp-metric--validated" href="#"><p class="bp-metric__label"><span class="bp-metric__dot"></span>Por autorizar</p><p class="bp-metric__value">14</p><p class="bp-metric__hint">Destino validado, falta autorización</p></a>
+        <a class="bp-metric bp-metric--neutral" href="#"><p class="bp-metric__label"><span class="bp-metric__dot"></span>Proveedores registrados</p><p class="bp-metric__value">12</p><p class="bp-metric__hint">12 con destino verificado</p></a>
+      </section>
+
+      <div class="bp-grid-2">
+        <div class="bp-stack">
+          <section class="bp-panel" aria-labelledby="t-atencion">
+            <div class="bp-panel__head">
+              <h2 class="bp-h2" id="t-atencion">Pagos que requieren atención</h2>
+              <a class="bp-btn bp-btn--ghost bp-btn--sm" href="#">Ver todos los pagos</a>
+            </div>
+            <div class="bp-table-wrap">
+              <table class="bp-table bp-table--stack">
+                <thead><tr><th scope="col">Proveedor</th><th scope="col">Estado</th><th scope="col" data-hide-sm>Motivo</th><th scope="col" class="bp-num">Importe</th><th scope="col" data-hide-sm><span class="bp-sr-only">Abrir</span></th></tr></thead>
+                <tbody>
+                  <tr class="bp-row--blocked"><td><a class="bp-table__link" href="pago-bloqueado.html">Papelera del Golfo</a><span class="bp-table__secondary">PAG-0142, hoy 13:58</span></td><td><span class="bp-badge bp-badge--blocked"><i data-i="bloqueado"></i>Bloqueado</span></td><td data-hide-sm>Destino distinto al registrado</td><td class="bp-num">$48,500.00</td><td data-hide-sm class="bp-table__chev"><i data-i="chevron"></i></td></tr>
+                  <tr class="bp-row--blocked"><td><a class="bp-table__link" href="pago-bloqueado.html">Transportes Huasteca</a><span class="bp-table__secondary">PAG-0139, hoy 11:20</span></td><td><span class="bp-badge bp-badge--blocked"><i data-i="bloqueado"></i>Bloqueado</span></td><td data-hide-sm>Destino no autorizado</td><td class="bp-num">$13,400.00</td><td data-hide-sm class="bp-table__chev"><i data-i="chevron"></i></td></tr>
+                  <tr><td><a class="bp-table__link" href="#">Insumos Pánuco</a><span class="bp-table__secondary">PAG-0141, hoy 12:05</span></td><td><span class="bp-badge bp-badge--pending"><i data-i="pendiente"></i>En validación</span></td><td data-hide-sm>Comparando destino</td><td class="bp-num">$9,870.00</td><td data-hide-sm class="bp-table__chev"><i data-i="chevron"></i></td></tr>
+                  <tr><td><a class="bp-table__link" href="pago-validado.html">Empaques Tamaulipas</a><span class="bp-table__secondary">PAG-0140, hoy 12:01</span></td><td><span class="bp-badge bp-badge--validated"><i data-i="validado"></i>Validado</span></td><td data-hide-sm>Falta autorización humana</td><td class="bp-num">$22,150.00</td><td data-hide-sm class="bp-table__chev"><i data-i="chevron"></i></td></tr>
+                  <tr><td><a class="bp-table__link" href="#">Limpieza Integral Madero</a><span class="bp-table__secondary">PAG-0138, ayer 18:40</span></td><td><span class="bp-badge bp-badge--pending"><i data-i="pendiente"></i>En validación</span></td><td data-hide-sm>Comparando destino</td><td class="bp-num">$4,320.00</td><td data-hide-sm class="bp-table__chev"><i data-i="chevron"></i></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="bp-panel__foot bp-muted">Importes en MXN. Proveedores y montos ficticios.</div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-audit">
+            <div class="bp-panel__head">
+              <h2 class="bp-h2" id="t-audit">Historial de auditoría</h2>
+              <a class="bp-btn bp-btn--ghost bp-btn--sm" href="#">Ver historial completo</a>
+            </div>
+            <div class="bp-panel__body">
+              <ol class="bp-timeline">
+                <li><span class="bp-timeline__time">13:58</span><span class="bp-timeline__dot bp-timeline__dot--error"></span><div><p class="bp-timeline__title">PAG-0142 bloqueado automáticamente</p><p class="bp-timeline__meta">El destino no coincide con el registrado para Papelera del Golfo</p></div></li>
+                <li><span class="bp-timeline__time">12:01</span><span class="bp-timeline__dot bp-timeline__dot--success"></span><div><p class="bp-timeline__title">PAG-0140 validado</p><p class="bp-timeline__meta">3 de 3 verificaciones correctas. Falta autorización humana.</p></div></li>
+                <li><span class="bp-timeline__time">11:20</span><span class="bp-timeline__dot bp-timeline__dot--error"></span><div><p class="bp-timeline__title">PAG-0139 bloqueado automáticamente</p><p class="bp-timeline__meta">Destino fuera de la lista de destinos autorizados</p></div></li>
+                <li><span class="bp-timeline__time">09:12</span><span class="bp-timeline__dot bp-timeline__dot--info"></span><div><p class="bp-timeline__title">Ana Ruiz registró un proveedor</p><p class="bp-timeline__meta">Limpieza Integral Madero, destino verificado por llamada</p></div></li>
+              </ol>
+            </div>
+          </section>
+        </div>
+
+        <div class="bp-stack">
+          <section class="bp-panel" aria-labelledby="t-tangem">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-tangem">Integración Tangem</h2><span class="bp-badge bp-badge--pending">Demostración</span></div>
+            <div class="bp-panel__body" style="display:grid;gap:16px">
+              <div class="bp-device">
+                <div class="bp-device__card" aria-hidden="true"></div>
+                <div><p class="bp-device__name">Tarjeta Tangem</p><p class="bp-device__state"><span class="bp-dot bp-dot--warn"></span>Conexión simulada</p></div>
+              </div>
+              <ul class="bp-checks">
+                <li class="bp-checks__ok"><i data-i="validado"></i><span class="bp-checks__title">Servicio Tangem MCP</span><span class="bp-checks__result">Disponible</span></li>
+                <li class="bp-checks__wait"><i data-i="pendiente"></i><span class="bp-checks__title">Firmas solicitadas hoy</span><span class="bp-checks__result">0</span></li>
+              </ul>
+              <p class="bp-caption" style="margin:0">En modo demostración no se firman ni envían fondos reales.</p>
+            </div>
+          </section>
+
+          <section class="bp-panel" aria-labelledby="t-alertas">
+            <div class="bp-panel__head"><h2 class="bp-h2" id="t-alertas">Alertas de seguridad</h2><span class="bp-badge bp-badge--blocked">2 abiertas</span></div>
+            <div class="bp-panel__body" style="display:grid;gap:12px">
+              <div class="bp-alert bp-alert--error"><i data-i="alertas"></i><div><p class="bp-alert__title">Cambio de cuenta no verificado</p><p class="bp-alert__body">Papelera del Golfo pidió pagar a un destino nuevo. Confirma por el teléfono registrado.</p></div></div>
+              <div class="bp-alert bp-alert--warning"><i data-i="alertas"></i><div><p class="bp-alert__title">Destino no autorizado</p><p class="bp-alert__body">Transportes Huasteca usó un destino fuera de su lista.</p></div></div>
+            </div>
+            <div class="bp-panel__foot"><a href="#" style="color:var(--bp-info-700);font-weight:500">Ver todas las alertas</a></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<nav class="bp-tabbar" aria-label="Navegación móvil">
+  <a href="#" aria-current="page"><i data-i="resumen"></i>Resumen</a>
+  <a href="#"><i data-i="pagos"></i><span class="bp-tabbar__badge">2</span>Pagos</a>
+  <a href="#"><i data-i="proveedores"></i>Proveedores</a>
+  <a href="#"><i data-i="auditoria"></i>Historial</a>
+</nav>
+<script src="icons.js"></script>
+</body>
+</html>
