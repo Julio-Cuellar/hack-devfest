@@ -1,111 +1,103 @@
 # Bóveda PyME: paquete de entrega
 
-Borrador del 9 de diciembre de 2026, 15:00. Todo lo marcado **[CONFIRMAR]** depende del repo final o de la mesa.
+Actualizado el 9 de diciembre de 2026, 16:00. Basado en `main` `f8db84c` (PR #2), que compila con `npm run build`.
 
-Horario de trabajo, según la agenda publicada en Luma: code-freeze y subida a Kaggle de **16:30 a 17:00**. La página no incluye el enlace de Kaggle ni el formato de entrega.
+## 1. Estado de los requisitos
 
-## 1. Preguntas para la mesa (antes de las 15:30)
+| Requisito | Estado | Fuente |
+|---|---|---|
+| Code-freeze y subida a Kaggle de 16:30 a 17:00 | Publicado, sin confirmar ampliación | Agenda pública del evento en Luma |
+| Enlace exacto de entrega en Kaggle | **Sin confirmar** | No aparece en la agenda ni en búsquedas públicas |
+| Archivos obligatorios | **Sin confirmar** | El README del equipo pide instrucciones, los dos recorridos y evidencia del MCP; la organización no lo ha confirmado |
+| Repo público o privado para jueces | **Sin confirmar** | El repo `Julio-Cuellar/hack-devfest` hoy es público |
+| Tangem real o simulado | **Sin confirmar** | La app usa mock; la revisión se rotula como simulación |
 
-1. ¿Enlace exacto de la competencia o del writeup en Kaggle?
-2. ¿Campos obligatorios? ¿Piden video, enlace a repo o enlace a demo?
-3. ¿Aceptan un repo privado con acceso para jueces, o debe ser público?
-4. Tangem: ¿la integración real es obligatoria o aceptan una demo simulada etiquetada?
-5. ¿Qué evidencia aceptan del uso de Devin (enlace a sesión, PR revisado, captura)?
-6. ¿Hubo ampliación del code-freeze de las 16:30?
+Preguntas pendientes para la mesa: enlace de Kaggle, campos y archivos obligatorios, si aceptan simulación de Tangem, qué evidencia de Devin piden y si hubo ampliación.
 
 ## 2. Texto para Kaggle
 
 **Título:** Bóveda PyME
 
-**Subtítulo** (máx. ~80 caracteres): Verifica el destino de cada pago antes de que salga.
+**Subtítulo:** Verifica el destino antes de pagar
 
-**Portada:** `kaggle-portada-1120x560.png` (proporción 2:1).
+**Portada:** `kaggle-portada-1120x560.png` (2:1).
 
 **Descripción:**
 
-> Las PyMEs pierden dinero cuando alguien se hace pasar por un proveedor y pide pagar a una cuenta nueva. La dirección falsa suele empezar y terminar igual que la real, así que pasa una revisión rápida.
+> Basta un carácter distinto en la dirección de destino para que un pago a proveedor termine en manos equivocadas. Bóveda PyME compara cada orden con el destino registrado del proveedor antes de cualquier firma.
 >
-> Bóveda PyME compara cada solicitud de pago con el destino verificado del proveedor. Si un solo carácter difiere, el pago se bloquea, se registra una incidencia y la autorización queda deshabilitada. Si coincide, el pago queda validado, pero no se ejecuta: falta que una persona lo autorice y lo firme con su tarjeta Tangem.
+> **Orden A, destino alterado.** Mismo proveedor, importe, activo y red; solo cambia 1 de 40 caracteres. La orden queda bloqueada antes de contactar a Tangem, el carácter alterado se resalta y no hay acción de revisión disponible.
 >
-> **Demostración**
-> - Orden A, pago sospechoso: destino con 19 de 40 caracteres distintos. Resultado: bloqueado.
-> - Orden B, pago legítimo: destino idéntico al registrado. Resultado: validado, pendiente de autorización humana.
+> **Orden B, destino coincidente.** Los 40 caracteres coinciden. El dueño solicita revisión. En esta versión la revisión es una simulación rotulada: no es una confirmación de Tangem y el recorrido se detiene antes de firmar o enviar fondos.
 >
-> **Stack:** React, TypeScript, Vite, Node.js, Fastify, PostgreSQL, Tangem MCP. **[CONFIRMAR con el reporte técnico]**
+> **Roles:** el contador captura órdenes y ve las suyas; el dueño ve la bandeja de la empresa, rechaza o solicita revisión.
 >
-> **Uso de Devin:** **[CONFIRMAR: qué hizo Devin y enlace de evidencia]**
+> **Stack:** React 19, TypeScript, Vite. Datos en un mock en memoria.
 >
-> **Alcance honesto:** la demo usa datos ficticios y no mueve fondos reales. La integración con Tangem funciona en modo **[CONFIRMAR: real en red de prueba / simulado]**.
+> **Pendiente:** API, PostgreSQL y operación real de Tangem MCP.
 >
-> **Equipo:** **[CONFIRMAR nombres]**
+> **Uso de Devin:** [CONFIRMAR qué hizo Devin y enlace de evidencia]
+>
+> **Equipo:** [CONFIRMAR nombres]
 
-**Enlaces:** repo **[CONFIRMAR URL]**, demo o video **[CONFIRMAR]**.
+**Enlaces:** repo https://github.com/Julio-Cuellar/hack-devfest · demo pública [CONFIRMAR URL] · video `recorrido-30s.mp4`.
 
-## 3. Sección para el README del repo
+**Cómo probar** (para jueces):
 
-Pegar al inicio del README y reemplazar los comandos marcados con los reales.
-
-````markdown
-# Bóveda PyME
-
-Verifica el destino de cada pago antes de que salga. Proyecto del Vibeathon DevFest CDMX 2026.
-
-> Demo con datos ficticios. No firma ni envía fondos reales.
-
-## Correr la demo
-
-Requisitos: Node.js [CONFIRMAR versión], PostgreSQL [CONFIRMAR versión].
-
-```bash
-git clone [CONFIRMAR URL]
-cd [CONFIRMAR carpeta]
-cp .env.example .env        # sin credenciales reales
-npm install                 # [CONFIRMAR: monorepo o carpetas separadas]
-npm run db:seed             # [CONFIRMAR] carga proveedores y órdenes ficticias
-npm run dev                 # [CONFIRMAR] frontend en http://localhost:5173
+```sh
+git clone https://github.com/Julio-Cuellar/hack-devfest
+cd hack-devfest
+npm ci
+npm run dev
 ```
 
-## Reproducir las órdenes
+Abrir la URL de Vite, pulsar **Abrir demo**, elegir **Dueño**, código `demo`.
+Orden A: «Ver detalle» en la orden Bloqueada.
+Orden B: en «Controles de ejemplo (solo mock)» elegir «Revisión solicitada (simulación)», abrir la orden Pendiente y pulsar «Solicitar revisión».
 
-| Orden | Cómo | Resultado esperado |
+## 3. Guion de 30 segundos
+
+| Tiempo | Pantalla | Voz |
 |---|---|---|
-| A, pago sospechoso | [CONFIRMAR: ruta o comando] | Estado **Bloqueado**, 19 de 40 caracteres distintos, autorización deshabilitada |
-| B, pago legítimo | [CONFIRMAR: ruta o comando] | Estado **Validado**, "Falta autorización humana", sin ejecutar |
+| 0 a 4 s | Portada o landing | «Verifica el destino antes de pagar.» |
+| 4 a 8 s | Entrar como Dueño; bandeja con dos órdenes | «Dos órdenes al mismo proveedor, mismo importe. Solo cambia el destino.» |
+| 8 a 12 s | Orden A, encabezado «Orden bloqueada» | «Bóveda PyME bloquea la orden A antes de contactar a Tangem.» |
+| 12 a 18 s | Acercamiento al grupo `eAe9` frente a `eAed` | «Un solo carácter de cuarenta. Aquí está.» |
+| 18 a 26 s | Orden B, «Solicitar revisión» y distintivo | «La orden B coincide y pasa a revisión humana.» |
+| 26 a 30 s | Distintivo «Revisión solicitada (simulación)» en pantalla | «En esta demo, la revisión es una simulación. Nada se firma ni se envía.» |
 
-## Diseño
+Unas 60 palabras, a ritmo de 2 por segundo. El distintivo «(simulación)» debe verse completo en el cierre.
 
-La identidad y los componentes visuales están en `design-handoff/`. Ver `design-handoff/README.md`.
-````
+## 4. Capturas y recorrido
 
-## 4. Encargo acotado para Devin
+Archivos preliminares tomados de `main` `f8db84c` con `npx vite preview`:
 
-Pegar en Devin cuando exista la rama. Reemplazar `<repo>` y `<rama>`.
+- `captura/orden-A-escritorio.png`: pantalla completa de la orden A.
+- `captura/orden-A-caracter.png`: comparación con el carácter alterado.
+- `captura/orden-B-simulacion.png`: orden B con «Revisión solicitada (simulación)».
+- `captura/recorrido-30s.mp4`: 27 s, 1280 × 720, sin voz.
+- `captura/recorrido.py`: regenera todo contra cualquier URL.
 
-```text
-Revisa la rama <rama> del repo <repo>. No hagas cambios de alcance ni refactors.
-Solo estas tres verificaciones, en este orden:
+Cuando Miguel confirme la versión de entrega:
 
-1. Build: instala dependencias y corre el build del frontend y del backend.
-   Reporta el comando exacto y si pasó. Si falla, propone el cambio mínimo.
-2. Recorridos: sigue la sección "Reproducir las órdenes" del README.
-   - Orden A debe terminar en estado Bloqueado y no permitir autorizar.
-   - Orden B debe terminar en Validado sin ejecutarse.
-   Reporta lo que viste en cada paso.
-3. README: confirma que alguien sin contexto puede correr la demo
-   siguiendo solo el README. Lista los pasos que faltan o fallan.
-
-Restricciones: no uses claves reales, no firmes ni envíes transacciones,
-no modifiques main. Entrega un comentario en el PR con: resultado del build,
-resultado de A y B, y correcciones sugeridas como diff.
+```sh
+npm ci && npm run build && npx vite preview --port 4173
+pip install playwright && playwright install chromium
+python3 design-handoff/entrega/captura/recorrido.py http://localhost:4173 design-handoff/entrega/captura/
 ```
 
-## 5. Lista de cierre (16:30 a 17:00)
+## 5. QR y teléfonos
 
-- [ ] Rama final en GitHub con SHA anotado
-- [ ] Build verde en una máquina limpia
-- [ ] Órdenes A y B reproducidas desde el README
-- [ ] Banda de "datos ficticios" visible en la demo
-- [ ] Sin `.env`, `node_modules`, `dist` ni claves en el repo
-- [ ] Acceso de jueces al repo comprobado desde una cuenta ajena
-- [ ] Writeup de Kaggle con portada, descripción y enlaces
+- No hay URL pública desplegada. Sin ella, el QR no puede abrirse desde un teléfono.
+- La prueba en iPhone y Android requiere los teléfonos físicos del equipo.
+- La instalación no se anuncia hasta que el QR abra la URL final en ambos teléfonos.
+
+## 6. Lista de cierre (16:30 a 17:00)
+
+- [ ] Enlace de Kaggle y archivos obligatorios confirmados con la mesa
+- [ ] Miguel confirma el SHA de entrega
+- [ ] Capturas y video regenerados con ese SHA
+- [ ] URL pública desplegada y QR probado en iPhone y Android
+- [ ] Writeup de Kaggle con portada, descripción, video y enlaces
 - [ ] Evidencia de Devin adjunta
+- [ ] Nombres del equipo
