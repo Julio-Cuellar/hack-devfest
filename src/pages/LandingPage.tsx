@@ -6,8 +6,13 @@ import { href } from '../router'
 
 export function LandingPage() {
   const diffs = countDifferences(REGISTERED_DESTINATION, ALTERED_DESTINATION)
+  // Posición (sobre los 40 caracteres tras «0x») del primer carácter alterado, para decirlo también con texto.
+  const reg = REGISTERED_DESTINATION.slice(2)
+  const req = ALTERED_DESTINATION.slice(2)
+  const at = [...reg].findIndex((c, i) => c.toLowerCase() !== (req[i] ?? '').toLowerCase())
   return (
     <>
+      <div className="hero-band">
       <section className="hero">
         <div className="hero__copy">
           <p className="eyebrow">Bóveda PyME</p>
@@ -37,11 +42,17 @@ export function LandingPage() {
           }
         >
           <AddressCompare registered={REGISTERED_DESTINATION} requested={ALTERED_DESTINATION} state="blocked" stacked />
+          {at >= 0 ? (
+            <p className="diff-note">
+              Carácter alterado: posición {at + 1} de {reg.length}. Registrado <code>{reg[at]}</code>, solicitado <code>{req[at]}</code>.
+            </p>
+          ) : null}
           <p className="hint">Ejemplo con direcciones ficticias{IS_MOCK ? ' de la demostración' : ''}. No se mueve dinero.</p>
         </Panel>
       </section>
+      </div>
 
-      <section className="rule" aria-label="Cómo funciona">
+      <section className="rule landing-rule" aria-label="Cómo funciona">
         <div>
           <h2 className="bp-h2">El problema</h2>
           <p>Un solo carácter distinto en una dirección de pago casi no se nota, y el dinero enviado no se recupera.</p>

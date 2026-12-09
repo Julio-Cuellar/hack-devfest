@@ -94,7 +94,7 @@ export default function App() {
           </nav>
         </div>
       </header>
-      <main id="contenido" className="page">
+      <main id="contenido" className={route.name === 'landing' ? 'page page--landing' : 'page'}>
         <div className="page-stack">
           {isApp && loading ? (
             <Alert kind="info" title="Cargando sesión…" />
