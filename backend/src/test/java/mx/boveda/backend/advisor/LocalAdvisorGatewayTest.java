@@ -37,6 +37,7 @@ class LocalAdvisorGatewayTest {
     @Test void failedHealthReturnsNotConnected() {
         assertThat(gateway.status()).isEqualTo(new AdvisorStatus("not_connected", false,
                 "Asesor pendiente de conexión"));
+        assertUnavailable();
     }
 
     @Test void postsRequestAndParsesAllReplyFields() throws Exception {
@@ -51,7 +52,16 @@ class LocalAdvisorGatewayTest {
         server.start();
         assertThatThrownBy(() -> gateway.advise(new AdvisorRequest(List.of(), null, null)))
                 .isInstanceOfSatisfying(mx.boveda.backend.common.ApiException.class,
-                        e -> assertThat(e.status().value()).isEqualTo(422));
+                        e -> {
+                            assertThat(e.status().value()).isEqualTo(422);
+                            assertThat(e.fields()).contains(new mx.boveda.backend.common.FieldError("messages", "Texto requerido"));
+                        });
+    }
+
+    @Test void malformedBadRequestDoesNotBecomeAValidationResponse() throws Exception {
+        respond("/advise", 400, "{\"error\":{\"code\":\"other\",\"message\":\"request body leaked?\"}}");
+        server.start();
+        assertUnavailable();
     }
 
     @Test void mapsServerErrorAndBrokenJsonToUnavailable() throws Exception {
@@ -73,8 +83,7 @@ class LocalAdvisorGatewayTest {
 
     private void assertUnavailable() {
         assertThatThrownBy(() -> gateway.advise(new AdvisorRequest(List.of(new AdvisorMessage("safe")), null, null)))
-                .isInstanceOfSatisfying(mx.boveda.backend.common.ApiException.class,
-                        e -> assertThat(e.code()).isEqualTo("advisor_not_connected"));
+                .isInstanceOf(AdvisorNotConnectedException.class);
     }
 
     private void respond(String path, int status, String body) {

@@ -3,7 +3,6 @@ package mx.boveda.backend.advisor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import mx.boveda.backend.common.ApiException;
 import org.junit.jupiter.api.Test;
 
 class UnavailableAdvisorGatewayTest {
@@ -16,9 +15,7 @@ class UnavailableAdvisorGatewayTest {
 
     @Test void adviseReturnsAdvisorUnavailableError() {
         assertThatThrownBy(() -> gateway.advise(new AdvisorRequest(null, null, null)))
-                .isInstanceOfSatisfying(ApiException.class, error -> {
-                    assertThat(error.status().value()).isEqualTo(503);
-                    assertThat(error.code()).isEqualTo("advisor_not_connected");
+                .isInstanceOfSatisfying(AdvisorNotConnectedException.class, error -> {
                     assertThat(error.getMessage()).isEqualTo("Asesor pendiente de conexión");
                 });
     }

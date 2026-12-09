@@ -32,10 +32,20 @@ set -a; . ../.env; set +a
 | `DEMO_OWNER_TOKEN`, `DEMO_ACCOUNTANT_TOKEN` | Tokens Bearer del dueño y del contador. Vacío = nadie se autentica |
 | `TANGEM_MODE` | `unavailable` (por defecto, responde 503 «Tangem pendiente de conexión») o `simulated` (siempre etiquetado «Simulación»). `real` impide el arranque hasta tener el adaptador autorizado |
 | `TANGEM_OPERATION` | `review_request` o `read_only` |
+| `ADVISOR_MODE` | `unavailable` (por defecto) o `local` para usar el servicio local de asesor |
+| `ADVISOR_URL` | URL del servicio local (por defecto `http://127.0.0.1:8091`) |
+| `ADVISOR_MAX_IMAGE_BYTES` | Máximo de bytes decodificados para imágenes (por defecto 4 MiB) |
+| `ADVISOR_TIMEOUT` | Tiempo máximo de espera del servicio local (por defecto `30s`) |
 | `CORS_ORIGIN` | Origen del front (por defecto `http://localhost:5173`) |
 | `PORT` | Puerto HTTP (por defecto 8080) |
 
 Los tokens y contraseñas nunca se versionan.
+
+## Asesor de créditos
+
+El modo predeterminado `unavailable` informa que el asesor está pendiente y devuelve `503` al consultar. Para habilitar el adaptador local, arranca el servicio de `../advisor/` (escucha en `127.0.0.1:8091`) y configura `ADVISOR_MODE=local`; `ADVISOR_URL`, `ADVISOR_MAX_IMAGE_BYTES` y `ADVISOR_TIMEOUT` permiten ajustar la conexión. El servicio Node puede operar con formularios guiados sin modelo de IA.
+
+La API del asesor no persiste mensajes, imágenes ni respuestas, y no los registra en logs ni los incluye en errores. El proceso solo envía la consulta al servicio local para obtener la respuesta.
 
 ## Pruebas
 
