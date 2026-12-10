@@ -34,14 +34,13 @@ class ApiClient {
 
   Future<Session> me() => _call('GET', '/api/me', Session.fromJson);
 
-  /// Crea la cuenta e inicia sesión. [inviteCode] solo viaja si no está vacío.
+  /// Crea la cuenta e inicia sesión.
   /// Ni la contraseña ni el código se conservan ni aparecen en excepciones.
   Future<AuthSession> register({
     required String email,
     required String password,
     required String displayName,
     required String role,
-    String? inviteCode,
   }) => _call(
     'POST',
     '/api/auth/register',
@@ -51,7 +50,6 @@ class ApiClient {
       'password': password,
       'displayName': displayName,
       'role': role,
-      if (inviteCode != null && inviteCode.isNotEmpty) 'inviteCode': inviteCode,
     },
   );
 

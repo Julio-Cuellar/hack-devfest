@@ -178,42 +178,24 @@ Future<void> main() async {
   final lg = await anon.login(email: correo, password: clave);
   _check('login correcto: misma persona, sesión nueva', lg.user.id == regSes.user.id && lg.token != regSes.token);
 
-  final invitacion = env['OWNER_INVITE_CODE'] ?? '';
-  if (invitacion.isEmpty) {
-    stdout.writeln('OMITIDO registro de dueño: falta OWNER_INVITE_CODE en el entorno');
-  } else {
-    final eSin = await _espera(() => anon.register(
-        email: 'dueno-${marca.toLowerCase()}@empresa.mx', password: clave, displayName: 'Dueña E2E', role: 'owner'));
-    _check('dueño sin código da 422 en inviteCode', eSin?.statusCode == 422 && eSin!.fields.containsKey('inviteCode'));
-    final eMalo = await _espera(() => anon.register(
-        email: 'dueno-${marca.toLowerCase()}@empresa.mx',
-        password: clave,
-        displayName: 'Dueña E2E',
-        role: 'owner',
-        inviteCode: 'incorrecto'));
-    _check('dueño con código malo da 403', eMalo?.statusCode == 403, eMalo?.message ?? 'sin error');
-    final dueno = await anon.register(
-        email: 'dueno-${marca.toLowerCase()}@empresa.mx',
-        password: clave,
-        displayName: 'Dueña E2E',
-        role: 'owner',
-        inviteCode: invitacion);
-    _check('dueño con código correcto', dueno.user.role == 'owner');
-    final sesDueno = ApiClient(baseUrl: url, token: dueno.token);
-    final eAlta = await _espera(() => sesDueno.createSupplier(
-        name: 'Prov sesion dueño $marca',
-        network: 'EVM · red de prueba (por confirmar)',
-        asset: 'USDC (prueba)',
-        registeredDestination: '0x7A${'${marca}D'.padLeft(38, '0')}'));
-    _check('sesión de dueño no puede dar de alta (403)', eAlta?.statusCode == 403);
-    final altaOk = await _espera(() => sesion.createSupplier(
-        name: 'Prov sesion contador $marca',
-        network: 'EVM · red de prueba (por confirmar)',
-        asset: 'USDC (prueba)',
-        registeredDestination: '0x7A${'${marca}E'.padLeft(38, '0')}'));
-    _check('sesión de contador sí puede dar de alta', altaOk == null, altaOk?.message ?? '');
-    await sesDueno.logout();
-  }
+  // Dueño: se registra como cualquier otra cuenta, sin código.
+  final dueno = await anon.register(
+      email: 'dueno-${marca.toLowerCase()}@empresa.mx', password: clave, displayName: 'Dueña E2E', role: 'owner');
+  _check('dueño se registra sin código', dueno.user.role == 'owner' && dueno.token.startsWith('bvs_'));
+  final sesDueno = ApiClient(baseUrl: url, token: dueno.token);
+  final eAlta = await _espera(() => sesDueno.createSupplier(
+      name: 'Prov sesion dueño $marca',
+      network: 'EVM · red de prueba (por confirmar)',
+      asset: 'USDC (prueba)',
+      registeredDestination: '0x7A${'${marca}D'.padLeft(38, '0')}'));
+  _check('sesión de dueño no puede dar de alta (403)', eAlta?.statusCode == 403);
+  final altaOk = await _espera(() => sesion.createSupplier(
+      name: 'Prov sesion contador $marca',
+      network: 'EVM · red de prueba (por confirmar)',
+      asset: 'USDC (prueba)',
+      registeredDestination: '0x7A${'${marca}E'.padLeft(38, '0')}'));
+  _check('sesión de contador sí puede dar de alta', altaOk == null, altaOk?.message ?? '');
+  await sesDueno.logout();
 
   await sesion.logout();
   final eTras = await _espera(() => sesion.me());

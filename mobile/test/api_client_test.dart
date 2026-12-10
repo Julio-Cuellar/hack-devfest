@@ -1105,7 +1105,7 @@ void main() {
       }),
     );
 
-    test('register: POST /api/auth/register sin inviteCode si no viene', () async {
+    test('register: POST /api/auth/register con los cuatro datos', () async {
       final cap = Captured();
       final client = noToken((_) => jsonResponse(sessionBody, 201), cap);
       final s = await client.register(
@@ -1127,7 +1127,7 @@ void main() {
       expect(s.expiresAt, DateTime.utc(2099, 12, 10, 5, 30));
     });
 
-    test('register: inviteCode viaja solo si viene y no está vacío', () async {
+    test('register: el cuerpo de un dueño es igual, sin ningún código', () async {
       final cap = Captured();
       final client = noToken((_) => jsonResponse(sessionBody, 201), cap);
       await client.register(
@@ -1135,20 +1135,13 @@ void main() {
         password: 'Clave-segura-2026',
         displayName: 'Dueño',
         role: 'owner',
-        inviteCode: 'codigo-de-prueba',
       );
-      expect(
-        (jsonDecode(cap.body) as Map)['inviteCode'],
-        'codigo-de-prueba',
-      );
-      await client.register(
-        email: 'o@empresa.mx',
-        password: 'Clave-segura-2026',
-        displayName: 'Dueño',
-        role: 'owner',
-        inviteCode: '',
-      );
-      expect((jsonDecode(cap.body) as Map).containsKey('inviteCode'), isFalse);
+      expect(jsonDecode(cap.body), {
+        'email': 'o@empresa.mx',
+        'password': 'Clave-segura-2026',
+        'displayName': 'Dueño',
+        'role': 'owner',
+      });
     });
 
     test('login: POST /api/auth/login con correo y contraseña', () async {
@@ -1217,29 +1210,6 @@ void main() {
       expect(e.statusCode, 401);
       expect(e.code, 'unauthorized');
       expect(e.message, 'Correo o contraseña incorrectos.');
-    });
-
-    test('register 403: código de invitación inválido', () async {
-      final client = noToken(
-        (_) => jsonResponse({
-          'error': {
-            'code': 'forbidden',
-            'message': 'El código de invitación no es válido.',
-          },
-        }, 403),
-      );
-      final e = await failure(
-        () => client.register(
-          email: 'o@empresa.mx',
-          password: 'Clave-segura-2026',
-          displayName: 'Dueño',
-          role: 'owner',
-          inviteCode: 'mal',
-        ),
-      );
-      expect(e.statusCode, 403);
-      expect(e.code, 'forbidden');
-      expect(e.message, 'El código de invitación no es válido.');
     });
 
     test('register 422: fields como lista campo/mensaje', () async {

@@ -6,9 +6,6 @@ import '../models.dart';
 import 'login_screen.dart'
     show AuthErrorBanner, PasswordVisibilityButton, authGenericErrorMessage;
 
-const _inviteRequiredMessage =
-    'El código de invitación es obligatorio para el rol de dueño.';
-
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
     super.key,
@@ -27,18 +24,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _invite = TextEditingController();
   final _nameFocus = FocusNode();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
-  final _inviteFocus = FocusNode();
   String _role = 'accountant';
   Map<String, String> _fieldErrors = {};
   String? _error;
   bool _sending = false;
   bool _showPassword = false;
 
-  bool get _isOwner => _role == 'owner';
 
   @override
   void initState() {
@@ -59,11 +53,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
-    _invite.dispose();
     _nameFocus.dispose();
     _emailFocus.dispose();
     _passwordFocus.dispose();
-    _inviteFocus.dispose();
     super.dispose();
   }
 
@@ -82,9 +74,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (emailError != null) errors['email'] = emailError;
     final problems = passwordProblems(_password.text, email: _email.text);
     if (problems.isNotEmpty) errors['password'] = problems.first;
-    if (_isOwner && _invite.text.trim().isEmpty) {
-      errors['inviteCode'] = _inviteRequiredMessage;
-    }
     if (errors.isNotEmpty) {
       setState(() {
         _fieldErrors = errors;
@@ -94,7 +83,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ('displayName', _nameFocus),
         ('email', _emailFocus),
         ('password', _passwordFocus),
-        ('inviteCode', _inviteFocus),
       ].firstWhere((e) => errors.containsKey(e.$1));
       first.$2.requestFocus();
       return;
@@ -111,7 +99,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _password.text,
         displayName: _name.text.trim(),
         role: _role,
-        inviteCode: _isOwner ? _invite.text.trim() : null,
       );
       widget.onAuthenticated(session);
       if (!mounted) return;
@@ -123,7 +110,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'email',
         'password',
         'role',
-        if (_isOwner) 'inviteCode',
       };
       final fields = {
         for (final entry in e.fields.entries)
@@ -224,9 +210,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ? null
                             : (s) => setState(() {
                                 _role = s.first;
-                                _fieldErrors = {..._fieldErrors}
-                                  ..remove('role')
-                                  ..remove('inviteCode');
+                                _fieldErrors = {..._fieldErrors}..remove('role');
                               }),
                       ),
                       if (_fieldErrors['role'] != null)
@@ -239,24 +223,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                         ),
-                      if (_isOwner) ...[
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _invite,
-                          focusNode: _inviteFocus,
-                          enabled: !_sending,
-                          textInputAction: TextInputAction.next,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          onChanged: (_) => _clearFieldError('inviteCode'),
-                          onFieldSubmitted: (_) =>
-                              _passwordFocus.requestFocus(),
-                          decoration: _decoration(
-                            'Código de invitación',
-                            'inviteCode',
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _password,

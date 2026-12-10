@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 // Valores sintéticos: no son credenciales reales.
 const _email = 'ana@empresa.mx';
 const _password = 'Clave-segura-2026';
-const _invite = 'codigo-de-prueba';
 
 AuthSession _session({String role = 'accountant'}) => AuthSession(
   token: 'bvs_token-de-prueba',
@@ -23,7 +22,6 @@ typedef _Call = ({
   String password,
   String displayName,
   String role,
-  String? inviteCode,
 });
 
 class FakeApi extends Fake implements ApiClient {
@@ -36,14 +34,12 @@ class FakeApi extends Fake implements ApiClient {
     required String password,
     required String displayName,
     required String role,
-    String? inviteCode,
   }) {
     registerCalls.add((
       email: email,
       password: password,
       displayName: displayName,
       role: role,
-      inviteCode: inviteCode,
     ));
     return registerHandler();
   }
@@ -67,7 +63,7 @@ Finder _textsWith(String part) =>
 
 final _emailField = find.widgetWithText(TextFormField, 'Correo electrónico');
 final _passwordField = find.widgetWithText(TextFormField, 'Contraseña');
-final _inviteField = find.widgetWithText(TextFormField, 'Código de invitación');
+final _inviteField = find.widgetWithText(TextFormField, 'Código de invitación');  // ya no existe
 final _submit = find.widgetWithText(FilledButton, 'Crear cuenta');
 
 Future<void> _pump(
@@ -130,13 +126,12 @@ void main() {
     expect(_inviteField, findsNothing);
   });
 
-  testWidgets('el código de invitación aparece solo para Dueño', (
-    tester,
-  ) async {
+  testWidgets('elegir Dueño no añade ningún campo ni código', (tester) async {
     await _pump(tester, FakeApi());
     await tester.tap(find.text('Dueño'));
     await tester.pumpAndSettle();
-    expect(_inviteField, findsOneWidget);
+    expect(_inviteField, findsNothing);
+    expect(find.textContaining('invitación'), findsNothing);
     await tester.tap(find.text('Contador'));
     await tester.pumpAndSettle();
     expect(_inviteField, findsNothing);
@@ -222,7 +217,7 @@ void main() {
     expect(api.registerCalls, isEmpty);
   });
 
-  testWidgets('Dueño sin código de invitación no llama al servidor', (
+  testWidgets('Dueño se registra igual que cualquier otra cuenta, sin código', (
     tester,
   ) async {
     final api = FakeApi();
@@ -231,11 +226,9 @@ void main() {
     await tester.pumpAndSettle();
     await _fill(tester);
     await _tapSubmit(tester);
-    expect(
-      find.text('El código de invitación es obligatorio para el rol de dueño.'),
-      findsOneWidget,
-    );
-    expect(api.registerCalls, isEmpty);
+    expect(api.registerCalls, hasLength(1));
+    expect(api.registerCalls.single.role, 'owner');
+    expect(find.textContaining('invitación'), findsNothing);
   });
 
   testWidgets('contador: envía datos recortados, sin código, y navega al '
@@ -267,22 +260,9 @@ void main() {
     expect(call.displayName, 'Ana Pérez');
     expect(call.password, _password);
     expect(call.role, 'accountant');
-    expect(call.inviteCode, isNull);
     expect(received, hasLength(1));
     expect(find.byType(RegisterScreen), findsNothing);
     expect(find.byType(LoginScreen), findsOneWidget);
-  });
-
-  testWidgets('dueño: envía el código de invitación recortado', (tester) async {
-    final api = FakeApi();
-    await _pump(tester, api);
-    await tester.tap(find.text('Dueño'));
-    await tester.pumpAndSettle();
-    await _fill(tester);
-    await tester.enterText(_inviteField, '  $_invite ');
-    await _tapSubmit(tester);
-    expect(api.registerCalls.single.role, 'owner');
-    expect(api.registerCalls.single.inviteCode, _invite);
   });
 
   testWidgets('doble toque envía una sola petición', (tester) async {
@@ -312,15 +292,10 @@ void main() {
             'email': 'Ya existe una cuenta con ese correo.',
             'password': 'La contraseña debe incluir letras y números.',
             'role': 'Elige un rol válido.',
-            'inviteCode':
-                'El código de invitación es obligatorio para el rol de dueño.',
           });
     final received = <AuthSession>[];
     await _pump(tester, api, onAuthenticated: received.add);
-    await tester.tap(find.text('Dueño'));
-    await tester.pumpAndSettle();
     await _fill(tester);
-    await tester.enterText(_inviteField, _invite);
     await _tapSubmit(tester);
 
     for (final message in [
@@ -328,7 +303,6 @@ void main() {
       'Ya existe una cuenta con ese correo.',
       'La contraseña debe incluir letras y números.',
       'Elige un rol válido.',
-      'El código de invitación es obligatorio para el rol de dueño.',
     ]) {
       expect(find.text(message), findsOneWidget, reason: message);
     }
@@ -366,23 +340,19 @@ void main() {
     expect(find.text('Ya existe una cuenta con ese correo.'), findsNothing);
   });
 
-  testWidgets('403 muestra el mensaje general en un aviso visible', (
+  testWidgets('un error general del servidor se muestra en un aviso visible', (
     tester,
   ) async {
     final api = FakeApi()
-      ..registerHandler = () async => throw _error(
-        403,
-        'forbidden',
-        'El código de invitación no es válido.',
-      );
+      ..registerHandler = () async =>
+          throw _error(503, 'unavailable', 'Servicio no disponible por ahora.');
     final received = <AuthSession>[];
     await _pump(tester, api, onAuthenticated: received.add);
     await tester.tap(find.text('Dueño'));
     await tester.pumpAndSettle();
     await _fill(tester);
-    await tester.enterText(_inviteField, _invite);
     await _tapSubmit(tester);
-    expect(find.text('El código de invitación no es válido.'), findsOneWidget);
+    expect(find.text('Servicio no disponible por ahora.'), findsOneWidget);
     expect(_textsWith(_password), findsNothing);
     expect(received, isEmpty);
     expect(find.byType(RegisterScreen), findsOneWidget);
@@ -391,9 +361,9 @@ void main() {
   testWidgets('no desborda a 360 dp ni con el teclado abierto', (tester) async {
     final api = FakeApi()
       ..registerHandler = () async => throw _error(
-        403,
-        'forbidden',
-        'El código de invitación no es válido. ' * 4,
+        503,
+        'unavailable',
+        'Servicio no disponible por ahora. ' * 4,
       );
     await _pump(tester, api);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -401,7 +371,6 @@ void main() {
     await tester.tap(find.text('Dueño'));
     await tester.pumpAndSettle();
     await _fill(tester);
-    await tester.enterText(_inviteField, _invite);
     await _tapSubmit(tester);
     expect(tester.takeException(), isNull);
   });

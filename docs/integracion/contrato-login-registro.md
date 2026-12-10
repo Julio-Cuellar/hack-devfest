@@ -8,7 +8,7 @@ Fuente de verdad para los agentes de la ola de autenticación. Rama `feat/login-
 |---|---|
 | A1 | **Sesiones con token opaco revocable**, no JWT (no hay librería ni red). Formato `bvs_` + 43 caracteres base64url. En la base solo se guarda su SHA-256 (hex). Vida: `boveda.auth.session-ttl` (12 h). |
 | A2 | Los **tokens demo** (`DEMO_OWNER_TOKEN`, `DEMO_ACCOUNTANT_TOKEN`) **siguen funcionando** como hasta ahora (modo demostración). Con ellos `GET /api/me` devuelve `user: null`. |
-| A3 | **Registro**: el rol `accountant` se registra libremente. El rol `owner` exige `inviteCode` igual a `boveda.auth.owner-invite-code`; si no está configurado, el registro de dueños queda deshabilitado. |
+| A3 | **Registro abierto**: cualquier persona puede registrarse como `accountant` o como `owner`, sin código de invitación (decisión del producto: el registro de dueño es un registro cualquiera). Si un cliente antiguo envía `inviteCode`, el servidor lo ignora. |
 | A4 | Contraseñas con **BCrypt** (`PasswordEncoder` de `AuthConfiguration`, ya congelado). Nunca se guardan, devuelven, loguean ni aparecen en excepciones. |
 | A5 | **Bloqueo por intentos**: tras `max-failed-attempts` (5) fallos de inicio de sesión para un mismo correo, el siguiente intento da 429 durante `lockout` (15 min). Un inicio correcto reinicia el contador. Cuenta también los correos que no existen (no se revela cuáles existen). |
 | A6 | Sin verificación de correo, recuperación de contraseña ni cambio de contraseña en esta ola (limitaciones declaradas). |
@@ -21,7 +21,7 @@ Formato de error único: `{ "error": { "code", "message", "fields?" } }` con `fi
 
 ```json
 { "email": "ana@empresa.mx", "password": "Clave-segura-2026", "displayName": "Ana Pérez",
-  "role": "accountant", "inviteCode": "solo-para-owner" }
+  "role": "accountant" }
 ```
 
 - Respuesta **201** `SessionResponse` (el usuario queda con sesión iniciada):
@@ -39,9 +39,8 @@ Formato de error único: `{ "error": { "code", "message", "fields?" } }` con `fi
 | `password` | no puede ser igual al correo (sin distinguir mayúsculas) | «La contraseña no puede ser tu correo.» |
 | `displayName` | obligatorio, 2 a 80 caracteres tras recortar | «El nombre debe tener entre 2 y 80 caracteres.» |
 | `role` | obligatorio, `owner` o `accountant` | «Elige un rol válido.» |
-| `inviteCode` | si `role` = `owner` y viene vacío | «El código de invitación es obligatorio para el rol de dueño.» |
 
-- Si `role` = `owner` y el `inviteCode` no coincide (o el registro de dueños no está configurado): **403 `forbidden`**, mensaje «El código de invitación no es válido.» (igual en ambos casos, para no revelar si está configurado). La comparación es de tiempo constante. Se evalúa **después** de la validación de formato y **antes** de crear nada.
+- No hay código de invitación: el rol `owner` se registra igual que `accountant`. Un campo `inviteCode` en la petición se ignora.
 - Carrera por el mismo correo: la restricción única de la base decide; el perdedor recibe el mismo 422 de «ya existe».
 
 ### `POST /api/auth/login` (público)
@@ -105,7 +104,7 @@ class AuthSession {
 `api_client.dart` (dueño CA): no se envía la cabecera `Authorization` cuando el token está vacío.
 
 ```dart
-Future<AuthSession> register({required String email, required String password, required String displayName, required String role, String? inviteCode});
+Future<AuthSession> register({required String email, required String password, required String displayName, required String role});
 Future<AuthSession> login({required String email, required String password});
 Future<void> logout();                         // POST /api/auth/logout con el token del cliente; 204
 ```
@@ -126,8 +125,8 @@ String? validateDisplayName(String? v);
 ```
 
 - `LoginScreen` muestra «Crear cuenta» (abre `RegisterScreen` con `MaterialPageRoute`) y, solo si `onDemo != null`, «Entrar en modo demostración». Tras un registro correcto, `RegisterScreen` llama `onAuthenticated(session)` y luego `Navigator.popUntil((r) => r.isFirst)` (con `mounted`).
-- Errores del servidor: `ApiException.fields` se muestran bajo su campo (`email`, `password`, `displayName`, `role`, `inviteCode`); el `message` general (401, 403, 429) se muestra tal cual en un aviso visible. Nunca se muestran ni guardan contraseñas en mensajes. Guardián de doble toque en «Entrar» y «Crear cuenta».
-- `RegisterScreen`: selector de rol («Contador» / «Dueño»), el campo de código de invitación aparece solo para «Dueño»; reglas de contraseña visibles y en vivo; botón mostrar/ocultar contraseña; teclado `emailAddress`; `autofillHints` correctos.
+- Errores del servidor: `ApiException.fields` se muestran bajo su campo (`email`, `password`, `displayName`, `role`); el `message` general (401, 403, 429) se muestra tal cual en un aviso visible. Nunca se muestran ni guardan contraseñas en mensajes. Guardián de doble toque en «Entrar» y «Crear cuenta».
+- `RegisterScreen`: selector de rol («Contador» / «Dueño»), reglas de contraseña visibles y en vivo; botón mostrar/ocultar contraseña; teclado `emailAddress`; `autofillHints` correctos.
 
 Estado de sesión (dueño CA), `lib/auth_controller.dart`:
 
@@ -154,6 +153,6 @@ Flujo en `main.dart`: `restoring` → spinner; `signedOut` → `LoginScreen`; `s
 ## 4. Seguridad y privacidad (aplica a todos)
 
 - Ningún secreto en código ni en pruebas reales: usa valores sintéticos escritos en la prueba (contraseñas como `Clave-segura-2026` son ficticias).
-- Los logs no incluyen correos, contraseñas, tokens ni códigos de invitación.
+- Los logs no incluyen correos, contraseñas, ni tokens.
 - La app guarda el token y el usuario solo en `flutter_secure_storage`; la contraseña nunca se guarda.
 - El token en claro solo existe en la respuesta de registro/login y en el almacenamiento seguro del dispositivo.

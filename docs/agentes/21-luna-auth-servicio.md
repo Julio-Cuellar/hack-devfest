@@ -1,5 +1,8 @@
 # LA (Luna): registro e inicio de sesión
 
+> **Nota posterior:** el código de invitación del dueño que menciona este encargo se eliminó después, a petición del usuario. Vale `docs/integracion/contrato-login-registro.md`: el registro de dueño es un registro cualquiera.
+
+
 Rama `luna/auth-servicio`. Lee `20-reglas-comunes-login.md` y la sección 0, 1 y 4 de `docs/integracion/contrato-login-registro.md`.
 
 ## Qué construyes (paquete `mx.boveda.backend.auth`)

@@ -38,9 +38,6 @@ public class AuthRequestValidator {
         if (!Role.OWNER.value().equals(role) && !Role.ACCOUNTANT.value().equals(role)) {
             errors.add(new FieldError("role", "Elige un rol válido."));
         }
-        if (Role.OWNER.value().equals(role) && (request.inviteCode() == null || request.inviteCode().trim().isEmpty())) {
-            errors.add(new FieldError("inviteCode", "El código de invitación es obligatorio para el rol de dueño."));
-        }
         return errors;
     }
 

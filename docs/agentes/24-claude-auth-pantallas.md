@@ -1,5 +1,8 @@
 # CB (Claude): pantallas de login y registro
 
+> **Nota posterior:** el código de invitación del dueño que menciona este encargo se eliminó después, a petición del usuario. Vale `docs/integracion/contrato-login-registro.md`: el registro de dueño es un registro cualquiera.
+
+
 Proyecto `mobile/` (paquete `boveda_proto`). Lee `20-reglas-comunes-login.md` y las secciones 1 y 3 de `docs/integracion/contrato-login-registro.md`, y los archivos existentes de `lib/screens` y `lib/widgets` y `test/widget_test.dart` para copiar el estilo (Material 3, español, mensajes del servidor tal cual). CA edita en paralelo `models.dart`, `api_client.dart`, `main.dart` y el estado de sesión; tú solo tocas tus archivos. **No hagas git add ni commit.** TDD: pruebas primero con RED visible, luego GREEN.
 
 ## Archivos tuyos

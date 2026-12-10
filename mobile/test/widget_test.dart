@@ -54,7 +54,6 @@ class FakeApi implements ApiClient {
     required String password,
     required String displayName,
     required String role,
-    String? inviteCode,
   }) => throw UnimplementedError();
 
   @override

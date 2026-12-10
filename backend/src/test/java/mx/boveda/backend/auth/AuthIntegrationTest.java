@@ -37,7 +37,6 @@ import com.jayway.jsonpath.JsonPath;
 @Import(AuthIntegrationTest.ClockConfig.class)
 @TestPropertySource(properties = {
         "boveda.auth.session-ttl=12h",
-        "boveda.auth.owner-invite-code=invite-synthetic",
         "boveda.auth.max-failed-attempts=5",
         "boveda.auth.lockout=15m"
 })
@@ -77,19 +76,15 @@ class AuthIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(result.getResponse().getContentAsString()).doesNotContain(PASSWORD, saved.getPasswordHash());
     }
 
-    @Test void registersOwnerOnlyWithCorrectInvitationAndRejectsMissingOrInvalidCodes() throws Exception {
-        register("owner@empresa.mx", PASSWORD, "Dueña", "owner", "invite-synthetic")
+    @Test void registersOwnerLikeAnyOtherAccountWithoutAnyInvitation() throws Exception {
+        register("owner@empresa.mx", PASSWORD, "Dueña", "owner", null)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.user.role").value("owner"))
+                .andExpect(jsonPath("$.token").value(org.hamcrest.Matchers.startsWith("bvs_")));
+    }
+
+    @Test void ignoresALegacyInviteCodeSentByAnOlderClient() throws Exception {
+        register("owner@empresa.mx", PASSWORD, "Dueña", "owner", "cualquier-cosa")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.user.role").value("owner"));
-        clean();
-        register("owner@empresa.mx", PASSWORD, "Dueña", "owner", null).andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error.fields[0].field").value("inviteCode"))
-                .andExpect(jsonPath("$.error.fields[0].message").value("El código de invitación es obligatorio para el rol de dueño."));
-        clean();
-        String invalid = register("owner@empresa.mx", PASSWORD, "Dueña", "owner", "incorrecto")
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("forbidden"))
-                .andExpect(jsonPath("$.error.message").value("El código de invitación no es válido.")).andReturn().getResponse().getContentAsString();
-        clean();
-        org.assertj.core.api.Assertions.assertThat(invalid).contains("El código de invitación no es válido.");
     }
 
     @Test void aggregatesRegistrationErrorsAndTreatsEmptyBodyAs422() throws Exception {
@@ -164,19 +159,22 @@ class AuthIntegrationTest {
         login("reset@empresa.mx", "incorrecta").andExpect(status().isTooManyRequests());
     }
 
-    private ResultActions register(String email, String password, String displayName, String role, String inviteCode) throws Exception {
+    private ResultActions register(String email, String password, String displayName, String role, String legacyInviteCode) throws Exception {
         return mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content(registrationJson(email, password, displayName, role, inviteCode)));
+                .content(registrationJson(email, password, displayName, role, legacyInviteCode)));
     }
     private ResultActions login(String email, String password) throws Exception {
         return mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(loginJson(email, password)));
     }
-    private String registrationJson(String email, String password, String name, String role, String invite) throws Exception {
-        return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
-                "email", email == null ? "" : email, "password", password == null ? "" : password,
-                "displayName", name == null ? "" : name, "role", role == null ? "" : role,
-                "inviteCode", invite == null ? "" : invite));
+    private String registrationJson(String email, String password, String name, String role, String legacyInviteCode) throws Exception {
+        java.util.Map<String, String> body = new java.util.LinkedHashMap<>();
+        body.put("email", email == null ? "" : email);
+        body.put("password", password == null ? "" : password);
+        body.put("displayName", name == null ? "" : name);
+        body.put("role", role == null ? "" : role);
+        if (legacyInviteCode != null) body.put("inviteCode", legacyInviteCode);   // lo mandaría un cliente antiguo; se ignora
+        return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(body);
     }
     private String loginJson(String email, String password) throws Exception {
         return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
