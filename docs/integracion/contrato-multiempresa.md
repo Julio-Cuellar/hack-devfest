@@ -84,7 +84,7 @@ Un `id` de otra organización responde 404.
 | `changes.request` | `POST /api/suppliers/{id}/destination-changes` |
 | `advisor.use` | `/api/advisor/*` |
 
-Un contador sin el permiso recibe 403 con «No tienes permiso para esta acción.». El dueño siempre pasa. Las rutas exclusivas del dueño no cambian.
+Un contador sin el permiso recibe 403 con «No tienes permiso para esta acción.». Los permisos se conceden a **contadores**. Las rutas de captura (crear orden, crear proveedor, pedir cambio de destino) siguen siendo **solo del contador** (SPEC-001: el contador captura, el dueño decide), y las rutas exclusivas del dueño no cambian: el rol se comprueba además del permiso. El dueño conserva todos los permisos de lectura.
 
 ## App móvil (frente de Flutter)
 
