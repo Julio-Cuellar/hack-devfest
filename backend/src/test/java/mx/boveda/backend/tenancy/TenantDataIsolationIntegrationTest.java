@@ -19,6 +19,7 @@ import mx.boveda.backend.orders.PaymentOrderRepository;
 import mx.boveda.backend.security.Role;
 import mx.boveda.backend.support.IntegrationTest;
 import mx.boveda.backend.support.TenantFixtures;
+import mx.boveda.backend.tangem.TangemGateway;
 import mx.boveda.backend.suppliers.Supplier;
 import mx.boveda.backend.suppliers.SupplierDestinationChange;
 import mx.boveda.backend.suppliers.SupplierDestinationChangeRepository;
@@ -44,11 +45,13 @@ class TenantDataIsolationIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired AppUserRepository users;
     @Autowired AuthSessionRepository sessions;
+    @Autowired OrganizationRepository organizations;
     @Autowired SupplierRepository suppliers;
     @Autowired SupplierEventRepository supplierEvents;
     @Autowired SupplierDestinationChangeRepository changes;
     @Autowired PaymentOrderRepository orders;
     @Autowired OrderEventRepository orderEvents;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean TangemGateway gateway;
 
     private UUID orgA;
     private UUID orgB;
@@ -78,6 +81,8 @@ class TenantDataIsolationIntegrationTest {
     private void prepareTenants() {
         orgA = UUID.randomUUID();
         orgB = UUID.randomUUID();
+        organizations.save(new Organization(orgA, "Empresa A"));
+        organizations.save(new Organization(orgB, "Empresa B"));
         ownerA = tenant(orgA, Role.OWNER, Permission.all(), "owner-a@empresa.mx");
         accountantA = tenant(orgA, Role.ACCOUNTANT, Permission.all(), "accountant-a@empresa.mx");
         accountantB = tenant(orgB, Role.ACCOUNTANT, Permission.all(), "accountant-b@empresa.mx");
@@ -131,6 +136,23 @@ class TenantDataIsolationIntegrationTest {
                         .header("Authorization", ownerB()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"No autorizado\"}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test void blockedOrderInItsOwnOrganizationNeverCallsTangem() throws Exception {
+        PaymentOrder blocked = orders.save(new PaymentOrder(supplierA, new java.math.BigDecimal("25.00"), OTHER_ADDRESS,
+                OrderStatus.BLOCKED, "El destino no coincide."));
+
+        mvc.perform(post("/api/orders/" + blocked.getId() + "/review").header("Authorization", ownerA))
+                .andExpect(status().isConflict());
+
+        org.mockito.Mockito.verifyNoInteractions(gateway);
+    }
+
+    @Test void accountantWithOrdersCreatePermissionCanCreateWithinItsOrganization() throws Exception {
+        String allowed = tenant(orgB, Role.ACCOUNTANT, Set.of(Permission.ORDERS_CREATE), "allowed@empresa.mx");
+        mvc.perform(post("/api/orders").header("Authorization", allowed).contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody(supplierB.getId())))
+                .andExpect(status().isCreated());
     }
 
     private String ownerB() { return tenant(orgB, Role.OWNER, Permission.all(), "owner-b@empresa.mx"); }

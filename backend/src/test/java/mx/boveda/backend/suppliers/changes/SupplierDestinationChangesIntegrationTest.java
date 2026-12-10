@@ -30,6 +30,7 @@ import mx.boveda.backend.suppliers.SupplierEventRepository;
 import mx.boveda.backend.suppliers.SupplierRepository;
 import mx.boveda.backend.suppliers.SupplierStatus;
 import mx.boveda.backend.support.IntegrationTest;
+import mx.boveda.backend.tenancy.Organization;
 import mx.boveda.backend.tangem.TangemGateway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -131,7 +132,7 @@ class SupplierDestinationChangesIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON).content(body(NEW, REASON))).andReturn().getResponse().getStatus());
             List<Future<Integer>> results = pool.invokeAll(tasks);
             assertThat(results.stream().map(this::statusOf).toList()).containsExactlyInAnyOrder(201, 409, 409, 409, 409, 409, 409, 409);
-            assertThat(changes.findPendingBySupplierId(supplier.getId())).isPresent();
+            assertThat(changes.findPendingBySupplierId(supplier.getId(), Organization.DEMO_ID)).isPresent();
         } finally { pool.shutdownNow(); }
     }
 
