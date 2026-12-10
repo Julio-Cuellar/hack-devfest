@@ -35,6 +35,16 @@ final _accountant = Session(
   grants: Grants.all.toSet(),
 );
 
+Session _accountantWith(Set<String> grants) => Session(
+  role: 'accountant',
+  permissions: const Permissions(
+    createOrder: true,
+    rejectOrder: false,
+    requestReview: false,
+  ),
+  grants: grants,
+);
+
 DestinationChange _change({
   String id = 'c1',
   String status = 'pending',
@@ -274,14 +284,70 @@ void main() {
       expect(api.listCalls, 2);
     });
 
-    testWidgets('el FAB «Alta de proveedor» solo lo ve el contador', (
+    testWidgets('el FAB «Alta de proveedor» se decide por grants, no por rol', (
       tester,
     ) async {
+      // Dueño: tiene todos los permisos.
       await pumpList(tester, _Api()..list = three, _owner);
-      expect(find.text('Alta de proveedor'), findsNothing);
+      expect(find.text('Alta de proveedor'), findsOneWidget);
+      // Contador con el permiso concedido.
       await pumpList(tester, _Api()..list = three, _accountant);
       expect(find.text('Alta de proveedor'), findsOneWidget);
+      // Contador sin suppliers.create: no la ve.
+      await pumpList(
+        tester,
+        _Api()..list = three,
+        _accountantWith({Grants.suppliersRead}),
+      );
+      expect(find.text('Alta de proveedor'), findsNothing);
     });
+
+    testWidgets('dueño nuevo sin proveedores: camino claro al primer alta', (
+      tester,
+    ) async {
+      final api = _Api();
+      await pumpList(tester, api, _owner);
+      expect(find.text('Todavía no hay proveedores.'), findsOneWidget);
+      expect(find.text('Da de alta tu primer proveedor'), findsOneWidget);
+      await tester.tap(find.text('Da de alta tu primer proveedor'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NewSupplierScreen), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nombre'),
+        'Primer SA',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Destino registrado'),
+        _registered,
+      );
+      await tester.tap(find.text('Dar de alta'));
+      await tester.pumpAndSettle();
+      expect(api.calls, ['create|Primer SA|$_net|$_asset|$_registered']);
+      expect(api.listCalls, 2);
+      // El dueño sabe cuál es el siguiente paso: verificar.
+      expect(
+        find.text(
+          'Proveedor creado: pendiente de verificación. Ábrelo y verifícalo '
+          'para poder crear órdenes.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'contador sin alta y sin proveedores: sin botón, sin callejón',
+      (tester) async {
+        await pumpList(tester, _Api(), _accountantWith({Grants.suppliersRead}));
+        expect(find.text('Todavía no hay proveedores.'), findsOneWidget);
+        expect(find.text('Da de alta tu primer proveedor'), findsNothing);
+        expect(
+          find.text(
+            'Pide al dueño de la empresa que dé de alta los proveedores.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('el FAB abre el alta y al volver refresca', (tester) async {
       final api = _Api()..list = three;

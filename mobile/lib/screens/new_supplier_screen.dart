@@ -4,9 +4,13 @@ import '../api_client.dart';
 import '../models.dart';
 
 class NewSupplierScreen extends StatefulWidget {
-  const NewSupplierScreen({super.key, required this.api});
+  const NewSupplierScreen({super.key, required this.api, this.isOwner = false});
 
   final ApiClient api;
+
+  /// El dueño verifica él mismo al proveedor; el aviso le dice cuál es el
+  /// siguiente paso.
+  final bool isOwner;
 
   @override
   State<NewSupplierScreen> createState() => _NewSupplierScreenState();
@@ -52,8 +56,13 @@ class _NewSupplierScreenState extends State<NewSupplierScreen> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('Proveedor creado: pendiente de verificación'),
+          SnackBar(
+            content: Text(
+              widget.isOwner
+                  ? 'Proveedor creado: pendiente de verificación. Ábrelo y '
+                        'verifícalo para poder crear órdenes.'
+                  : 'Proveedor creado: pendiente de verificación',
+            ),
           ),
         );
       if (mounted) navigator.pop();

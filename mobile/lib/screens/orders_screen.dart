@@ -9,6 +9,7 @@ import '../widgets/labels.dart';
 import '../widgets/status_chip.dart';
 import 'advisor_screen.dart';
 import 'new_order_screen.dart';
+import 'new_supplier_screen.dart';
 import 'order_detail_screen.dart';
 import 'suppliers_screen.dart';
 
@@ -101,6 +102,10 @@ class OrdersScreen extends StatefulWidget {
 class _OrdersScreenState extends State<OrdersScreen>
     with WidgetsBindingObserver {
   List<Order>? _orders;
+
+  /// Solo se consulta con cero órdenes, para decidir el primer paso del
+  /// estado vacío. Nulo = no se sabe (no se pudo consultar o no hace falta).
+  List<Supplier>? _suppliers;
   IntegrationStatus? _integration;
   String? _integrationError;
   String? _error;
@@ -118,6 +123,31 @@ class _OrdersScreenState extends State<OrdersScreen>
 
   bool get _canReadOrders => widget.session.can(Grants.ordersRead);
   bool get _canReadSuppliers => widget.session.can(Grants.suppliersRead);
+
+  /// El servidor decide con `permissions.createOrder`; la app pide además el
+  /// permiso de la función y poder ver la lista (el formulario elige de ella).
+  bool get _canCreateOrder =>
+      widget.session.permissions.createOrder &&
+      widget.session.can(Grants.ordersCreate) &&
+      _canReadSuppliers;
+
+  bool get _canCreateSupplier =>
+      _canReadSuppliers && widget.session.can(Grants.suppliersCreate);
+
+  /// Con la lista de órdenes vacía, mira los proveedores para saber cuál es el
+  /// primer paso. Un fallo aquí no molesta: el estado vacío usa el paso general.
+  Future<void> _loadSuppliersIfEmpty(List<Order> orders) async {
+    if (orders.isNotEmpty || !_canReadSuppliers) {
+      _suppliers = null;
+      return;
+    }
+    try {
+      final list = await widget.api.suppliers();
+      if (mounted) setState(() => _suppliers = list);
+    } catch (_) {
+      if (mounted) setState(() => _suppliers = null);
+    }
+  }
 
   @override
   void initState() {
@@ -180,6 +210,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         _error = null;
       });
       _age.value = 0;
+      await _loadSuppliersIfEmpty(orders);
     } catch (_) {
       if (mounted) setState(() => _offline = true);
     } finally {
@@ -212,6 +243,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         _offline = false;
       });
       _age.value = 0;
+      await _loadSuppliersIfEmpty(orders);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e.message);
@@ -249,7 +281,13 @@ class _OrdersScreenState extends State<OrdersScreen>
 
   Future<void> _create() async {
     final created = await _push<Order>(
-      MaterialPageRoute<Order>(builder: (_) => NewOrderScreen(api: widget.api)),
+      MaterialPageRoute<Order>(
+        builder: (_) => NewOrderScreen(
+          api: widget.api,
+          isOwner: widget.session.isOwner,
+          canCreateSupplier: _canCreateSupplier,
+        ),
+      ),
     );
     if (!mounted) return;
     if (created != null) {
@@ -258,6 +296,13 @@ class _OrdersScreenState extends State<OrdersScreen>
       );
     }
   }
+
+  Future<void> _createSupplier() => _push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          NewSupplierScreen(api: widget.api, isOwner: widget.session.isOwner),
+    ),
+  );
 
   Future<void> _openSuppliers() => _push<void>(
     MaterialPageRoute<void>(
@@ -299,10 +344,7 @@ class _OrdersScreenState extends State<OrdersScreen>
         ],
       ),
       // El formulario elige un proveedor de la lista: pide también poder verla.
-      floatingActionButton:
-          widget.session.permissions.createOrder &&
-              widget.session.can(Grants.ordersCreate) &&
-              _canReadSuppliers
+      floatingActionButton: _canCreateOrder
           ? FloatingActionButton.extended(
               onPressed: _create,
               icon: const Icon(Icons.add),
@@ -350,16 +392,36 @@ class _OrdersScreenState extends State<OrdersScreen>
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                const SizedBox(height: 80),
-                _Message(
-                  icon: Icons.inbox_outlined,
-                  text: 'No hay órdenes todavía.',
+                const SizedBox(height: 48),
+                _EmptyOrders(
+                  step: _emptyStep(),
                   onRetry: _load,
+                  onCreateSupplier: _createSupplier,
+                  onOpenSuppliers: _openSuppliers,
+                  onCreateOrder: _create,
                 ),
               ],
             )
           : _list(orders),
     );
+  }
+
+  /// Primer paso que se ofrece con cero órdenes.
+  _EmptyStep _emptyStep() {
+    final suppliers = _suppliers;
+    if (suppliers != null && _canCreateSupplier && suppliers.isEmpty) {
+      return _EmptyStep.createSupplier;
+    }
+    if (suppliers != null &&
+        suppliers.isNotEmpty &&
+        !suppliers.any((s) => s.isVerified)) {
+      return widget.session.isOwner
+          ? _EmptyStep.verifySupplier
+          : _EmptyStep.waitForVerification;
+    }
+    if (_canCreateOrder) return _EmptyStep.createOrder;
+    if (_canCreateSupplier) return _EmptyStep.createSupplier;
+    return _EmptyStep.none;
   }
 
   Widget _list(List<Order> orders) {
@@ -400,6 +462,90 @@ class _OrdersScreenState extends State<OrdersScreen>
           for (final order in visible)
             _OrderCard(order: order, onTap: () => _open(order)),
       ],
+    );
+  }
+}
+
+enum _EmptyStep {
+  createSupplier,
+  verifySupplier,
+  waitForVerification,
+  createOrder,
+  none,
+}
+
+/// Estado vacío de las órdenes: indica el siguiente paso en vez de dejar una
+/// pantalla sin salida (proveedor, verificación, primera orden).
+class _EmptyOrders extends StatelessWidget {
+  const _EmptyOrders({
+    required this.step,
+    required this.onRetry,
+    required this.onCreateSupplier,
+    required this.onOpenSuppliers,
+    required this.onCreateOrder,
+  });
+
+  final _EmptyStep step;
+  final VoidCallback onRetry, onCreateSupplier, onOpenSuppliers, onCreateOrder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (step == _EmptyStep.none) {
+      return _Message(
+        icon: Icons.inbox_outlined,
+        text: 'No hay órdenes todavía.',
+        onRetry: onRetry,
+      );
+    }
+    final (String hint, String? label, VoidCallback? action) = switch (step) {
+      _EmptyStep.createSupplier => (
+        'Primer paso: da de alta un proveedor. Después de verificarlo '
+            'podrás crear órdenes de pago.',
+        'Da de alta tu primer proveedor',
+        onCreateSupplier,
+      ),
+      _EmptyStep.verifySupplier => (
+        'Tu proveedor está pendiente de verificación. Verifícalo para poder '
+            'crear órdenes.',
+        'Ver proveedores',
+        onOpenSuppliers,
+      ),
+      _EmptyStep.waitForVerification => (
+        'Hay proveedores pendientes de verificación. El dueño debe '
+            'verificar uno antes de crear órdenes.',
+        null,
+        null,
+      ),
+      _ => (
+        'Captura la primera orden de pago para un proveedor verificado.',
+        'Crea tu primera orden',
+        onCreateOrder,
+      ),
+    };
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.inbox_outlined, size: 48),
+            const SizedBox(height: 12),
+            Text(
+              'No hay órdenes todavía.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(hint, textAlign: TextAlign.center),
+            if (label != null) ...[
+              const SizedBox(height: 16),
+              FilledButton(onPressed: action, child: Text(label)),
+            ],
+            const SizedBox(height: 8),
+            TextButton(onPressed: onRetry, child: const Text('Reintentar')),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -2,11 +2,25 @@ import 'package:flutter/material.dart';
 
 import '../api_client.dart';
 import '../models.dart';
+import 'new_supplier_screen.dart';
 
 class NewOrderScreen extends StatefulWidget {
-  const NewOrderScreen({super.key, required this.api});
+  const NewOrderScreen({
+    super.key,
+    required this.api,
+    this.isOwner = false,
+    this.canCreateSupplier = false,
+  });
 
   final ApiClient api;
+
+  /// El dueño verifica a sus proveedores: sin ninguno verificado se le dice
+  /// dónde hacerlo en vez de pedirle que se lo pida a otra persona.
+  final bool isOwner;
+
+  /// Si puede dar de alta proveedores, con la lista vacía se le ofrece
+  /// hacerlo desde aquí.
+  final bool canCreateSupplier;
 
   @override
   State<NewOrderScreen> createState() => _NewOrderScreenState();
@@ -45,6 +59,16 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
       if (!mounted) return;
       setState(() => _loadError = e.message);
     }
+  }
+
+  Future<void> _createSupplier() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            NewSupplierScreen(api: widget.api, isOwner: widget.isOwner),
+      ),
+    );
+    if (mounted) _loadSuppliers();
   }
 
   void _useRegistered() {
@@ -163,10 +187,29 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
         ),
         if (verified.isEmpty) ...[
           const SizedBox(height: 8),
-          Text(
-            'No hay proveedores verificados. Pide al dueño que verifique uno.',
-            style: TextStyle(color: scheme.error),
-          ),
+          if (suppliers.isEmpty && widget.canCreateSupplier) ...[
+            const Text(
+              'Todavía no tienes proveedores. Da de alta el primero; '
+              'cuando esté verificado podrás crearle órdenes.',
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: _createSupplier,
+                icon: const Icon(Icons.add),
+                label: const Text('Da de alta tu primer proveedor'),
+              ),
+            ),
+          ] else
+            Text(
+              widget.isOwner
+                  ? 'No hay proveedores verificados. Verifica uno desde '
+                        'Proveedores.'
+                  : 'No hay proveedores verificados. Pide al dueño que '
+                        'verifique uno.',
+              style: TextStyle(color: scheme.error),
+            ),
         ],
         const SizedBox(height: 16),
         TextField(
