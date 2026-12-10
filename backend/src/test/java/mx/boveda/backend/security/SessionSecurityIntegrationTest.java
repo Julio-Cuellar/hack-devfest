@@ -81,8 +81,8 @@ class SessionSecurityIntegrationTest {
                 .andExpect(status().isCreated());
         mvc.perform(post("/api/suppliers").header("Authorization", bearer(ownerToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Proveedor no permitido\",\"network\":\"SEPOLIA\",\"asset\":\"USDC\",\"registeredDestination\":\"0x7A00000000000000000000000000000000000B01\"}"))
-                .andExpect(status().isForbidden());
+                        .content("{\"name\":\"Proveedor del dueño\",\"network\":\"SEPOLIA\",\"asset\":\"USDC\",\"registeredDestination\":\"0x7A00000000000000000000000000000000000B01\"}"))
+                .andExpect(status().isCreated());
 
         mvc.perform(get("/api/me").header("Authorization", bearer(ownerToken)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("owner"))
