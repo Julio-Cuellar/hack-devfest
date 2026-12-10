@@ -3,6 +3,7 @@ package mx.boveda.backend.orders;
 import java.time.Instant;
 import java.util.UUID;
 import mx.boveda.backend.common.ApiException;
+import mx.boveda.backend.security.CurrentTenant;
 import mx.boveda.backend.tangem.IntegrationMode;
 import mx.boveda.backend.tangem.TangemGateway;
 import mx.boveda.backend.tangem.TangemGateway.Connection;
@@ -44,6 +45,7 @@ public class OrderReviewService {
     }
 
     public ReviewResponse review(UUID id) {
+        UUID organizationId = CurrentTenant.get().organizationId();
         PaymentOrder order = orderService.load(id);
 
         if (order.getStatus() != OrderStatus.PENDING) {
@@ -53,7 +55,7 @@ public class OrderReviewService {
         // Revalidación: el destino persistido debe seguir coincidiendo con la copia del registrado.
         if (!OrderRules.sameDestination(order.getRequestedDestination(), order.getRegisteredDestinationSnapshot())) {
             tx.executeWithoutResult(s -> {
-                if (orders.transition(id, OrderStatus.PENDING, OrderStatus.BLOCKED, OrderRules.BLOCKED_REASON,
+                if (orders.transition(id, organizationId, OrderStatus.PENDING, OrderStatus.BLOCKED, OrderRules.BLOCKED_REASON,
                         Instant.now()) == 1) {
                     events.save(new OrderEvent(orders.getReferenceById(id), EventType.ORDER_BLOCKED,
                             OrderRules.BLOCKED_REASON, null, null));
@@ -72,7 +74,7 @@ public class OrderReviewService {
         // TX1: reclamo atómico. Solo una solicitud pasa de pending a review_in_progress.
         UUID attempt = UUID.randomUUID();
         Boolean claimed = tx.execute(s -> {
-            if (orders.claim(id, OrderStatus.PENDING, OrderStatus.REVIEW_IN_PROGRESS, attempt, Instant.now()) == 0) {
+            if (orders.claim(id, organizationId, OrderStatus.PENDING, OrderStatus.REVIEW_IN_PROGRESS, attempt, Instant.now()) == 0) {
                 return false;
             }
             events.save(new OrderEvent(orders.getReferenceById(id), EventType.REVIEW_STARTED, null, null, null));
@@ -88,7 +90,7 @@ public class OrderReviewService {
         // TX2: resultado y evento juntos, solo si el intento sigue siendo el nuestro.
         Outcome outcome = Outcome.of(result);
         tx.executeWithoutResult(s -> {
-            int updated = orders.completeAttempt(id, attempt, OrderStatus.REVIEW_IN_PROGRESS, outcome.status(),
+            int updated = orders.completeAttempt(id, organizationId, attempt, OrderStatus.REVIEW_IN_PROGRESS, outcome.status(),
                     Instant.now());
             if (updated == 1) {
                 events.save(new OrderEvent(orders.getReferenceById(id), outcome.event(),

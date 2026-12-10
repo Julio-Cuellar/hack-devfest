@@ -6,6 +6,7 @@ import mx.boveda.backend.orders.OrderService;
 import mx.boveda.backend.suppliers.Supplier;
 import mx.boveda.backend.suppliers.SupplierService;
 import mx.boveda.backend.suppliers.SupplierStatus;
+import mx.boveda.backend.tenancy.Organization;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -49,8 +50,8 @@ public class DemoDataLoader implements ApplicationRunner {
                 SupplierStatus.PENDING_VERIFICATION);
         if (createOrders) {
             String supplier = SUPPLIER_ID.toString();
-            orders.create(new CreateOrderRequest(supplier, AMOUNT, ALTERED));    // Orden A: destino alterado
-            orders.create(new CreateOrderRequest(supplier, AMOUNT, REGISTERED)); // Orden B: destino coincide
+            orders.create(new CreateOrderRequest(supplier, AMOUNT, ALTERED), Organization.DEMO_ID);    // Orden A: destino alterado
+            orders.create(new CreateOrderRequest(supplier, AMOUNT, REGISTERED), Organization.DEMO_ID); // Orden B: destino coincide
         }
     }
 }

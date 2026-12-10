@@ -44,11 +44,12 @@ public class StaleReviewRecovery implements ApplicationRunner {
     /** Devuelve cuántas órdenes se recuperaron. Invocable desde pruebas sin esperar. */
     public int recover(Duration olderThan) {
         Instant cutoff = Instant.now().minus(olderThan);
-        List<UUID> staleIds = orders.findIdsByStatusUpdatedBefore(OrderStatus.REVIEW_IN_PROGRESS, cutoff);
+        List<PaymentOrderRepository.StaleOrderRef> staleOrders = orders.findStaleOrders(OrderStatus.REVIEW_IN_PROGRESS, cutoff);
         int recovered = 0;
-        for (UUID id : staleIds) {
+        for (PaymentOrderRepository.StaleOrderRef stale : staleOrders) {
+            UUID id = stale.getId();
             Boolean changed = tx.execute(s -> {
-                int updated = orders.expireAttempt(id, OrderStatus.REVIEW_IN_PROGRESS,
+                int updated = orders.expireAttempt(id, stale.getOrganizationId(), OrderStatus.REVIEW_IN_PROGRESS,
                         OrderStatus.REVIEW_UNCONFIRMED, cutoff, Instant.now());
                 if (updated == 0) {
                     return false;

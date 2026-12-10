@@ -3,6 +3,8 @@ package mx.boveda.backend.suppliers;
 import java.util.List;
 import java.util.UUID;
 import mx.boveda.backend.common.ApiException;
+import mx.boveda.backend.security.CurrentTenant;
+import mx.boveda.backend.tenancy.Permission;
 import mx.boveda.backend.suppliers.SupplierResponses.SupplierDetailResponse;
 import mx.boveda.backend.suppliers.SupplierResponses.SupplierResponse;
 import org.springframework.http.HttpStatus;
@@ -23,15 +25,18 @@ public class SuppliersController {
     public SuppliersController(SupplierService service) { this.service = service; }
 
     @GetMapping
-    public SupplierList list() { return new SupplierList(service.list()); }
+    public SupplierList list() { CurrentTenant.require(Permission.SUPPLIERS_READ); return new SupplierList(service.list()); }
 
     @GetMapping("/{id}")
-    public SupplierDetailResponse get(@PathVariable String id) { return service.get(parseId(id)); }
+    public SupplierDetailResponse get(@PathVariable String id) {
+        CurrentTenant.require(Permission.SUPPLIERS_READ);
+        return service.get(parseId(id));
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ACCOUNTANT')")
     public SupplierDetailResponse create(@RequestBody(required = false) CreateSupplierRequest request) {
+        CurrentTenant.require(Permission.SUPPLIERS_CREATE);
         if (request == null) request = new CreateSupplierRequest(null, null, null, null);
         return service.create(request);
     }

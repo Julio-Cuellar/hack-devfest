@@ -7,6 +7,8 @@ import java.util.Map;
 import mx.boveda.backend.common.ApiException;
 import mx.boveda.backend.common.FieldError;
 import mx.boveda.backend.orders.OrderRules;
+import mx.boveda.backend.security.CurrentTenant;
+import mx.boveda.backend.tenancy.Permission;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,9 +29,10 @@ public class AdvisorController {
         this.maxImageBytes = maxImageBytes;
     }
 
-    @GetMapping("/status") public AdvisorStatus status() { return gateway.status(); }
+    @GetMapping("/status") public AdvisorStatus status() { CurrentTenant.require(Permission.ADVISOR_USE); return gateway.status(); }
 
     @PostMapping("/messages") public AdvisorReply advise(@RequestBody AdvisorRequest request) {
+        CurrentTenant.require(Permission.ADVISOR_USE);
         List<FieldError> errors = validate(request);
         if (!errors.isEmpty()) throw ApiException.validation(VALIDATION_MESSAGE, errors);
         return gateway.advise(request);
