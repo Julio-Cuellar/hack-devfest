@@ -22,7 +22,7 @@ public class MeController {
                 .anyMatch(authority -> Role.OWNER.authority().equals(authority.getAuthority()));
         var result = new LinkedHashMap<String, Object>();
         result.put("role", owner ? Role.OWNER.value() : Role.ACCOUNTANT.value());
-        result.put("permissions", Map.of("createOrder", !owner, "rejectOrder", owner, "requestReview", owner));
+        result.put("permissions", Map.of("createOrder", true, "rejectOrder", owner, "requestReview", owner));
         Object details = authentication.getDetails();
         AuthResponses.UserResponse user = details instanceof BearerTokenAuthenticationFilter.SessionDetails session
                 ? AuthResponses.UserResponse.from(session.user()) : null;
