@@ -22,6 +22,9 @@ public class MeController {
         AuthResponses.UserResponse user = details instanceof BearerTokenAuthenticationFilter.SessionDetails session
                 ? AuthResponses.UserResponse.from(session.user()) : null;
         result.put("user", user);
+        TenantContext tenant = CurrentTenant.get();
+        result.put("organizationId", tenant.organizationId());
+        result.put("grants", mx.boveda.backend.tenancy.Permission.values(tenant.permissions()));
         return result;
     }
 }

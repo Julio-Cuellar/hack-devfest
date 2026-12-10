@@ -44,10 +44,12 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
                 if (role != null) {
                     var auth = new UsernamePasswordAuthenticationToken(role.value(), null,
                             List.of(new SimpleGrantedAuthority(role.authority())));
+                    auth.setDetails(TenantContext.demo(role));
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 } else if (candidate.startsWith(SessionTokens.PREFIX)) {
                     sessions.findByTokenHash(SessionTokens.hash(candidate))
                             .filter(session -> session.isActive(clock.instant()))
+                            .filter(session -> session.getUser().isActive())
                             .ifPresent(session -> {
                                 AppUser user = session.getUser();
                                 var auth = new UsernamePasswordAuthenticationToken(user.getRole().value(), null,
