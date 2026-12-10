@@ -35,7 +35,7 @@ public class SuppliersController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public SupplierDetailResponse create(@RequestBody(required = false) CreateSupplierRequest request) {
         CurrentTenant.require(Permission.SUPPLIERS_CREATE);
         if (request == null) request = new CreateSupplierRequest(null, null, null, null);

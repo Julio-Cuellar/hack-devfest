@@ -108,12 +108,27 @@ class OrderCreationTest extends OrderTestBase {
     }
 
     @Test
-    void ownerCannotCreateOrders() throws Exception {
+    void ownerCanCreateMatchingOrder() throws Exception {
         mvc.perform(post("/api/orders").with(owner()).contentType(MediaType.APPLICATION_JSON)
                         .content(createBody(supplier.getId(), "1500.00", REGISTERED)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("pending"))
+                .andExpect(jsonPath("$.requestedDestination").value(REGISTERED))
+                .andExpect(jsonPath("$.registeredDestinationSnapshot").value(REGISTERED));
 
-        org.assertj.core.api.Assertions.assertThat(orders.count()).isZero();
+        org.assertj.core.api.Assertions.assertThat(orders.count()).isEqualTo(1);
+    }
+
+    @Test
+    void ownerCreatingAlteredDestinationBlocksWithoutCallingTangem() throws Exception {
+        mvc.perform(post("/api/orders").with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content(createBody(supplier.getId(), "1500.00", ALTERED)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("blocked"))
+                .andExpect(jsonPath("$.reason").value(BLOCKED_REASON))
+                .andExpect(jsonPath("$.registeredDestinationSnapshot").value(REGISTERED));
+
+        org.assertj.core.api.Assertions.assertThat(orders.count()).isEqualTo(1);
         verifyNoInteractions(gateway);
     }
 }

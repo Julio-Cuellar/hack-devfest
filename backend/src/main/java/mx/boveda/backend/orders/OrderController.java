@@ -31,7 +31,7 @@ public class OrderController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public OrderResponse create(@RequestBody(required = false) CreateOrderRequest request) {
         CurrentTenant.require(Permission.ORDERS_CREATE);
         return service.create(request == null ? new CreateOrderRequest(null, null, null) : request);
