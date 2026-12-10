@@ -11,6 +11,7 @@ import mx.boveda.backend.suppliers.SupplierEventRepository;
 import mx.boveda.backend.suppliers.SupplierService;
 import mx.boveda.backend.suppliers.SupplierStatus;
 import mx.boveda.backend.support.IntegrationTest;
+import mx.boveda.backend.tenancy.Organization;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class DemoDataLoaderTest {
         assertThat(suppliers.findById(DemoDataLoader.NEW_SUPPLIER_ID).orElseThrow().getStatus())
                 .isEqualTo(SupplierStatus.PENDING_VERIFICATION);
         assertThat(supplierEvents.count()).isEqualTo(3);
-        var all = orders.findAllNewestFirst();
+        var all = orders.findAllNewestFirst(Organization.DEMO_ID);
         assertThat(all).hasSize(2);
         assertThat(all).extracting(o -> o.getStatus())
                 .containsExactlyInAnyOrder(OrderStatus.BLOCKED, OrderStatus.PENDING);
@@ -77,7 +78,7 @@ class DemoDataLoaderTest {
         assertThat(supplier.getRegisteredDestination()).isEqualTo("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed");
         assertThat(supplier.getNetwork()).isEqualTo("EVM · red de prueba (por confirmar)");
         assertThat(supplier.getAsset()).isEqualTo("USDC (prueba)");
-        var blocked = orders.findAllNewestFirst().stream()
+        var blocked = orders.findAllNewestFirst(Organization.DEMO_ID).stream()
                 .filter(o -> o.getStatus() == OrderStatus.BLOCKED).findFirst().orElseThrow();
         assertThat(blocked.getRequestedDestination()).isEqualTo("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAe9");
         assertThat(blocked.getAmount()).isEqualByComparingTo("1250.00");

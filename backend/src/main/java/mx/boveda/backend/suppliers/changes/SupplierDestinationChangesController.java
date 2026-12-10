@@ -2,6 +2,8 @@ package mx.boveda.backend.suppliers.changes;
 
 import java.util.UUID;
 import mx.boveda.backend.common.ApiException;
+import mx.boveda.backend.security.CurrentTenant;
+import mx.boveda.backend.tenancy.Permission;
 import mx.boveda.backend.suppliers.SupplierResponses.ChangeDecisionResponse;
 import mx.boveda.backend.suppliers.SupplierResponses.SupplierDetailResponse;
 import org.springframework.http.HttpStatus;
@@ -25,6 +27,7 @@ public class SupplierDestinationChangesController {
     @PreAuthorize("hasRole('ACCOUNTANT')")
     public SupplierDetailResponse request(@PathVariable String id,
             @RequestBody(required = false) RequestDestinationChange request) {
+        CurrentTenant.require(Permission.CHANGES_REQUEST);
         return service.request(parseId(id), request);
     }
 

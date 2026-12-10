@@ -7,6 +7,7 @@ import mx.boveda.backend.common.ApiException;
 import mx.boveda.backend.common.FieldError;
 import mx.boveda.backend.orders.OrderRules;
 import mx.boveda.backend.orders.SupplierChangeOrderBlocker;
+import mx.boveda.backend.security.CurrentTenant;
 import mx.boveda.backend.suppliers.ChangeStatus;
 import mx.boveda.backend.suppliers.Supplier;
 import mx.boveda.backend.suppliers.SupplierDestinationChange;
@@ -46,13 +47,14 @@ public class SupplierDestinationChangeService {
 
     @Transactional
     public SupplierDetailResponse request(UUID supplierId, RequestDestinationChange request) {
-        Supplier supplier = changes.lockSupplier(supplierId)
+        UUID organizationId = CurrentTenant.get().organizationId();
+        Supplier supplier = changes.lockSupplier(supplierId, organizationId)
                 .orElseThrow(() -> ApiException.notFound("El proveedor no existe."));
         ensureVerified(supplier);
         String destination = request == null ? null : request.newDestination();
         String reason = request == null ? null : request.reason();
         validateRequest(destination, reason, supplier);
-        if (changes.findPendingBySupplierId(supplierId).isPresent()) {
+        if (changes.findPendingBySupplierId(supplierId, organizationId).isPresent()) {
             throw ApiException.invalidState(PENDING_CHANGE, null);
         }
         SupplierDestinationChange change = changes.save(new SupplierDestinationChange(supplier, destination, reason));
@@ -62,12 +64,14 @@ public class SupplierDestinationChangeService {
 
     @Transactional
     public ChangeDecisionResponse approve(UUID supplierId, UUID changeId) {
-        SupplierDestinationChange change = ownedChange(supplierId, changeId);
+        UUID organizationId = CurrentTenant.get().organizationId();
+        SupplierDestinationChange change = ownedChange(supplierId, changeId, organizationId);
         String newDestination = change.getNewDestination();
-        int updated = changes.decidePending(changeId, supplierId, ChangeStatus.APPROVED, null, Instant.now());
-        if (updated == 0) throw resolvedOrNotFound(supplierId, changeId);
+        int updated = changes.decidePending(changeId, supplierId, organizationId, ChangeStatus.APPROVED, null, Instant.now());
+        if (updated == 0) throw resolvedOrNotFound(supplierId, changeId, organizationId);
 
-        Supplier supplier = suppliers.findById(supplierId).orElseThrow(() -> ApiException.notFound("El proveedor no existe."));
+        Supplier supplier = suppliers.findByIdAndOrganizationId(supplierId, organizationId)
+                .orElseThrow(() -> ApiException.notFound("El proveedor no existe."));
         supplier.setRegisteredDestination(newDestination);
         suppliers.save(supplier);
         events.save(new SupplierEvent(supplier, SupplierEventType.DESTINATION_CHANGE_APPROVED, null, changeId));
@@ -77,31 +81,27 @@ public class SupplierDestinationChangeService {
 
     @Transactional
     public ChangeDecisionResponse reject(UUID supplierId, UUID changeId, RejectDestinationChange request) {
-        ownedChange(supplierId, changeId);
+        UUID organizationId = CurrentTenant.get().organizationId();
+        ownedChange(supplierId, changeId, organizationId);
         String reason = request == null ? null : request.reason();
         validateReason(reason);
-        int updated = changes.decidePending(changeId, supplierId, ChangeStatus.REJECTED, reason, Instant.now());
-        if (updated == 0) throw resolvedOrNotFound(supplierId, changeId);
-        Supplier supplier = suppliers.findById(supplierId).orElseThrow(() -> ApiException.notFound("El proveedor no existe."));
+        int updated = changes.decidePending(changeId, supplierId, organizationId, ChangeStatus.REJECTED, reason, Instant.now());
+        if (updated == 0) throw resolvedOrNotFound(supplierId, changeId, organizationId);
+        Supplier supplier = suppliers.findByIdAndOrganizationId(supplierId, organizationId)
+                .orElseThrow(() -> ApiException.notFound("El proveedor no existe."));
         events.save(new SupplierEvent(supplier, SupplierEventType.DESTINATION_CHANGE_REJECTED, reason, changeId));
         return new ChangeDecisionResponse(views.detail(supplier), 0);
     }
 
-    private SupplierDestinationChange ownedChange(UUID supplierId, UUID changeId) {
-        SupplierDestinationChange change = changes.findById(changeId)
+    private SupplierDestinationChange ownedChange(UUID supplierId, UUID changeId, UUID organizationId) {
+        SupplierDestinationChange change = changes.findOwnedChange(changeId, supplierId, organizationId)
                 .orElseThrow(() -> ApiException.notFound("La solicitud no existe."));
-        if (!change.getSupplier().getId().equals(supplierId)) {
-            throw ApiException.notFound("La solicitud no existe.");
-        }
         return change;
     }
 
-    private ApiException resolvedOrNotFound(UUID supplierId, UUID changeId) {
-        SupplierDestinationChange change = changes.findById(changeId)
+    private ApiException resolvedOrNotFound(UUID supplierId, UUID changeId, UUID organizationId) {
+        SupplierDestinationChange change = changes.findOwnedChange(changeId, supplierId, organizationId)
                 .orElseThrow(() -> ApiException.notFound("La solicitud no existe."));
-        if (!change.getSupplier().getId().equals(supplierId)) {
-            throw ApiException.notFound("La solicitud no existe.");
-        }
         return ApiException.invalidState(RESOLVED, null);
     }
 

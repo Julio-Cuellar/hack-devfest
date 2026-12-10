@@ -8,7 +8,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import mx.boveda.backend.common.ApiException;
+import mx.boveda.backend.security.Role;
+import mx.boveda.backend.security.TenantContext;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 class AdvisorValidationTest {
     private final AtomicInteger calls = new AtomicInteger();
@@ -19,6 +25,14 @@ class AdvisorValidationTest {
             return new AdvisorReply("answer", "ok", null, "unknown", List.of());
         }
     }, 8);
+
+    @BeforeEach void setTenant() {
+        var authentication = new UsernamePasswordAuthenticationToken("test", "test");
+        authentication.setDetails(TenantContext.demo(Role.ACCOUNTANT));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    @AfterEach void clearTenant() { SecurityContextHolder.clearContext(); }
 
     @Test void rejectsAllInvalidFieldsInOneValidationError() {
         AdvisorRequest request = new AdvisorRequest(List.of(new AdvisorMessage(" "), new AdvisorMessage("x".repeat(2001))),

@@ -6,6 +6,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import mx.boveda.backend.tenancy.Organization;
 
 /** Proveedor del catálogo ficticio. La red, el activo y el destino registrado salen de aquí. */
 @Entity
@@ -14,6 +15,9 @@ public class Supplier {
 
     @Id
     private UUID id;
+
+    @Column(name = "organization_id", nullable = false)
+    private UUID organizationId;
 
     @Column(nullable = false)
     private String name;
@@ -39,12 +43,18 @@ public class Supplier {
 
     /** Proveedor ya verificado (catálogo semilla y pruebas anteriores a la verificación). */
     public Supplier(UUID id, String name, String network, String asset, String registeredDestination) {
-        this(id, name, network, asset, registeredDestination, SupplierStatus.VERIFIED);
+        this(id, Organization.DEMO_ID, name, network, asset, registeredDestination, SupplierStatus.VERIFIED);
     }
 
     public Supplier(UUID id, String name, String network, String asset, String registeredDestination,
                     SupplierStatus status) {
+        this(id, Organization.DEMO_ID, name, network, asset, registeredDestination, status);
+    }
+
+    public Supplier(UUID id, UUID organizationId, String name, String network, String asset,
+                    String registeredDestination, SupplierStatus status) {
         this.id = id;
+        this.organizationId = organizationId;
         this.name = name;
         this.network = network;
         this.asset = asset;
@@ -54,6 +64,7 @@ public class Supplier {
     }
 
     public UUID getId() { return id; }
+    public UUID getOrganizationId() { return organizationId; }
     public String getName() { return name; }
     public String getNetwork() { return network; }
     public String getAsset() { return asset; }

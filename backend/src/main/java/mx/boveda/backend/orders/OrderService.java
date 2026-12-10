@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import mx.boveda.backend.common.ApiException;
 import mx.boveda.backend.common.FieldError;
+import mx.boveda.backend.security.CurrentTenant;
 import mx.boveda.backend.suppliers.Supplier;
 import mx.boveda.backend.suppliers.SupplierRepository;
 import mx.boveda.backend.suppliers.SupplierStatus;
@@ -41,6 +42,11 @@ public class OrderService {
 
     @Transactional
     public OrderResponse create(CreateOrderRequest request) {
+        return create(request, CurrentTenant.get().organizationId());
+    }
+
+    @Transactional
+    public OrderResponse create(CreateOrderRequest request, UUID organizationId) {
         List<FieldError> errors = new ArrayList<>();
         UUID supplierId = parseSupplierId(request.supplierId(), errors);
         BigDecimal amount = parseAmount(request.amount(), errors);
@@ -49,8 +55,8 @@ public class OrderService {
             throw ApiException.validation(INVALID_DATA, errors);
         }
 
-        Supplier supplier = suppliers.findById(supplierId)
-                .orElseThrow(() -> ApiException.notFound("El proveedor no existe."));
+        Supplier supplier = suppliers.findByIdAndOrganizationId(supplierId, organizationId)
+                .orElseThrow(() -> ApiException.notFound("Proveedor no encontrado."));
         if (supplier.getStatus() != SupplierStatus.VERIFIED) {
             throw ApiException.validation(INVALID_DATA,
                     List.of(new FieldError("supplierId", "El proveedor no está verificado.")));
@@ -63,12 +69,13 @@ public class OrderService {
         if (!matches) {
             events.save(new OrderEvent(order, EventType.ORDER_BLOCKED, OrderRules.BLOCKED_REASON, null, null));
         }
-        return reloaded(order.getId());
+        return reloaded(order.getId(), organizationId);
     }
 
     @Transactional(readOnly = true)
     public List<OrderResponse> list() {
-        return orders.findAllNewestFirst().stream().map(o -> OrderResponse.from(o, null)).toList();
+        return orders.findAllNewestFirst(CurrentTenant.get().organizationId()).stream()
+                .map(o -> OrderResponse.from(o, null)).toList();
     }
 
     /** Orden actual sin historial: es el cuerpo "order" de los errores 409 y 503. */
@@ -94,14 +101,15 @@ public class OrderService {
                     "El motivo no puede pasar de " + OrderRules.MAX_TEXT_LENGTH + " caracteres.")));
         }
 
-        int updated = orders.transition(id, OrderStatus.PENDING, OrderStatus.REJECTED, reason, Instant.now());
+        UUID organizationId = CurrentTenant.get().organizationId();
+        int updated = orders.transition(id, organizationId, OrderStatus.PENDING, OrderStatus.REJECTED, reason, Instant.now());
         if (updated == 0) {
             PaymentOrder current = load(id);
             throw ApiException.invalidState("Solo se puede rechazar una orden pendiente.",
                     OrderResponse.from(current, null));
         }
         events.save(new OrderEvent(orders.getReferenceById(id), EventType.ORDER_REJECTED, reason, null, null));
-        return reloaded(id);
+        return reloaded(id, organizationId);
     }
 
     /**
@@ -109,14 +117,22 @@ public class OrderService {
      * precisión de nanosegundos y PostgreSQL de microsegundos, y la respuesta debe ser idéntica a la recarga.
      */
     OrderResponse reloaded(UUID id) {
+        return reloaded(id, CurrentTenant.get().organizationId());
+    }
+
+    private OrderResponse reloaded(UUID id, UUID organizationId) {
         entityManager.flush();
         entityManager.clear();
-        return withEvents(load(id));
+        return withEvents(load(id, organizationId));
     }
 
     /** Carga la orden con su proveedor o lanza 404. */
     PaymentOrder load(UUID id) {
-        return orders.findWithSupplierById(id).orElseThrow(OrderService::orderNotFound);
+        return load(id, CurrentTenant.get().organizationId());
+    }
+
+    PaymentOrder load(UUID id, UUID organizationId) {
+        return orders.findWithSupplierById(id, organizationId).orElseThrow(OrderService::orderNotFound);
     }
 
     static ApiException orderNotFound() {
@@ -125,7 +141,7 @@ public class OrderService {
 
     /** Orden con su historial cronológico. */
     OrderResponse withEvents(PaymentOrder order) {
-        List<OrderEvent> history = new ArrayList<>(events.findByOrderId(order.getId()));
+        List<OrderEvent> history = new ArrayList<>(events.findByOrderId(order.getId(), order.getOrganizationId()));
         history.sort(CHRONOLOGICAL);
         return OrderResponse.from(order, history);
     }

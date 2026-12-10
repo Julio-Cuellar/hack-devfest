@@ -23,7 +23,7 @@ public class SupplierViews {
 
     @Transactional(readOnly = true)
     public SupplierResponse summary(Supplier s) {
-        ChangeResponse pending = changes.findPendingBySupplierId(s.getId()).map(ChangeResponse::from).orElse(null);
+        ChangeResponse pending = changes.findPendingBySupplierId(s.getId(), s.getOrganizationId()).map(ChangeResponse::from).orElse(null);
         return new SupplierResponse(s.getId(), s.getName(), s.getNetwork(), s.getAsset(), s.getRegisteredDestination(),
                 s.getStatus(), s.getCreatedAt(), pending);
     }
@@ -31,11 +31,11 @@ public class SupplierViews {
     /** Eventos del más antiguo al más reciente; solicitudes de la más reciente a la más antigua. */
     @Transactional(readOnly = true)
     public SupplierDetailResponse detail(Supplier s) {
-        ChangeResponse pending = changes.findPendingBySupplierId(s.getId()).map(ChangeResponse::from).orElse(null);
-        List<EventResponse> history = events.findBySupplierId(s.getId()).stream()
+        ChangeResponse pending = changes.findPendingBySupplierId(s.getId(), s.getOrganizationId()).map(ChangeResponse::from).orElse(null);
+        List<EventResponse> history = events.findBySupplierId(s.getId(), s.getOrganizationId()).stream()
                 .sorted(Comparator.comparing(SupplierEvent::getCreatedAt).thenComparing(SupplierEvent::getId))
                 .map(EventResponse::from).toList();
-        List<ChangeResponse> requested = changes.findBySupplierId(s.getId()).stream()
+        List<ChangeResponse> requested = changes.findBySupplierId(s.getId(), s.getOrganizationId()).stream()
                 .sorted(Comparator.comparing(SupplierDestinationChange::getCreatedAt).reversed()
                         .thenComparing(SupplierDestinationChange::getId))
                 .map(ChangeResponse::from).toList();

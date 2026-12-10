@@ -23,6 +23,9 @@ public class PaymentOrder {
     @Id
     private UUID id;
 
+    @Column(name = "organization_id", nullable = false)
+    private UUID organizationId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "supplier_id", nullable = false)
     private Supplier supplier;
@@ -64,6 +67,7 @@ public class PaymentOrder {
         Instant now = Instant.now();
         this.id = UUID.randomUUID();
         this.supplier = supplier;
+        this.organizationId = supplier.getOrganizationId();
         this.amount = amount;
         this.network = supplier.getNetwork();
         this.asset = supplier.getAsset();
@@ -76,6 +80,7 @@ public class PaymentOrder {
     }
 
     public UUID getId() { return id; }
+    public UUID getOrganizationId() { return organizationId; }
     public Supplier getSupplier() { return supplier; }
     public BigDecimal getAmount() { return amount; }
     public String getNetwork() { return network; }
