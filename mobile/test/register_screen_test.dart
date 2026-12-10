@@ -21,7 +21,8 @@ typedef _Call = ({
   String email,
   String password,
   String displayName,
-  String role,
+  String? role,
+  String? inviteCode,
 });
 
 class FakeApi extends Fake implements ApiClient {
@@ -33,13 +34,15 @@ class FakeApi extends Fake implements ApiClient {
     required String email,
     required String password,
     required String displayName,
-    required String role,
+    String? role,
+    String? inviteCode,
   }) {
     registerCalls.add((
       email: email,
       password: password,
       displayName: displayName,
       role: role,
+      inviteCode: inviteCode,
     ));
     return registerHandler();
   }
@@ -63,7 +66,10 @@ Finder _textsWith(String part) =>
 
 final _emailField = find.widgetWithText(TextFormField, 'Correo electrónico');
 final _passwordField = find.widgetWithText(TextFormField, 'Contraseña');
-final _inviteField = find.widgetWithText(TextFormField, 'Código de invitación');  // ya no existe
+final _inviteField = find.widgetWithText(TextFormField, 'Código de invitación');
+final _createMode = find.text('Crear mi empresa');
+final _joinMode = find.text('Unirme con un código');
+final _joinSubmit = find.widgetWithText(FilledButton, 'Unirme al equipo');
 final _submit = find.widgetWithText(FilledButton, 'Crear cuenta');
 
 Future<void> _pump(
@@ -95,18 +101,19 @@ Future<void> _fill(
   await tester.enterText(_passwordField, password);
 }
 
-Future<void> _tapSubmit(WidgetTester tester) async {
+Future<void> _tapSubmit(WidgetTester tester, [Finder? button]) async {
+  final submit = button ?? _submit;
   await tester.scrollUntilVisible(
-    _submit,
+    submit,
     100,
     scrollable: find.byType(Scrollable).first,
   );
   // La extensión de una lista perezosa se corrige al llegar al final: se
   // repite para que el botón quede realmente a la vista.
-  await tester.ensureVisible(_submit);
+  await tester.ensureVisible(submit);
   await tester.pump();
-  await tester.ensureVisible(_submit);
-  await tester.tap(_submit);
+  await tester.ensureVisible(submit);
+  await tester.tap(submit);
   // No se usa pumpAndSettle: tras un registro correcto el indicador de
   // progreso sigue girando hasta que la pantalla se reemplaza.
   await tester.pump();
@@ -114,27 +121,38 @@ Future<void> _tapSubmit(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('por defecto el rol es Contador y no hay código de invitación', (
+  testWidgets('por defecto se crea una empresa: sin rol ni código', (
     tester,
   ) async {
     await _pump(tester, FakeApi());
     expect(_nameField, findsOneWidget);
     expect(_emailField, findsOneWidget);
     expect(_passwordField, findsOneWidget);
-    expect(find.text('Contador'), findsOneWidget);
-    expect(find.text('Dueño'), findsOneWidget);
+    expect(_createMode, findsOneWidget);
+    expect(_joinMode, findsOneWidget);
     expect(_inviteField, findsNothing);
+    // Se retira el selector Contador / Dueño.
+    expect(find.text('Contador'), findsNothing);
+    expect(find.text('Dueño'), findsNothing);
+    expect(find.text('Rol'), findsNothing);
   });
 
-  testWidgets('elegir Dueño no añade ningún campo ni código', (tester) async {
+  testWidgets('«Unirme con un código» muestra el campo y se puede volver', (
+    tester,
+  ) async {
     await _pump(tester, FakeApi());
-    await tester.tap(find.text('Dueño'));
+    await tester.tap(_joinMode);
+    await tester.pumpAndSettle();
+    expect(_inviteField, findsOneWidget);
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(_joinSubmit, 100, scrollable: scrollable);
+    expect(_joinSubmit, findsOneWidget);
+    await tester.scrollUntilVisible(_createMode, -100, scrollable: scrollable);
+    await tester.tap(_createMode);
     await tester.pumpAndSettle();
     expect(_inviteField, findsNothing);
-    expect(find.textContaining('invitación'), findsNothing);
-    await tester.tap(find.text('Contador'));
-    await tester.pumpAndSettle();
-    expect(_inviteField, findsNothing);
+    await tester.scrollUntilVisible(_submit, 100, scrollable: scrollable);
+    expect(_submit, findsOneWidget);
   });
 
   testWidgets('las reglas de contraseña cambian en vivo', (tester) async {
@@ -217,22 +235,110 @@ void main() {
     expect(api.registerCalls, isEmpty);
   });
 
-  testWidgets('Dueño se registra igual que cualquier otra cuenta, sin código', (
+  testWidgets('crear mi empresa: sin rol ni código en la petición', (
     tester,
   ) async {
     final api = FakeApi();
     await _pump(tester, api);
-    await tester.tap(find.text('Dueño'));
-    await tester.pumpAndSettle();
     await _fill(tester);
     await _tapSubmit(tester);
     expect(api.registerCalls, hasLength(1));
-    expect(api.registerCalls.single.role, 'owner');
-    expect(find.textContaining('invitación'), findsNothing);
+    expect(api.registerCalls.single.role, isNull);
+    expect(api.registerCalls.single.inviteCode, isNull);
   });
 
-  testWidgets('contador: envía datos recortados, sin código, y navega al '
-      'inicio una vez', (tester) async {
+  testWidgets('unirme: valida el código localmente sin llamar al servidor', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    await _pump(tester, api);
+    await tester.tap(_joinMode);
+    await tester.pumpAndSettle();
+    await _fill(tester);
+    await _tapSubmit(tester, _joinSubmit);
+    expect(find.text('Escribe tu código de invitación.'), findsOneWidget);
+    expect(api.registerCalls, isEmpty);
+  });
+
+  testWidgets('unirme: envía el código recortado y el correo invitado', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    await _pump(tester, api);
+    await tester.tap(_joinMode);
+    await tester.pumpAndSettle();
+    await _fill(tester);
+    await tester.enterText(_inviteField, '  CODIGO-DE-PRUEBA-0001 ');
+    await _tapSubmit(tester, _joinSubmit);
+    expect(api.registerCalls, hasLength(1));
+    final call = api.registerCalls.single;
+    expect(call.inviteCode, 'CODIGO-DE-PRUEBA-0001');
+    expect(call.email, 'Ana@Empresa.mx');
+    expect(call.role, isNull);
+  });
+
+  testWidgets('unirme: el 422 de inviteCode sale bajo su campo', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..registerHandler = () async => throw _error(
+        422,
+        'validation_failed',
+        'Hay datos inválidos.',
+        {'inviteCode': 'El código de invitación no es válido.'},
+      );
+    final received = <AuthSession>[];
+    await _pump(tester, api, onAuthenticated: received.add);
+    await tester.tap(_joinMode);
+    await tester.pumpAndSettle();
+    await _fill(tester);
+    await tester.enterText(_inviteField, 'CODIGO-DE-PRUEBA-0001');
+    await _tapSubmit(tester, _joinSubmit);
+    expect(find.text('El código de invitación no es válido.'), findsOneWidget);
+    // Solo bajo el campo: no se repite en un aviso general.
+    expect(
+      find.descendant(
+        of: find.byType(AuthErrorBanner),
+        matching: find.text('El código de invitación no es válido.'),
+      ),
+      findsNothing,
+    );
+    expect(received, isEmpty);
+    // Se conserva lo escrito y se limpia el error al editar el código.
+    await tester.enterText(_inviteField, 'OTRO');
+    await tester.pump();
+    expect(find.text('El código de invitación no es válido.'), findsNothing);
+  });
+
+  testWidgets('el código no se muestra en ningún aviso ni se envía en modo '
+      'crear', (tester) async {
+    final api = FakeApi();
+    await _pump(tester, api);
+    await tester.tap(_joinMode);
+    await tester.pumpAndSettle();
+    await tester.enterText(_inviteField, 'CODIGO-DE-PRUEBA-0001');
+    await tester.tap(_createMode);
+    await tester.pumpAndSettle();
+    await _fill(tester);
+    await _tapSubmit(tester);
+    expect(api.registerCalls.single.inviteCode, isNull);
+  });
+
+  testWidgets('el campo del código evita autocorrección y sugerencias', (
+    tester,
+  ) async {
+    await _pump(tester, FakeApi());
+    await tester.tap(_joinMode);
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(
+      find.descendant(of: _inviteField, matching: find.byType(TextField)),
+    );
+    expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
+  });
+
+  testWidgets('crear empresa: envía datos recortados y navega al inicio una '
+      'vez', (tester) async {
     final api = FakeApi();
     final received = <AuthSession>[];
     tester.view.physicalSize = const Size(360, 640);
@@ -259,7 +365,8 @@ void main() {
     ); // recortado; el servidor lo pone en minúsculas
     expect(call.displayName, 'Ana Pérez');
     expect(call.password, _password);
-    expect(call.role, 'accountant');
+    expect(call.role, isNull);
+    expect(call.inviteCode, isNull);
     expect(received, hasLength(1));
     expect(find.byType(RegisterScreen), findsNothing);
     expect(find.byType(LoginScreen), findsOneWidget);
@@ -291,7 +398,6 @@ void main() {
             'displayName': 'El nombre debe tener entre 2 y 80 caracteres.',
             'email': 'Ya existe una cuenta con ese correo.',
             'password': 'La contraseña debe incluir letras y números.',
-            'role': 'Elige un rol válido.',
           });
     final received = <AuthSession>[];
     await _pump(tester, api, onAuthenticated: received.add);
@@ -302,7 +408,6 @@ void main() {
       'El nombre debe tener entre 2 y 80 caracteres.',
       'Ya existe una cuenta con ese correo.',
       'La contraseña debe incluir letras y números.',
-      'Elige un rol válido.',
     ]) {
       expect(find.text(message), findsOneWidget, reason: message);
     }
@@ -348,8 +453,6 @@ void main() {
           throw _error(503, 'unavailable', 'Servicio no disponible por ahora.');
     final received = <AuthSession>[];
     await _pump(tester, api, onAuthenticated: received.add);
-    await tester.tap(find.text('Dueño'));
-    await tester.pumpAndSettle();
     await _fill(tester);
     await _tapSubmit(tester);
     expect(find.text('Servicio no disponible por ahora.'), findsOneWidget);
@@ -368,10 +471,11 @@ void main() {
     await _pump(tester, api);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     addTearDown(tester.view.resetViewInsets);
-    await tester.tap(find.text('Dueño'));
+    await tester.tap(_joinMode);
     await tester.pumpAndSettle();
     await _fill(tester);
-    await _tapSubmit(tester);
+    await tester.enterText(_inviteField, 'CODIGO-DE-PRUEBA-0001');
+    await _tapSubmit(tester, _joinSubmit);
     expect(tester.takeException(), isNull);
   });
 
@@ -393,5 +497,13 @@ void main() {
       tester.getSize(find.byType(SegmentedButton<String>)).height,
       greaterThanOrEqualTo(48),
     );
+    await tester.tap(_joinMode);
+    await tester.pumpAndSettle();
+    final invite = find.descendant(
+      of: _inviteField,
+      matching: find.byType(TextField),
+    );
+    await tester.ensureVisible(invite);
+    expect(tester.getSize(invite).height, greaterThanOrEqualTo(48));
   });
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api_client.dart';
+import '../grants.dart';
 import '../models.dart';
 import '../widgets/labels.dart';
 import '../widgets/status_chip.dart';
@@ -115,9 +116,13 @@ class _OrdersScreenState extends State<OrdersScreen>
 
   bool get _active => !_background && _covered == 0;
 
+  bool get _canReadOrders => widget.session.can(Grants.ordersRead);
+  bool get _canReadSuppliers => widget.session.can(Grants.suppliersRead);
+
   @override
   void initState() {
     super.initState();
+    _loading = _canReadOrders;
     WidgetsBinding.instance.addObserver(this);
     _ageTimer = Timer.periodic(const Duration(seconds: 1), (_) => _age.value++);
     _syncTimer();
@@ -157,7 +162,7 @@ class _OrdersScreenState extends State<OrdersScreen>
 
   /// Actualización periódica: sin spinner; si falla conserva los datos.
   Future<void> _silentRefresh() async {
-    if (!mounted || !_active || _inFlight) return;
+    if (!mounted || !_active || _inFlight || !_canReadOrders) return;
     _inFlight = true;
     try {
       try {
@@ -183,6 +188,8 @@ class _OrdersScreenState extends State<OrdersScreen>
   }
 
   Future<void> _load() async {
+    // Sin permiso para ver órdenes no se pregunta nada al servidor.
+    if (!_canReadOrders) return;
     _inFlight = true;
     setState(() {
       _loading = true;
@@ -270,16 +277,18 @@ class _OrdersScreenState extends State<OrdersScreen>
       appBar: AppBar(
         title: Text('Órdenes · ${roleLabel(widget.session.role)}'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.storefront_outlined),
-            tooltip: 'Proveedores',
-            onPressed: _openSuppliers,
-          ),
-          IconButton(
-            icon: const Icon(Icons.support_agent),
-            tooltip: 'Asesor de créditos',
-            onPressed: _openAdvisor,
-          ),
+          if (_canReadSuppliers)
+            IconButton(
+              icon: const Icon(Icons.storefront_outlined),
+              tooltip: 'Proveedores',
+              onPressed: _openSuppliers,
+            ),
+          if (widget.session.can(Grants.advisorUse))
+            IconButton(
+              icon: const Icon(Icons.support_agent),
+              tooltip: 'Asesor de créditos',
+              onPressed: _openAdvisor,
+            ),
           if (widget.showRoleSwitch)
             IconButton(
               icon: const Icon(Icons.swap_horiz),
@@ -289,7 +298,11 @@ class _OrdersScreenState extends State<OrdersScreen>
           ...widget.extraActions,
         ],
       ),
-      floatingActionButton: widget.session.permissions.createOrder
+      // El formulario elige un proveedor de la lista: pide también poder verla.
+      floatingActionButton:
+          widget.session.permissions.createOrder &&
+              widget.session.can(Grants.ordersCreate) &&
+              _canReadSuppliers
           ? FloatingActionButton.extended(
               onPressed: _create,
               icon: const Icon(Icons.add),
@@ -298,11 +311,12 @@ class _OrdersScreenState extends State<OrdersScreen>
           : null,
       body: Column(
         children: [
-          _IntegrationBand(
-            status: _integration,
-            error: _integrationError,
-            loading: _loading && _integration == null,
-          ),
+          if (_canReadOrders)
+            _IntegrationBand(
+              status: _integration,
+              error: _integrationError,
+              loading: _loading && _integration == null,
+            ),
           Expanded(child: _body()),
         ],
       ),
@@ -310,6 +324,15 @@ class _OrdersScreenState extends State<OrdersScreen>
   }
 
   Widget _body() {
+    if (!_canReadOrders) {
+      final other = _canReadSuppliers || widget.session.can(Grants.advisorUse);
+      return _NoAccess(
+        text: other
+            ? 'No tienes permiso para ver las órdenes.'
+            : 'Tu cuenta todavía no tiene permisos. Pide al dueño de la '
+                  'empresa que te dé acceso.',
+      );
+    }
     final orders = _orders;
     if (orders == null && _loading) {
       return const Center(child: CircularProgressIndicator());
@@ -534,6 +557,34 @@ class _OrderCard extends StatelessWidget {
                 style: theme.textTheme.titleLarge,
               ),
               Text(order.network, style: theme.textTheme.bodySmall),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Estado vacío de una persona sin permiso: sin reintento, porque reintentar
+/// no cambia nada hasta que el dueño le dé acceso.
+class _NoAccess extends StatelessWidget {
+  const _NoAccess({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Semantics(
+          container: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline, size: 48),
+              const SizedBox(height: 12),
+              Text(text, textAlign: TextAlign.center),
             ],
           ),
         ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:boveda_proto/api_client.dart';
+import 'package:boveda_proto/grants.dart';
 import 'package:boveda_proto/models.dart';
 import 'package:boveda_proto/screens/new_supplier_screen.dart';
 import 'package:boveda_proto/screens/supplier_detail_screen.dart';
@@ -15,21 +16,23 @@ const _proposed = '0xAAAA16095ca1df60bB79Ce92cE3Ea74c37c5d359';
 const _net = 'EVM · red de prueba (por confirmar)';
 const _asset = 'USDC (prueba)';
 
-const _owner = Session(
+final _owner = Session(
   role: 'owner',
-  permissions: Permissions(
+  permissions: const Permissions(
     createOrder: false,
     rejectOrder: true,
     requestReview: true,
   ),
+  grants: Grants.all.toSet(),
 );
-const _accountant = Session(
+final _accountant = Session(
   role: 'accountant',
-  permissions: Permissions(
+  permissions: const Permissions(
     createOrder: true,
     rejectOrder: false,
     requestReview: false,
   ),
+  grants: Grants.all.toSet(),
 );
 
 DestinationChange _change({

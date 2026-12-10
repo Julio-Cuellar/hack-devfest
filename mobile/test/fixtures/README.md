@@ -29,3 +29,16 @@ mobile/test/fixtures/regenerate.sh
 ```
 
 El script crea órdenes extra para `review` y `reject` (no toca A ni B). Después hay que reiniciar el backend para volver a tener solo A y B.
+
+## Fixtures del contrato multiempresa (escritas a mano)
+
+Siguen `docs/integracion/contrato-multiempresa.md`, no una ejecución del backend (que aún no lo implementa). Datos sintéticos; los tokens y el código de invitación son falsos. Se sustituyen por respuestas reales al integrar.
+
+| Archivo | Forma |
+|---|---|
+| `mt_auth_session_owner.json`, `mt_auth_session_accountant.json` | respuesta de `login`/`register`: `token`, `expiresAt`, `user`, `organization`, `grants` |
+| `mt_me_owner.json`, `mt_me_accountant.json` | `GET /api/me` con `organizationId` y `grants` |
+| `mt_me_demo.json` | `GET /api/me` con token demo: sin `user` ni `grants` |
+| `mt_team.json` | `GET /api/team` |
+| `mt_invitation_created.json` | `POST /api/team/invitations` -> 201 (con `code`) |
+| `mt_member.json` | `PUT /api/team/members/{id}/permissions` -> 200 |

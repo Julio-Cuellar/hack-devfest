@@ -203,6 +203,109 @@ Future<void> main() async {
   final eOtra = await _espera(() => ApiClient(baseUrl: url, token: lg.token).me());
   _check('otra sesión de la misma persona sigue válida', eOtra == null);
 
+  // =====================================================================
+  // requiere backend multiempresa
+  // Bloque listo para activar al integrar el contrato multiempresa
+  // (docs/integracion/contrato-multiempresa.md). Para activarlo:
+  //   1. quita el prefijo «// » de las líneas de este bloque;
+  //   2. en la sección «Login y registro» de arriba, los registros con
+  //      role: 'accountant' y sin código dejan de ser válidos (dan 422 en
+  //      inviteCode) y los tokens ya no empiezan con «bvs_» sino que son JWT:
+  //      ajústalos o reemplázalos por este bloque.
+  // Datos sintéticos; no imprime contraseñas, tokens ni códigos.
+  // =====================================================================
+  // final claveMt = 'Clave-segura-2026';
+  // final dosPuntos = RegExp(r'^[^.]+\.[^.]+\.[^.]+$');
+  // final anonMt = ApiClient(baseUrl: url, token: '');
+  //
+  // // Dueño de la empresa A: se registra sin rol ni código y crea su empresa.
+  // final duenoA = await anonMt.register(
+  //     email: 'mt-a-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Empresa Alfa $marca');
+  // _check('mt: registro sin código crea un dueño con organización',
+  //     duenoA.user.role == 'owner' && duenoA.organization != null && !duenoA.isExpired);
+  // _check('mt: el token es un JWT (tres partes)', dosPuntos.hasMatch(duenoA.token));
+  // _check('mt: el dueño recibe los seis permisos', duenoA.grants.length == 6, '${duenoA.grants.length} permisos');
+  // final apiA = ApiClient(baseUrl: url, token: duenoA.token);
+  // final meA = await apiA.me();
+  // _check('mt: me trae organizationId y grants',
+  //     meA.organizationId == duenoA.organization!.id && meA.grants.length == 6);
+  //
+  // // Contador sin invitación: no se puede.
+  // final eSinCodigo = await _espera(() => anonMt.register(
+  //     email: 'mt-sc-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Sin Codigo', role: 'accountant'));
+  // _check('mt: contador sin código da 422 en inviteCode',
+  //     eSinCodigo?.statusCode == 422 && eSinCodigo!.fields.containsKey('inviteCode'), eSinCodigo?.message ?? 'sin error');
+  //
+  // // Invitación con dos permisos de lectura.
+  // final correoCt = 'mt-ct-${marca.toLowerCase()}@empresa.mx';
+  // final inv = await apiA.createInvitation(correoCt, ['suppliers.read', 'orders.read']);
+  // _check('mt: la invitación entrega el código una sola vez',
+  //     (inv.code ?? '').isNotEmpty && inv.isPending && inv.permissions.length == 2);
+  // final equipo1 = await apiA.team();
+  // _check('mt: el listado del equipo no trae códigos y muestra la invitación pendiente',
+  //     equipo1.invitations.any((i) => i.id == inv.id && i.isPending && i.code == null));
+  //
+  // // Código ajeno a otro correo, y luego el correcto.
+  // final eOtroCorreo = await _espera(() => anonMt.register(
+  //     email: 'mt-otro-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Otra Persona', inviteCode: inv.code));
+  // _check('mt: el código con otro correo da 422 en inviteCode',
+  //     eOtroCorreo?.statusCode == 422 && eOtroCorreo!.fields.containsKey('inviteCode'));
+  // final ct = await anonMt.register(
+  //     email: correoCt, password: claveMt, displayName: 'Contadora Alfa', inviteCode: inv.code);
+  // _check('mt: con el código, el contador entra a la organización del dueño con los permisos invitados',
+  //     ct.user.role == 'accountant' && ct.organization?.id == duenoA.organization!.id &&
+  //         ct.grants.length == 2 && ct.grants.contains('orders.read'));
+  // final eReuso = await _espera(() => anonMt.register(
+  //     email: correoCt, password: claveMt, displayName: 'Contadora Alfa', inviteCode: inv.code));
+  // _check('mt: el código es de un solo uso (422)', eReuso?.statusCode == 422);
+  // final apiCt = ApiClient(baseUrl: url, token: ct.token);
+  //
+  // // Permisos por función.
+  // _check('mt: el contador con suppliers.read lista proveedores', (await apiCt.suppliers()).isEmpty);
+  // final eAltaSinPermiso = await _espera(() => apiCt.createSupplier(
+  //     name: 'Prov Alfa $marca', network: 'EVM · red de prueba (por confirmar)', asset: 'USDC (prueba)',
+  //     registeredDestination: '0x7A${'${marca}F'.padLeft(38, '0')}'));
+  // _check('mt: sin suppliers.create el alta da 403', eAltaSinPermiso?.statusCode == 403, eAltaSinPermiso?.message ?? 'sin error');
+  // final eEquipoCt = await _espera(() => apiCt.team());
+  // _check('mt: el contador no ve el equipo (403)', eEquipoCt?.statusCode == 403);
+  //
+  // // El JWT anuncia, la base decide: el cambio aplica al instante con el mismo token.
+  // await apiA.updateMemberPermissions(ct.user.id, ['suppliers.read', 'suppliers.create', 'orders.read']);
+  // final altaTrasCambio = await _espera(() => apiCt.createSupplier(
+  //     name: 'Prov Alfa $marca', network: 'EVM · red de prueba (por confirmar)', asset: 'USDC (prueba)',
+  //     registeredDestination: '0x7A${'${marca}F'.padLeft(38, '0')}'));
+  // _check('mt: tras dar suppliers.create, el mismo token ya puede dar de alta', altaTrasCambio == null, altaTrasCambio?.message ?? '');
+  // final provA = (await apiCt.suppliers()).firstWhere((p) => p.name == 'Prov Alfa $marca');
+  //
+  // // Aislamiento entre organizaciones.
+  // final duenoB = await anonMt.register(
+  //     email: 'mt-b-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Empresa Beta $marca');
+  // final apiB = ApiClient(baseUrl: url, token: duenoB.token);
+  // _check('mt: otra organización no ve proveedores ajenos', !(await apiB.suppliers()).any((p) => p.id == provA.id));
+  // final e404Prov = await _espera(() => apiB.supplier(provA.id));
+  // _check('mt: leer un proveedor ajeno da 404, no 403', e404Prov?.statusCode == 404);
+  //
+  // // Revocar una invitación pendiente.
+  // final inv2 = await apiA.createInvitation('mt-rv-${marca.toLowerCase()}@empresa.mx', ['orders.read']);
+  // await apiA.revokeInvitation(inv2.id);
+  // final equipo2 = await apiA.team();
+  // _check('mt: la invitación revocada figura como revocada',
+  //     equipo2.invitations.any((i) => i.id == inv2.id && i.status == 'revoked'));
+  // final eRevocada = await _espera(() => anonMt.register(
+  //     email: 'mt-rv-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Revocada', inviteCode: inv2.code));
+  // _check('mt: un código revocado da 422', eRevocada?.statusCode == 422);
+  //
+  // // Quitar al contador cierra sus sesiones; al dueño no se le puede quitar.
+  // final eQuitarDueno = await _espera(() => apiA.removeMember(duenoA.user.id));
+  // _check('mt: no se puede quitar al dueño (409)', eQuitarDueno?.statusCode == 409);
+  // await apiA.removeMember(ct.user.id);
+  // final eCtTras = await _espera(() => apiCt.me());
+  // _check('mt: el contador quitado pierde la sesión (401)', eCtTras?.statusCode == 401);
+  // final eLoginCt = await _espera(() => anonMt.login(email: correoCt, password: claveMt));
+  // _check('mt: el contador quitado no puede volver a entrar (401)', eLoginCt?.statusCode == 401);
+  // await apiA.logout();
+  // await apiB.logout();
+
   stdout.writeln(_fallos == 0 ? '\nTODO OK' : '\n$_fallos comprobaciones fallaron');
   exit(_fallos == 0 ? 0 : 1);
 }

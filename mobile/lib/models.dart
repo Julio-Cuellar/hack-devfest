@@ -1,3 +1,5 @@
+import 'grants.dart';
+
 class Permissions {
   final bool createOrder, rejectOrder, requestReview;
 
@@ -44,6 +46,18 @@ class AuthUser {
   };
 }
 
+/// Empresa a la que pertenece la persona.
+class Organization {
+  final String id, name;
+
+  const Organization({required this.id, required this.name});
+
+  factory Organization.fromJson(Map<String, dynamic> json) =>
+      Organization(id: _str(json, 'id'), name: _str(json, 'name'));
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name};
+}
+
 /// Sesión devuelta por registro e inicio de sesión. El [token] es un secreto:
 /// nunca se escribe en logs, mensajes ni [toString].
 class AuthSession {
@@ -51,17 +65,49 @@ class AuthSession {
   final DateTime expiresAt;
   final AuthUser user;
 
+  /// Nula en sesiones guardadas antes de multiempresa.
+  final Organization? organization;
+
+  /// Permisos que anuncia el servidor; ausentes significa ninguno. La
+  /// autoridad es el servidor, que los vuelve a comprobar en cada petición.
+  final Set<String> grants;
+
   const AuthSession({
     required this.token,
     required this.expiresAt,
     required this.user,
+    this.organization,
+    this.grants = const {},
   });
 
-  factory AuthSession.fromJson(Map<String, dynamic> json) => AuthSession(
-    token: _str(json, 'token'),
-    expiresAt: _date(json, 'expiresAt'),
-    user: AuthUser.fromJson(_map(json['user'])),
-  );
+  factory AuthSession.fromJson(Map<String, dynamic> json) {
+    final org = json['organization'];
+    return AuthSession(
+      token: _str(json, 'token'),
+      expiresAt: _date(json, 'expiresAt'),
+      user: AuthUser.fromJson(_map(json['user'])),
+      organization: org == null ? null : Organization.fromJson(_map(org)),
+      grants: _stringSet(json['grants']) ?? const {},
+    );
+  }
+
+  /// Para guardar la sesión en el almacén seguro.
+  Map<String, dynamic> toJson() => {
+    'token': token,
+    'expiresAt': expiresAt.toUtc().toIso8601String(),
+    'user': user.toJson(),
+    'organization': ?organization?.toJson(),
+    'grants': grants.toList(),
+  };
+
+  AuthSession copyWith({Organization? organization, Set<String>? grants}) =>
+      AuthSession(
+        token: token,
+        expiresAt: expiresAt,
+        user: user,
+        organization: organization ?? this.organization,
+        grants: grants ?? this.grants,
+      );
 
   /// Verdadero si [expiresAt] ya llegó.
   bool get isExpired => !expiresAt.isAfter(DateTime.now());
@@ -77,16 +123,121 @@ class Session {
   /// Nulo con los tokens de demostración.
   final AuthUser? user;
 
-  const Session({required this.role, required this.permissions, this.user});
+  /// Empresa de la persona; nula con los tokens de demostración antiguos.
+  final String? organizationId;
+
+  /// Permisos por función. Sin ellos no se concede nada: quien construye una
+  /// sesión a mano debe darlos de forma explícita.
+  final Set<String> grants;
+
+  const Session({
+    required this.role,
+    required this.permissions,
+    this.user,
+    this.organizationId,
+    this.grants = const {},
+  });
+
+  bool get isOwner => role == 'owner';
+
+  /// El dueño tiene todos los permisos; el contador, solo los concedidos.
+  bool can(String grant) => isOwner || grants.contains(grant);
 
   factory Session.fromJson(Map<String, dynamic> json) {
     final rawUser = json['user'];
+    // Sin `grants`: ninguno, salvo con un token de demostración (sin usuario),
+    // que conserva todos.
+    final grants =
+        _stringSet(json['grants']) ??
+        (rawUser == null ? Grants.all.toSet() : <String>{});
     return Session(
       role: _str(json, 'role'),
       permissions: Permissions.fromJson(_map(json['permissions'])),
       user: rawUser == null ? null : AuthUser.fromJson(_map(rawUser)),
+      organizationId: _strOrNull(json['organizationId']),
+      grants: grants,
     );
   }
+}
+
+/// Persona del equipo de la empresa (`GET /api/team`).
+class TeamMember {
+  final String id, email, displayName;
+  final String role; // owner | accountant
+  final Set<String> permissions;
+  final DateTime? createdAt;
+
+  /// Falso si el dueño la quitó del equipo.
+  final bool active;
+
+  const TeamMember({
+    required this.id,
+    required this.email,
+    required this.displayName,
+    required this.role,
+    this.permissions = const {},
+    this.createdAt,
+    this.active = true,
+  });
+
+  bool get isOwner => role == 'owner';
+
+  factory TeamMember.fromJson(Map<String, dynamic> json) => TeamMember(
+    id: _str(json, 'id'),
+    email: _str(json, 'email'),
+    displayName: _str(json, 'displayName'),
+    role: _str(json, 'role'),
+    permissions: _stringSet(json['permissions']) ?? const {},
+    createdAt: _dateOrNull(json['createdAt']),
+    active: json['active'] != false,
+  );
+}
+
+/// Invitación de un solo uso. El [code] solo llega al crearla; las demás
+/// respuestas no lo traen y nunca se muestra de nuevo.
+class TeamInvitation {
+  final String id, email;
+  final Set<String> permissions;
+  final DateTime expiresAt;
+
+  /// pending | accepted | revoked | expired
+  final String status;
+  final String? code;
+
+  const TeamInvitation({
+    required this.id,
+    required this.email,
+    this.permissions = const {},
+    required this.expiresAt,
+    this.status = 'pending',
+    this.code,
+  });
+
+  bool get isPending => status == 'pending';
+
+  factory TeamInvitation.fromJson(Map<String, dynamic> json) => TeamInvitation(
+    id: _str(json, 'id'),
+    email: _str(json, 'email'),
+    permissions: _stringSet(json['permissions']) ?? const {},
+    expiresAt: _date(json, 'expiresAt'),
+    status: _strOrNull(json['status']) ?? 'pending',
+    code: _strOrNull(json['code']),
+  );
+
+  @override
+  String toString() => 'TeamInvitation(id: $id, status: $status, code: oculto)';
+}
+
+class TeamOverview {
+  final List<TeamMember> members;
+  final List<TeamInvitation> invitations;
+
+  const TeamOverview({this.members = const [], this.invitations = const []});
+
+  factory TeamOverview.fromJson(Map<String, dynamic> json) => TeamOverview(
+    members: _objects(json['members'], TeamMember.fromJson),
+    invitations: _objects(json['invitations'], TeamInvitation.fromJson),
+  );
 }
 
 /// Solicitud de cambio de cuenta de un proveedor.
@@ -512,6 +663,11 @@ int _int(Map<String, dynamic> json, String key) {
   if (v is num) return v.toInt();
   throw FormatException('Falta el campo "$key".');
 }
+
+/// Conjunto de textos de una lista JSON; nulo si no es una lista. Ignora lo
+/// que no sea texto.
+Set<String>? _stringSet(Object? v) =>
+    v is List ? {for (final e in v) ?(e is String ? e : null)} : null;
 
 List<T> _objects<T>(Object? raw, T Function(Map<String, dynamic>) parse) =>
     raw is List ? raw.map((e) => parse(_map(e))).toList() : <T>[];

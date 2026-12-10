@@ -6,12 +6,21 @@ import 'labels.dart';
 /// Menú de cuenta de la barra: avatar con iniciales y, al abrirlo, nombre,
 /// correo, rol y «Cerrar sesión» (con confirmación breve).
 class AccountMenu extends StatelessWidget {
-  const AccountMenu({super.key, required this.user, required this.onSignOut});
+  const AccountMenu({
+    super.key,
+    required this.user,
+    required this.onSignOut,
+    this.onOpenTeam,
+  });
 
   final AuthUser user;
   final Future<void> Function() onSignOut;
 
+  /// Si se da, el menú ofrece «Equipo» (solo para el dueño).
+  final VoidCallback? onOpenTeam;
+
   static const _signOutValue = 'sign_out';
+  static const _teamValue = 'team';
 
   /// Iniciales de las dos primeras palabras del nombre (o del correo).
   static String initials(AuthUser user) {
@@ -58,6 +67,7 @@ class AccountMenu extends StatelessWidget {
       position: PopupMenuPosition.under,
       onSelected: (value) {
         if (value == _signOutValue) _confirmAndSignOut(context);
+        if (value == _teamValue) onOpenTeam?.call();
       },
       itemBuilder: (_) => [
         // Cabecera informativa: no seleccionable, pero con color de texto
@@ -100,6 +110,17 @@ class AccountMenu extends StatelessWidget {
           ),
         ),
         const PopupMenuDivider(),
+        if (onOpenTeam != null)
+          const PopupMenuItem<String>(
+            value: _teamValue,
+            child: Row(
+              children: [
+                Icon(Icons.groups_outlined),
+                SizedBox(width: 12),
+                Text('Equipo'),
+              ],
+            ),
+          ),
         const PopupMenuItem<String>(
           value: _signOutValue,
           child: Row(

@@ -6,6 +6,7 @@ import 'models.dart';
 import 'screens/login_screen.dart';
 import 'screens/orders_screen.dart';
 import 'screens/role_screen.dart';
+import 'screens/team_screen.dart';
 import 'settings_store.dart';
 import 'widgets/account_menu.dart';
 
@@ -250,6 +251,8 @@ class _SignedInHomeState extends State<_SignedInHome> {
     role: s.role,
     permissions: s.permissions,
     user: s.user ?? _auth.user,
+    organizationId: s.organizationId ?? _auth.session?.organization?.id,
+    grants: s.grants,
   );
 
   Future<void> _load() async {
@@ -274,13 +277,27 @@ class _SignedInHomeState extends State<_SignedInHome> {
     }
   }
 
+  void _openTeam() {
+    final api = _auth.api;
+    if (api == null) return;
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => TeamScreen(api: api)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = _auth.user;
     final session = _session;
     final menu = user == null
         ? const <Widget>[]
-        : [AccountMenu(user: user, onSignOut: _auth.signOut)];
+        : [
+            AccountMenu(
+              user: user,
+              onSignOut: _auth.signOut,
+              // «Equipo» es solo del dueño; al contador ni se le muestra.
+              onOpenTeam: session != null && session.isOwner ? _openTeam : null,
+            ),
+          ];
     if (session != null) {
       return OrdersScreen(
         api: _auth.api!,

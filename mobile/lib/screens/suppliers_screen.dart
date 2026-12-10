@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api_client.dart';
+import '../grants.dart';
 import '../models.dart';
 import '../widgets/supplier_status_chip.dart';
 import 'new_supplier_screen.dart';
@@ -22,14 +23,20 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   bool _loading = true;
 
   bool get _isAccountant => widget.session.role == 'accountant';
+  bool get _canRead => widget.session.can(Grants.suppliersRead);
+  bool get _canCreate =>
+      _canRead && _isAccountant && widget.session.can(Grants.suppliersCreate);
 
   @override
   void initState() {
     super.initState();
+    _loading = _canRead;
     _load();
   }
 
   Future<void> _load() async {
+    // Sin permiso para ver proveedores no se pregunta nada al servidor.
+    if (!_canRead) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -75,7 +82,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Proveedores')),
-      floatingActionButton: _isAccountant
+      floatingActionButton: _canCreate
           ? FloatingActionButton.extended(
               onPressed: _create,
               icon: const Icon(Icons.add),
@@ -87,6 +94,17 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   }
 
   Widget _body() {
+    if (!_canRead) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'No tienes permiso para ver los proveedores.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     final list = _suppliers;
     if (list == null) {
       if (_loading) return const Center(child: CircularProgressIndicator());

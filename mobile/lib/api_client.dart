@@ -34,24 +34,30 @@ class ApiClient {
 
   Future<Session> me() => _call('GET', '/api/me', Session.fromJson);
 
-  /// Crea la cuenta e inicia sesión.
+  /// Crea la cuenta e inicia sesión. Sin [inviteCode] se crea una empresa y su
+  /// dueño; con él, la persona se une como contador a la empresa que invitó.
   /// Ni la contraseña ni el código se conservan ni aparecen en excepciones.
   Future<AuthSession> register({
     required String email,
     required String password,
     required String displayName,
-    required String role,
-  }) => _call(
-    'POST',
-    '/api/auth/register',
-    AuthSession.fromJson,
-    body: {
-      'email': email,
-      'password': password,
-      'displayName': displayName,
-      'role': role,
-    },
-  );
+    String? role,
+    String? inviteCode,
+  }) {
+    final code = inviteCode?.trim() ?? '';
+    return _call(
+      'POST',
+      '/api/auth/register',
+      AuthSession.fromJson,
+      body: {
+        'email': email,
+        'password': password,
+        'displayName': displayName,
+        'role': ?role,
+        if (code.isNotEmpty) 'inviteCode': code,
+      },
+    );
+  }
 
   Future<AuthSession> login({
     required String email,
@@ -65,6 +71,45 @@ class ApiClient {
 
   /// Revoca la sesión del token de este cliente (204 sin cuerpo).
   Future<void> logout() => _send('POST', '/api/auth/logout', expectEmpty: true);
+
+  /// Miembros e invitaciones de la empresa (solo el dueño).
+  Future<TeamOverview> team() =>
+      _call('GET', '/api/team', TeamOverview.fromJson);
+
+  /// El código de la respuesta es la única vez que se entrega en claro.
+  Future<TeamInvitation> createInvitation(
+    String email,
+    Iterable<String> permissions,
+  ) => _call(
+    'POST',
+    '/api/team/invitations',
+    TeamInvitation.fromJson,
+    body: {'email': email, 'permissions': permissions.toList()},
+  );
+
+  Future<TeamMember> updateMemberPermissions(
+    String id,
+    Iterable<String> permissions,
+  ) => _call(
+    'PUT',
+    '/api/team/members/${Uri.encodeComponent(id)}/permissions',
+    TeamMember.fromJson,
+    body: {'permissions': permissions.toList()},
+  );
+
+  /// Deshabilita al contador y cierra sus sesiones (204 sin cuerpo).
+  Future<void> removeMember(String id) => _send(
+    'DELETE',
+    '/api/team/members/${Uri.encodeComponent(id)}',
+    expectEmpty: true,
+  );
+
+  /// Revoca una invitación pendiente (204 sin cuerpo).
+  Future<void> revokeInvitation(String id) => _send(
+    'DELETE',
+    '/api/team/invitations/${Uri.encodeComponent(id)}',
+    expectEmpty: true,
+  );
 
   Future<IntegrationStatus> integration() =>
       _call('GET', '/api/integration/tangem', IntegrationStatus.fromJson);

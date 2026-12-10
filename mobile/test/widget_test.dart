@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:boveda_proto/api_client.dart';
 import 'package:boveda_proto/auth_controller.dart';
+import 'package:boveda_proto/grants.dart';
 import 'package:boveda_proto/main.dart';
 import 'package:boveda_proto/models.dart';
 import 'package:boveda_proto/screens/login_screen.dart';
@@ -46,6 +47,8 @@ class FakeApi implements ApiClient {
       rejectOrder: role == 'owner',
       requestReview: role == 'owner',
     ),
+    // Token de demostración: conserva todos los permisos.
+    grants: Grants.all.toSet(),
   );
 
   @override
@@ -53,8 +56,30 @@ class FakeApi implements ApiClient {
     required String email,
     required String password,
     required String displayName,
-    required String role,
+    String? role,
+    String? inviteCode,
   }) => throw UnimplementedError();
+
+  @override
+  Future<TeamOverview> team() => throw UnimplementedError();
+
+  @override
+  Future<TeamInvitation> createInvitation(
+    String email,
+    Iterable<String> permissions,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<TeamMember> updateMemberPermissions(
+    String id,
+    Iterable<String> permissions,
+  ) => throw UnimplementedError();
+
+  @override
+  Future<void> removeMember(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> revokeInvitation(String id) => throw UnimplementedError();
 
   @override
   Future<AuthSession> login({
@@ -226,6 +251,7 @@ void main() {
         rejectOrder: true,
         requestReview: true,
       ),
+      grants: Grants.all.toSet(),
     );
 
     testWidgets('sin extraActions todo queda como antes', (tester) async {
@@ -288,6 +314,7 @@ void main() {
         'requestReview': false,
       },
       'user': user.toJson(),
+      'grants': Grants.all,
     };
 
     http.Response json(Object body, [int status = 200]) => http.Response(

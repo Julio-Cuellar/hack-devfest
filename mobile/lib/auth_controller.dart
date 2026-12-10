@@ -59,14 +59,8 @@ class SecureSessionStore implements SessionStore {
   }
 
   @override
-  Future<void> save(AuthSession s) => _secure.write(
-    key: _key,
-    value: jsonEncode({
-      'token': s.token,
-      'expiresAt': s.expiresAt.toUtc().toIso8601String(),
-      'user': s.user.toJson(),
-    }),
-  );
+  Future<void> save(AuthSession s) =>
+      _secure.write(key: _key, value: jsonEncode(s.toJson()));
 
   @override
   Future<void> clear() => _secure.delete(key: _key);
@@ -101,6 +95,19 @@ class AuthController extends ChangeNotifier {
 
   /// Rol y permisos confirmados por el servidor (`me()`), si ya se tienen.
   Session? get profile => _profile;
+
+  /// El dueño de la empresa. El rol confirmado por el servidor (`me()`) manda
+  /// sobre el de la sesión guardada.
+  bool get isOwner => (_profile?.role ?? _session?.user.role) == 'owner';
+
+  /// Si la persona puede usar la función [grant]. Sin sesión, nunca. Solo
+  /// decide qué se muestra: el servidor vuelve a comprobarlo en cada petición.
+  bool can(String grant) {
+    final session = _session;
+    if (session == null) return false;
+    if (isOwner) return true;
+    return (_profile?.grants ?? session.grants).contains(grant);
+  }
 
   /// Cliente con el token de la sesión; nulo sin sesión.
   ApiClient? get api {
@@ -181,8 +188,31 @@ class AuthController extends ChangeNotifier {
       // Igual: solo un 401 cierra la sesión.
     }
     if (epoch != _epoch) return;
-    _set(AuthStatus.signedIn, session: saved, profile: profile);
+    var current = saved;
+    if (profile != null) {
+      // El servidor manda: organización y permisos pueden haber cambiado.
+      current = _refreshed(saved, profile);
+      try {
+        await _store.save(current);
+      } catch (_) {
+        // Un almacén que falla no debe impedir entrar.
+      }
+      if (epoch != _epoch) return;
+    }
+    _set(AuthStatus.signedIn, session: current, profile: profile);
     _notify();
+  }
+
+  /// [saved] con la organización y los permisos que confirma [profile].
+  AuthSession _refreshed(AuthSession saved, Session profile) {
+    final orgId = profile.organizationId;
+    final previous = saved.organization;
+    return saved.copyWith(
+      grants: profile.grants,
+      organization: orgId == null || orgId == previous?.id
+          ? previous
+          : Organization(id: orgId, name: ''),
+    );
   }
 
   /// Guarda la sesión recién creada y entra.
