@@ -127,6 +127,11 @@ class TenantDataIsolationIntegrationTest {
     }
 
     @Test void crossTenantOrderActionsAndDestinationChangeDecisionAreNotFound() throws Exception {
+        mvc.perform(post("/api/suppliers/" + supplierA.getId() + "/verify").header("Authorization", ownerB()))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/suppliers/" + supplierA.getId() + "/reject").header("Authorization", ownerB())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"No autorizado\"}"))
+                .andExpect(status().isNotFound());
         mvc.perform(post("/api/orders/" + orderA.getId() + "/reject").header("Authorization", ownerB())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"No autorizado\"}"))
                 .andExpect(status().isNotFound());
