@@ -98,7 +98,9 @@ class TenantDataIsolationIntegrationTest {
     }
 
     private String tenant(UUID organizationId, Role role, Set<Permission> grants, String email) {
-        return TenantFixtures.bearer(users, sessions, organizationId, role, grants, email);
+        // Correo único por llamada: una prueba puede abrir varias sesiones del mismo actor.
+        String unique = email.replace("@", "+" + UUID.randomUUID().toString().substring(0, 8) + "@");
+        return TenantFixtures.bearer(users, sessions, organizationId, role, grants, unique);
     }
 
     @Test void anotherOrganizationCannotListOrReadSuppliersOrdersOrTheirHistory() throws Exception {

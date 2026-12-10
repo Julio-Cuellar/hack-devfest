@@ -68,10 +68,10 @@ class SuppliersIntegrationTest {
                 .andExpect(jsonPath("$.events[0].type").value("supplier_created"));
     }
 
-    @Test void creationRequiresPermissionAndAuthentication() throws Exception {
+    @Test void creationRequiresAccountantAndAuthentication() throws Exception {
         mvc.perform(post("/api/suppliers").header("Authorization", "Bearer supplier-owner-synthetic")
                         .contentType(MediaType.APPLICATION_JSON).content(body("x", "", "", "bad")))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isForbidden());
         mvc.perform(post("/api/suppliers").contentType(MediaType.APPLICATION_JSON)
                         .content(body("Nuevo", "EVM", "USDC", ADDRESS))).andExpect(status().isUnauthorized());
     }

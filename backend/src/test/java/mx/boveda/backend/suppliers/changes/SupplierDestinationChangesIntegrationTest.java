@@ -77,8 +77,15 @@ class SupplierDestinationChangesIntegrationTest {
         jdbc.update("delete from suppliers");
     }
 
-    private static RequestPostProcessor owner() { return user("owner-test").roles("OWNER"); }
-    private static RequestPostProcessor accountant() { return user("accountant-test").roles("ACCOUNTANT"); }
+    /** Autenticación de prueba con el mismo contexto de organización que pone el filtro real (organización demo). */
+    private static RequestPostProcessor as(String name, mx.boveda.backend.security.Role role) {
+        var auth = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(name, null,
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(role.authority())));
+        auth.setDetails(mx.boveda.backend.security.TenantContext.demo(role));
+        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(auth);
+    }
+    private static RequestPostProcessor owner() { return as("owner-test", mx.boveda.backend.security.Role.OWNER); }
+    private static RequestPostProcessor accountant() { return as("accountant-test", mx.boveda.backend.security.Role.ACCOUNTANT); }
     private String requestPath() { return "/api/suppliers/" + supplier.getId() + "/destination-changes"; }
     private String body(String destination, String reason) {
         return "{\"newDestination\":\"" + destination + "\",\"reason\":\"" + reason + "\"}";

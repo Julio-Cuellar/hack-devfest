@@ -24,6 +24,7 @@ public class SupplierDestinationChangesController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ACCOUNTANT')")
     public SupplierDetailResponse request(@PathVariable String id,
             @RequestBody(required = false) RequestDestinationChange request) {
         CurrentTenant.require(Permission.CHANGES_REQUEST);

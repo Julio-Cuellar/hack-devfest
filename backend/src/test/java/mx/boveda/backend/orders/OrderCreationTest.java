@@ -108,12 +108,12 @@ class OrderCreationTest extends OrderTestBase {
     }
 
     @Test
-    void ownerCanCreateOrdersBecauseTheOwnerHasAllFunctionPermissions() throws Exception {
+    void ownerCannotCreateOrders() throws Exception {
         mvc.perform(post("/api/orders").with(owner()).contentType(MediaType.APPLICATION_JSON)
                         .content(createBody(supplier.getId(), "1500.00", REGISTERED)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isForbidden());
 
-        org.assertj.core.api.Assertions.assertThat(orders.count()).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(orders.count()).isZero();
         verifyNoInteractions(gateway);
     }
 }
