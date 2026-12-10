@@ -29,7 +29,7 @@ Future<void> main() async {
   final acct = ApiClient(baseUrl: url, token: env['ACCOUNTANT_TOKEN'] ?? '');
 
   final me = await owner.me();
-  _check('me dueño', me.role == 'owner' && me.permissions.requestReview);
+  _check('me dueño (también puede crear órdenes)', me.role == 'owner' && me.permissions.requestReview && me.permissions.createOrder);
   final meC = await acct.me();
   _check('me contador', meC.role == 'accountant' && meC.permissions.createOrder);
   final integ = await owner.integration();
@@ -49,9 +49,10 @@ Future<void> main() async {
 
   final e403 = await _espera(() => acct.review(b.first.id));
   _check('contador no puede revisar (403)', e403?.statusCode == 403);
-  final e403b = await _espera(() => owner.createOrder(
-      supplierId: sup.id, amount: '1.00', requestedDestination: sup.registeredDestination));
-  _check('dueño no puede crear (403)', e403b?.statusCode == 403);
+  // Contrato «alta por el dueño»: el dueño también puede crear órdenes (antes daba 403).
+  final ordDueno = await owner.createOrder(
+      supplierId: sup.id, amount: '1.00', requestedDestination: sup.registeredDestination);
+  _check('dueño crea una orden con destino coincidente => pending', ordDueno.status == 'pending', ordDueno.status);
 
   final e422 = await _espera(() => acct.createOrder(supplierId: sup.id, amount: '', requestedDestination: ''));
   _check('422 con campos', e422?.statusCode == 422 && e422!.fields.isNotEmpty, e422?.fields.keys.join(',') ?? '');
@@ -243,6 +244,50 @@ Future<void> main() async {
   _check('mt: el contador quitado pierde la sesión (401)', eCtTras?.statusCode == 401);
   final eLoginCt = await _espera(() => anonMt.login(email: correoCt, password: claveMt));
   _check('mt: el contador quitado no puede volver a entrar (401)', eLoginCt?.statusCode == 401);
+  // --- Alta por el dueño: proveedor, verificación y órdenes sin pasar por el contador ---
+  final destDueno = '0x7A${'${marca}D'.padLeft(38, '0')}';
+  final altaDueno = await apiA.createSupplier(
+      name: 'Prov Dueño $marca',
+      network: 'EVM · red de prueba (por confirmar)',
+      asset: 'USDC (prueba)',
+      registeredDestination: destDueno);
+  final provDueno = altaDueno.supplier;
+  _check('dueño: el alta queda pending_verification',
+      provDueno.status == 'pending_verification' && !provDueno.isVerified, provDueno.status);
+  final eOrdSinVer = await _espera(() => apiA.createOrder(
+      supplierId: provDueno.id, amount: '5.00', requestedDestination: destDueno));
+  _check('dueño: orden con su proveedor sin verificar da 422 en supplierId',
+      eOrdSinVer?.statusCode == 422 && eOrdSinVer!.fields.containsKey('supplierId'), eOrdSinVer?.message ?? 'sin error');
+  final verDueno = (await apiA.verifySupplier(provDueno.id)).supplier;
+  _check('dueño: verifica a su proveedor', verDueno.status == 'verified' && verDueno.isVerified, verDueno.status);
+
+  final ordOk = await apiA.createOrder(supplierId: provDueno.id, amount: '12.00', requestedDestination: destDueno);
+  _check('dueño: orden con destino coincidente => pending', ordOk.status == 'pending', ordOk.status);
+  final destAlterado = '${destDueno.substring(0, destDueno.length - 1)}${destDueno.endsWith('0') ? '1' : '0'}';
+  final ordBlk = await apiA.createOrder(supplierId: provDueno.id, amount: '13.00', requestedDestination: destAlterado);
+  _check('dueño: orden con destino alterado => blocked con motivo',
+      ordBlk.status == 'blocked' && (ordBlk.reason ?? '').isNotEmpty, '${ordBlk.status} · ${ordBlk.reason}');
+  final detBlk = await apiA.order(ordBlk.id);
+  _check('dueño: la orden bloqueada conserva ambos destinos (el registrado viene del catálogo)',
+      detBlk.destinationsDiffer &&
+          detBlk.registeredDestinationSnapshot.toLowerCase() == destDueno.toLowerCase() &&
+          detBlk.requestedDestination.toLowerCase() == destAlterado.toLowerCase());
+  final eRevBlk = await _espera(() => apiA.review(ordBlk.id));
+  _check('dueño: pedir revisión de la bloqueada da 409', eRevBlk?.statusCode == 409, eRevBlk?.message ?? 'sin error');
+  final eCambioDueno = await _espera(() => apiA.requestDestinationChange(
+      provDueno.id, newDestination: '0x7A${'${marca}E'.padLeft(38, '0')}', reason: 'Prueba'));
+  _check('dueño: pedir cambio de destino sigue siendo del contador (403)', eCambioDueno?.statusCode == 403,
+      eCambioDueno?.message ?? 'sin error');
+
+  // La empresa B no ve nada de esto.
+  _check('mt: B no ve el proveedor del dueño A', !(await apiB.suppliers()).any((p) => p.id == provDueno.id));
+  _check('mt: B no ve las órdenes del dueño A',
+      !(await apiB.orders()).any((o) => o.id == ordOk.id || o.id == ordBlk.id));
+  final e404ProvDueno = await _espera(() => apiB.supplier(provDueno.id));
+  _check('mt: B lee el proveedor del dueño A y recibe 404', e404ProvDueno?.statusCode == 404);
+  final e404OrdDueno = await _espera(() => apiB.order(ordBlk.id));
+  _check('mt: B lee la orden del dueño A y recibe 404', e404OrdDueno?.statusCode == 404);
+
   // Login y cierre de sesión con las credenciales del dueño A.
   final correoA = 'mt-a-${marca.toLowerCase()}@empresa.mx';
   final eMal = await _espera(() => anonMt.login(email: correoA, password: 'otra-clave-123'));
