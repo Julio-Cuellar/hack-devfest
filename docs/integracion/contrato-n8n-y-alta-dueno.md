@@ -16,7 +16,7 @@ Sin cambios: verificar/rechazar proveedor, rechazar orden y **pedir revisión** 
 
 ## B. El asesor de crédito corre en n8n
 
-Cadena: **app → backend Spring (`/api/advisor/*`) → n8n (webhook) → Anthropic**. El teléfono nunca habla con n8n. La clave de Anthropic vive **solo en una credencial de n8n que el usuario pega en la interfaz de n8n**. Nadie, agente incluido, lee `~/Clave API Clara.txt` ni escribe esa clave en archivos, variables, registros o commits.
+Cadena: **app → backend Spring (`/api/advisor/*`) → n8n (webhook) → Anthropic**. El teléfono nunca habla con n8n. La clave de Anthropic vive **solo en una credencial de n8n que el usuario pega en la interfaz de n8n**. Nadie, agente incluido, lee los archivos locales de claves del usuario ni escribe esa clave en archivos, variables, registros o commits.
 
 ### Backend (`ADVISOR_MODE=n8n`)
 - `boveda.advisor.mode=n8n`; `boveda.advisor.n8n.url` (env `ADVISOR_N8N_URL`, defecto `http://127.0.0.1:5678`); `boveda.advisor.n8n.secret` (env `ADVISOR_N8N_SECRET`, obligatorio en este modo: sin él el servidor no arranca, no hay valor por defecto).
