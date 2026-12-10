@@ -9,6 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.util.List;
+import java.util.UUID;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import mx.boveda.backend.auth.AuthSession;
 import mx.boveda.backend.auth.AppUser;
 import mx.boveda.backend.auth.AuthSessionRepository;
 import mx.boveda.backend.auth.SessionTokens;
@@ -23,13 +27,16 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
     private final String accountantToken;
     private final AuthSessionRepository sessions;
     private final Clock clock;
+    private final JwtService jwt;
+    @PersistenceContext private EntityManager entityManager;
 
     public BearerTokenAuthenticationFilter(String ownerToken, String accountantToken,
-                                           AuthSessionRepository sessions, Clock clock) {
+                                           AuthSessionRepository sessions, Clock clock, JwtService jwt) {
         this.ownerToken = ownerToken;
         this.accountantToken = accountantToken;
         this.sessions = sessions;
         this.clock = clock;
+        this.jwt = jwt;
     }
 
     @Override
@@ -46,6 +53,8 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
                             List.of(new SimpleGrantedAuthority(role.authority())));
                     auth.setDetails(TenantContext.demo(role));
                     SecurityContextHolder.getContext().setAuthentication(auth);
+                } else if (candidate.chars().filter(c -> c == '.').count() == 2) {
+                    authenticateJwt(candidate);
                 } else if (candidate.startsWith(SessionTokens.PREFIX)) {
                     sessions.findByTokenHash(SessionTokens.hash(candidate))
                             .filter(session -> session.isActive(clock.instant()))
@@ -61,6 +70,24 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
             }
         }
         chain.doFilter(request, response);
+    }
+
+    private void authenticateJwt(String token) {
+        try {
+            JwtService.Claims claims = jwt.verify(token);
+            AuthSession session = entityManager.createQuery(
+                            "select s from AuthSession s join fetch s.user where s.id = :id", AuthSession.class)
+                    .setParameter("id", claims.sessionId()).getResultList().stream().findFirst().orElse(null);
+            if (session == null || !session.isActive(clock.instant())) return;
+            AppUser user = session.getUser();
+            if (!user.isActive() || !user.getId().equals(claims.subject())) return;
+            var auth = new UsernamePasswordAuthenticationToken(user.getRole().value(), null,
+                    List.of(new SimpleGrantedAuthority(user.getRole().authority())));
+            auth.setDetails(new SessionDetails(user, session.getId()));
+            SecurityContextHolder.getContext().setAuthentication(auth);
+        } catch (JwtService.InvalidTokenException | IllegalArgumentException invalid) {
+            // Invalid bearer credentials are rejected by the configured authentication entry point.
+        }
     }
 
     static boolean matches(String candidate, String configured) {

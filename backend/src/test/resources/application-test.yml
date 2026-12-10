@@ -1,0 +1,3 @@
+boveda:
+  auth:
+    jwt-secret: synthetic-test-jwt-secret-0123456789abcdef

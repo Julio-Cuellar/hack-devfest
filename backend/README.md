@@ -61,9 +61,12 @@ La API del asesor no persiste mensajes, imágenes ni respuestas, y no los regist
 - Mostrar `integration.label` tal cual. «Revisión solicitada» solo con `status = review_requested`.
 - La semilla crea las órdenes con ids aleatorios: el front debe leer la lista, no asumir ids fijos.
 
-## Autenticación
+## Multiempresa y JWT
 
-- `POST /api/auth/register` crea una cuenta y devuelve una sesión opaca; `POST /api/auth/login` inicia una sesión adicional. Cualquier persona puede registrarse como contador o como dueño, sin código de invitación.
-- El correo se normaliza a minúsculas. Las contraseñas se guardan con BCrypt y nunca se devuelven. Tras cinco intentos fallidos seguidos, el correo queda bloqueado durante el periodo configurado; el error `too_many_attempts` incluye `Retry-After`.
-- `AUTH_SESSION_TTL` configura la vigencia de sesión (por defecto `12h`), `AUTH_MAX_FAILED_ATTEMPTS` configura el máximo de fallos (por defecto `5`) y `AUTH_LOCKOUT` la duración del bloqueo (por defecto `15m`).
-- Limitaciones de esta entrega: el límite de intentos vive en memoria por proceso; no hay verificación de correo, recuperación ni cambio de contraseña.
+- Configura `AUTH_JWT_SECRET` con al menos 32 bytes antes de arrancar. El servidor se niega a iniciar si falta o es demasiado corta. `AUTH_SESSION_TTL` define la vigencia (12 h por defecto). No guardes el secreto en el repositorio ni en logs.
+- `POST /api/auth/register`: sin `inviteCode` crea una organización y una cuenta dueña. Para registrar un contador se necesita el código emitido por su dueño; el correo debe coincidir con la invitación. La invitación se consume al registrarse y solo se almacena su hash.
+- `POST /api/auth/login` inicia una sesión adicional. Las respuestas entregan JWT HS256, organización y permisos. `GET /api/me` devuelve los permisos actuales de la base. Las sesiones revocadas y usuarios deshabilitados dejan de autenticar de inmediato. Se siguen aceptando tokens opacos `bvs_` emitidos antes de esta versión hasta su vencimiento; los tokens demo conservan su comportamiento.
+- Equipo (solo dueño): `POST /api/team/invitations`, `GET /api/team`, `PUT /api/team/members/{id}/permissions`, `DELETE /api/team/members/{id}` y `DELETE /api/team/invitations/{id}`. El código se devuelve una vez al crearlo y la invitación vence a los siete días. Quitar a un contador revoca sus sesiones.
+- Los recursos del equipo se limitan a la organización autenticada. Un identificador ajeno responde 404. Un contador recibe 403 en las rutas de equipo. Los permisos desconocidos se reportan como 422.
+- El correo se normaliza a minúsculas y las contraseñas se guardan con BCrypt. Tras cinco intentos fallidos el correo se bloquea durante el periodo configurado; el error `too_many_attempts` incluye `Retry-After`. `AUTH_MAX_FAILED_ATTEMPTS` y `AUTH_LOCKOUT` ajustan esos valores.
+- Limitaciones: el límite de intentos vive en memoria por proceso; no hay verificación de correo, recuperación ni cambio de contraseña.
