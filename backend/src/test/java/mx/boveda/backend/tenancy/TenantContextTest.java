@@ -90,4 +90,19 @@ class TenantContextTest {
         SecurityContextHolder.getContext().setAuthentication(auth);
         assertThat(CurrentTenant.get().organizationId()).isEqualTo(Organization.DEMO_ID);
     }
+
+    @Test
+    void requireAllowsAGrantedPermissionAndRefusesAMissingOneWith403() {
+        var auth = new UsernamePasswordAuthenticationToken("accountant", null);
+        auth.setDetails(new TenantContext(UUID.randomUUID(), UUID.randomUUID(), Role.ACCOUNTANT,
+                EnumSet.of(Permission.ORDERS_READ)));
+        SecurityContextHolder.getContext().setAuthentication(auth);
+
+        assertThat(CurrentTenant.require(Permission.ORDERS_READ).has(Permission.ORDERS_READ)).isTrue();
+        assertThatThrownBy(() -> CurrentTenant.require(Permission.ORDERS_CREATE))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.status().value()).isEqualTo(403);
+                    assertThat(e.getMessage()).isEqualTo("No tienes permiso para esta acción.");
+                });
+    }
 }

@@ -1,6 +1,7 @@
 package mx.boveda.backend.security;
 
 import mx.boveda.backend.common.ApiException;
+import mx.boveda.backend.tenancy.Permission;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -22,5 +23,14 @@ public final class CurrentTenant {
             }
         }
         throw ApiException.unauthorized("Se requiere autenticación.");
+    }
+
+    /** Exige un permiso por función. El dueño siempre lo tiene. Sin él: 403 con mensaje fijo. */
+    public static TenantContext require(Permission permission) {
+        TenantContext tenant = get();
+        if (!tenant.has(permission)) {
+            throw ApiException.forbidden("No tienes permiso para esta acción.");
+        }
+        return tenant;
     }
 }

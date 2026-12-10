@@ -22,7 +22,8 @@ Estado: **propuesta para aprobación del equipo** (AGENTS.md: cambia esquema de 
 | `Organization`, `OrganizationRepository` | `tenancy/` |
 | `TeamInvitation`, `TeamInvitationRepository` (esquema `team_invitations`) | `team/` |
 | `AppUser`: `organizationId`, permisos, `disabledAt`, `effectivePermissions()`, `isActive()`, `changePermissions`, `disable`, `assignOrganization` | `auth/` |
-| `TenantContext`, `CurrentTenant` | `security/` |
+| `TenantContext`, `CurrentTenant` (`get()` y `require(Permission)`, este último da 403 «No tienes permiso para esta acción.») | `security/` |
+| `TenantFixtures.bearer(...)`: crea usuario y sesión de cualquier organización y devuelve el Bearer para pruebas de aislamiento | `src/test/.../support/` |
 | Filtro: tokens demo y sesiones adjuntan `TenantContext`; un usuario deshabilitado no autentica | `security/` |
 | `GET /api/me` añade `organizationId` y `grants` | `security/MeController` |
 
