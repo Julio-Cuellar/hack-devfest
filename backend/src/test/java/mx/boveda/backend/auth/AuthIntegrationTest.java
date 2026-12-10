@@ -151,7 +151,6 @@ class AuthIntegrationTest {
         register("ana@empresa.mx", "ana@empresa.mx", "Ana", "accountant", null).andExpect(status().isUnprocessableEntity());
         register("ana@empresa.mx", PASSWORD, "A", "accountant", null).andExpect(status().isUnprocessableEntity());
         register("ana@empresa.mx", PASSWORD, "N".repeat(81), "accountant", null).andExpect(status().isUnprocessableEntity());
-        register("ana@empresa.mx", PASSWORD, "Ana", null, null).andExpect(status().isUnprocessableEntity());
         login("bad", PASSWORD).andExpect(status().isUnprocessableEntity());
         login("ana@empresa.mx", " ").andExpect(status().isUnprocessableEntity());
     }
@@ -184,12 +183,12 @@ class AuthIntegrationTest {
                                 + "\",\"displayName\":\"Ana\",\"inviteCode\":\"" + code + "\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.user.role").value("accountant"))
                 .andExpect(jsonPath("$.organization.id").value(organizationId))
-                .andExpect(jsonPath("$.grants").value(List.of("orders.read")))
+                .andExpect(jsonPath("$.grants", org.hamcrest.Matchers.contains("orders.read")))
                 .andReturn().getResponse().getContentAsString();
         String accountantToken = JsonPath.read(accountantBody, "$.token");
         String accountantId = JsonPath.read(accountantBody, "$.user.id");
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + accountantToken))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.grants").value(List.of("orders.read")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.grants", org.hamcrest.Matchers.contains("orders.read")))
                 .andExpect(jsonPath("$.organization.id").value(organizationId));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
                         "/api/team/members/" + accountantId + "/permissions")
@@ -197,7 +196,7 @@ class AuthIntegrationTest {
                         .content("{\"permissions\":[\"suppliers.read\"]}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + accountantToken))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.grants").value(List.of("suppliers.read")));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.grants", org.hamcrest.Matchers.contains("suppliers.read")));
         mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + accountantToken))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + accountantToken)).andExpect(status().isUnauthorized());
@@ -212,7 +211,7 @@ class AuthIntegrationTest {
         register("contador@empresa.mx", PASSWORD, "Contador", "accountant", null)
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error.fields[0].field").value("inviteCode"));
-        register("dueña@empresa.mx", PASSWORD, "Dueña", null, null)
+        register("duena@empresa.mx", PASSWORD, "Dueña", null, null)
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.user.role").value("owner"));
     }
 

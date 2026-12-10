@@ -77,7 +77,7 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
             JwtService.Claims claims = jwt.verify(token);
             AuthSession session = entityManager.createQuery(
                             "select s from AuthSession s join fetch s.user where s.id = :id", AuthSession.class)
-                    .setParameter("id", claims.sessionId()).getResultStream().findFirst().orElse(null);
+                    .setParameter("id", claims.sessionId()).getResultList().stream().findFirst().orElse(null);
             if (session == null || !session.isActive(clock.instant())) return;
             AppUser user = session.getUser();
             if (!user.isActive() || !user.getId().equals(claims.subject())) return;
