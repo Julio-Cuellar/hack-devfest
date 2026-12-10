@@ -45,7 +45,7 @@ class SecurityIntegrationTest {
     @Test void ownerAndAccountantSeeExactPermissions() throws Exception {
         mvc.perform(get("/api/me").header("Authorization", "Bearer synthetic-owner-token"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("owner"))
-                .andExpect(jsonPath("$.permissions.createOrder").value(false))
+                .andExpect(jsonPath("$.permissions.createOrder").value(true))
                 .andExpect(jsonPath("$.permissions.rejectOrder").value(true))
                 .andExpect(jsonPath("$.permissions.requestReview").value(true));
         mvc.perform(get("/api/me").header("Authorization", "Bearer synthetic-accountant-token"))

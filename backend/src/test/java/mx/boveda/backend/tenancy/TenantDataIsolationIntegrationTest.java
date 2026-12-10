@@ -116,7 +116,7 @@ class TenantDataIsolationIntegrationTest {
     }
 
     @Test void crossTenantOrderCreationAndDestinationChangeAreNotFound() throws Exception {
-        mvc.perform(post("/api/orders").header("Authorization", accountantB).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/orders").header("Authorization", ownerB()).contentType(MediaType.APPLICATION_JSON)
                         .content(orderBody(supplierA.getId())))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.error.message").value("Proveedor no encontrado."));
         mvc.perform(post("/api/suppliers/" + supplierA.getId() + "/destination-changes")
@@ -189,4 +189,5 @@ class TenantDataIsolationIntegrationTest {
     private static String orderBody(UUID supplierId) {
         return "{\"supplierId\":\"" + supplierId + "\",\"amount\":\"1.00\",\"requestedDestination\":\"" + ADDRESS + "\"}";
     }
+
 }
