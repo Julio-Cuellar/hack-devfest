@@ -39,7 +39,7 @@ public class AuthController {
     private RegisterRequest parseRegister(String body) {
         JsonNode node = parse(body);
         return new RegisterRequest(text(node, "email"), text(node, "password"), text(node, "displayName"),
-                text(node, "role"));
+                text(node, "role"), text(node, "inviteCode"));
     }
 
     private LoginRequest parseLogin(String body) {

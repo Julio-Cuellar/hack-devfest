@@ -45,6 +45,7 @@ boveda:
     max-image-bytes: ${ADVISOR_MAX_IMAGE_BYTES:4194304}
     timeout: ${ADVISOR_TIMEOUT:30s}
   auth:
+    jwt-secret: ${AUTH_JWT_SECRET:}
     # Tiempo de vida de una sesión (se acepta 12h, 30m, etc.)
     session-ttl: ${AUTH_SESSION_TTL:12h}
     # Intentos fallidos de inicio de sesión por correo antes de bloquear, y duración del bloqueo
