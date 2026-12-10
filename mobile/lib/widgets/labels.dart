@@ -49,3 +49,18 @@ String formatDate(DateTime d) {
   return '${two(l.day)}/${two(l.month)}/${l.year} '
       '${two(l.hour)}:${two(l.minute)}:${two(l.second)}';
 }
+
+/// Solo la fecha (día/mes/año) en hora local.
+String formatDay(DateTime d) {
+  final l = d.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(l.day)}/${two(l.month)}/${l.year}';
+}
+
+String invitationStatusLabel(String status) => switch (status) {
+  'pending' => 'Pendiente',
+  'accepted' => 'Aceptada',
+  'revoked' => 'Revocada',
+  'expired' => 'Vencida',
+  _ => status,
+};

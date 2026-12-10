@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:boveda_proto/api_client.dart';
+import 'package:boveda_proto/grants.dart';
 import 'package:boveda_proto/models.dart';
 import 'package:boveda_proto/screens/orders_screen.dart';
 import 'package:flutter/material.dart';
@@ -65,13 +66,14 @@ class FakeApi extends Fake implements ApiClient {
   Future<Order> order(String id) async => list.firstWhere((o) => o.id == id);
 }
 
-const _session = Session(
+final _session = Session(
   role: 'accountant',
-  permissions: Permissions(
+  permissions: const Permissions(
     createOrder: true,
     rejectOrder: false,
     requestReview: false,
   ),
+  grants: Grants.all.toSet(),
 );
 
 Future<void> _show(

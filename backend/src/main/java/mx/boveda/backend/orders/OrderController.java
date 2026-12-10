@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import mx.boveda.backend.common.ApiException;
+import mx.boveda.backend.security.CurrentTenant;
+import mx.boveda.backend.tenancy.Permission;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,18 +31,21 @@ public class OrderController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ACCOUNTANT')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ACCOUNTANT')")
     public OrderResponse create(@RequestBody(required = false) CreateOrderRequest request) {
+        CurrentTenant.require(Permission.ORDERS_CREATE);
         return service.create(request == null ? new CreateOrderRequest(null, null, null) : request);
     }
 
     @GetMapping
     public Map<String, List<OrderResponse>> list() {
+        CurrentTenant.require(Permission.ORDERS_READ);
         return Map.of("items", service.list());
     }
 
     @GetMapping("/{id}")
     public OrderResponse detail(@PathVariable String id) {
+        CurrentTenant.require(Permission.ORDERS_READ);
         return service.detail(parseId(id));
     }
 

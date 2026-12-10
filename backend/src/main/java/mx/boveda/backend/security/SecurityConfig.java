@@ -21,6 +21,7 @@ import mx.boveda.backend.auth.AuthSessionRepository;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Esqueleto. El agente de plataforma lo completa con el filtro de token Bearer, los manejadores JSON de
@@ -34,8 +35,15 @@ public class SecurityConfig {
     BearerTokenAuthenticationFilter bearerTokenAuthenticationFilter(
             @Value("${boveda.security.owner-token:}") String ownerToken,
             @Value("${boveda.security.accountant-token:}") String accountantToken,
-            AuthSessionRepository sessions, Clock authClock) {
-        return new BearerTokenAuthenticationFilter(ownerToken, accountantToken, sessions, authClock);
+            AuthSessionRepository sessions, Clock authClock, JwtService jwt) {
+        return new BearerTokenAuthenticationFilter(ownerToken, accountantToken, sessions, authClock, jwt);
+    }
+
+    @Bean
+    JwtService jwtService(@Value("${boveda.auth.jwt-secret:}") String secret,
+                          @Value("${boveda.auth.session-ttl:12h}") java.time.Duration ttl,
+                          Clock authClock, ObjectMapper mapper) {
+        return new JwtService(secret, authClock, ttl, mapper);
     }
 
     @Bean
@@ -63,7 +71,7 @@ public class SecurityConfig {
             @Value("${boveda.cors.origin:http://localhost:5173}") String origins) {
         var cors = new org.springframework.web.cors.CorsConfiguration();
         cors.setAllowedOrigins(Arrays.stream(origins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList());
-        cors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         cors.setAllowCredentials(false);
         var source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();

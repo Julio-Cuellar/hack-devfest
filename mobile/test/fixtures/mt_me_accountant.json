@@ -1,0 +1,1 @@
+{"role":"accountant","permissions":{"requestReview":false,"createOrder":true,"rejectOrder":false},"user":{"id":"u-acct","email":"ana@empresa.mx","displayName":"Ana Pérez","role":"accountant"},"organizationId":"11111111-aaaa-bbbb-cccc-000000000001","grants":["suppliers.read","orders.read"]}

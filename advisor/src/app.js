@@ -17,7 +17,7 @@ const CONFIG = require('../config/config.js');
 function resp(status, body) { return { status, body }; }
 function err(fields) { return resp(400, { error: { code: 'validation_failed', message: 'Revisa los datos enviados.', fields } }); }
 function decimal(x) { return (typeof x === 'string' || typeof x === 'number') && /^\d+(?:\.\d{1,2})?$/.test(String(x)); }
-function validB64(x) { return typeof x === 'string' && x.length > 0 && x.length % 4 === 0 && /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(x) && Buffer.from(x, 'base64').toString('base64') === x; }
+function validB64(x) { return typeof x === 'string' && x.length > 0 && x.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(x) && Buffer.from(x, 'base64').toString('base64') === x; }
 // Los campos opcionales con null (p. ej. los manda la puerta Spring) equivalen a ausentes.
 function withoutNulls(b) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return b;

@@ -27,12 +27,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameFocus = FocusNode();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
-  String _role = 'accountant';
+  final _inviteCode = TextEditingController();
+  final _inviteFocus = FocusNode();
+  // 'create': crear mi empresa (dueño); 'join': unirme con un código.
+  String _mode = 'create';
   Map<String, String> _fieldErrors = {};
   String? _error;
   bool _sending = false;
   bool _showPassword = false;
-
 
   @override
   void initState() {
@@ -53,6 +55,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _inviteCode.dispose();
+    _inviteFocus.dispose();
     _nameFocus.dispose();
     _emailFocus.dispose();
     _passwordFocus.dispose();
@@ -74,6 +78,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (emailError != null) errors['email'] = emailError;
     final problems = passwordProblems(_password.text, email: _email.text);
     if (problems.isNotEmpty) errors['password'] = problems.first;
+    if (_joining && _inviteCode.text.trim().isEmpty) {
+      errors['inviteCode'] = 'Escribe tu código de invitación.';
+    }
     if (errors.isNotEmpty) {
       setState(() {
         _fieldErrors = errors;
@@ -83,6 +90,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ('displayName', _nameFocus),
         ('email', _emailFocus),
         ('password', _passwordFocus),
+        ('inviteCode', _inviteFocus),
       ].firstWhere((e) => errors.containsKey(e.$1));
       first.$2.requestFocus();
       return;
@@ -98,7 +106,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _email.text.trim(),
         password: _password.text,
         displayName: _name.text.trim(),
-        role: _role,
+        // El código nunca se escribe en avisos ni se envía al crear empresa.
+        inviteCode: _joining ? _inviteCode.text.trim() : null,
       );
       widget.onAuthenticated(session);
       if (!mounted) return;
@@ -109,7 +118,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'displayName',
         'email',
         'password',
-        'role',
+        if (_joining) 'inviteCode',
       };
       final fields = {
         for (final entry in e.fields.entries)
@@ -130,6 +139,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
     }
   }
+
+  bool get _joining => _mode == 'join';
 
   InputDecoration _decoration(String label, String field, {Widget? suffix}) =>
       InputDecoration(
@@ -191,7 +202,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: _decoration('Correo electrónico', 'email'),
                       ),
                       const SizedBox(height: 16),
-                      Text('Rol', style: theme.textTheme.labelLarge),
+                      Text(
+                        '¿Cómo quieres empezar?',
+                        style: theme.textTheme.labelLarge,
+                      ),
                       const SizedBox(height: 8),
                       SegmentedButton<String>(
                         style: SegmentedButton.styleFrom(
@@ -200,29 +214,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         showSelectedIcon: false,
                         segments: const [
                           ButtonSegment(
-                            value: 'accountant',
-                            label: Text('Contador'),
+                            value: 'create',
+                            label: Text(
+                              'Crear mi empresa',
+                              textAlign: TextAlign.center,
+                            ),
                           ),
-                          ButtonSegment(value: 'owner', label: Text('Dueño')),
+                          ButtonSegment(
+                            value: 'join',
+                            label: Text(
+                              'Unirme con un código',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
                         ],
-                        selected: {_role},
+                        selected: {_mode},
                         onSelectionChanged: _sending
                             ? null
                             : (s) => setState(() {
-                                _role = s.first;
-                                _fieldErrors = {..._fieldErrors}..remove('role');
+                                _mode = s.first;
+                                _fieldErrors = {..._fieldErrors}
+                                  ..remove('inviteCode');
                               }),
                       ),
-                      if (_fieldErrors['role'] != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6, left: 12),
-                          child: Text(
-                            _fieldErrors['role']!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.error,
-                            ),
+                      if (_joining) ...[
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _inviteCode,
+                          focusNode: _inviteFocus,
+                          enabled: !_sending,
+                          keyboardType: TextInputType.visiblePassword,
+                          textInputAction: TextInputAction.next,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          onChanged: (_) => _clearFieldError('inviteCode'),
+                          onFieldSubmitted: (_) =>
+                              _passwordFocus.requestFocus(),
+                          decoration: _decoration(
+                            'Código de invitación',
+                            'inviteCode',
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Usa el correo al que te llegó la invitación.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _password,
@@ -257,7 +295,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 20),
                 Semantics(
                   button: true,
-                  label: _sending ? 'Creando cuenta…' : 'Crear cuenta',
+                  label: _sending
+                      ? 'Creando cuenta…'
+                      : (_joining ? 'Unirme al equipo' : 'Crear cuenta'),
                   excludeSemantics: true,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
@@ -270,7 +310,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Crear cuenta'),
+                        : Text(_joining ? 'Unirme al equipo' : 'Crear cuenta'),
                   ),
                 ),
               ],

@@ -19,25 +19,52 @@ const _maxPhotoBytes = 4 * 1024 * 1024;
 const _maxContext = 10;
 const _maxTextLength = 2000;
 
+/// Texto del servidor cuando el asesor no está conectado.
+const _pendingLabel = 'Asesor pendiente de conexión';
+
+/// Los tres estados que la persona distingue (más los transitorios).
+enum _Mode {
+  /// Aún se consulta `GET /api/advisor/status`.
+  checking,
+
+  /// No se pudo leer el estado (red, sesión...): se puede reintentar.
+  unknown,
+
+  /// Sin conexión con el asesor (`not_connected` o 503).
+  notConnected,
+
+  /// Conectado sin modelo: solo formularios guiados.
+  formOnly,
+
+  /// Conectado con modelo: formularios, texto libre y foto.
+  full,
+}
+
 /// Mensaje de la conversación (solo en memoria; nada se persiste).
 class _Msg {
   _Msg.user(this.text, {this.image})
     : fromUser = true,
       reply = null,
+      retry = null,
       isError = false;
   _Msg.advisor(AdvisorReply r)
     : fromUser = false,
       text = r.text,
       reply = r,
       image = null,
+      retry = null,
       isError = false;
-  _Msg.error(this.text)
+  _Msg.error(this.text, {this.retry})
     : fromUser = false,
       reply = null,
       image = null,
       isError = true;
 
   final bool fromUser;
+
+  /// Solo en errores que pueden pasar solos (sin conexión, 5xx): repite la
+  /// misma consulta sin volver a mostrar la burbuja de la persona.
+  final Future<void> Function()? retry;
   final String text;
   final Uint8List? image;
   final AdvisorReply? reply;
@@ -69,9 +96,20 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
   List<String> _context = []; // textos de la persona desde la última respuesta
   AdvisorStatus? _status;
   String? _statusError;
+  bool _statusNotConnected = false; // el propio estado respondió 503
   bool _sending = false;
 
-  bool get _llm => _status?.llm ?? false;
+  _Mode get _mode {
+    final s = _status;
+    if (s != null) {
+      if (!s.connected) return _Mode.notConnected;
+      return s.llm ? _Mode.full : _Mode.formOnly;
+    }
+    if (_statusNotConnected) return _Mode.notConnected;
+    return _statusError != null ? _Mode.unknown : _Mode.checking;
+  }
+
+  bool get _llm => _mode == _Mode.full;
   bool get _hasText => _input.text.trim().isNotEmpty;
 
   @override
@@ -89,14 +127,22 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
   }
 
   Future<void> _loadStatus() async {
-    setState(() => _statusError = null);
+    setState(() {
+      _statusError = null;
+      _statusNotConnected = false;
+    });
     try {
       final s = await widget.api.advisorStatus();
       if (!mounted) return;
       setState(() => _status = s);
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _statusError = e.message);
+      setState(() {
+        // 503: el servidor no alcanza al asesor; no es un fallo de la red.
+        _statusNotConnected = e.statusCode == 503;
+        _status = null;
+        _statusError = e.message;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() => _statusError = 'No se pudo consultar el estado.');
@@ -117,7 +163,7 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
   /// Un único punto de envío: guardián de doble toque, burbuja de la persona,
   /// respuesta o error. [addToContext] es el texto que se acumula en el caso.
   Future<void> _ask({
-    required _Msg bubble,
+    _Msg? bubble,
     String? addToContext,
     required Future<AdvisorReply> Function(List<String> context) call,
   }) async {
@@ -126,9 +172,11 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
     if (context.length > _maxContext) {
       context = context.sublist(context.length - _maxContext);
     }
+    // Al reintentar no hay burbuja nueva: la de la persona ya está en pantalla.
+    Future<void> again() => _ask(addToContext: addToContext, call: call);
     setState(() {
       _sending = true;
-      _messages.add(bubble);
+      if (bubble != null) _messages.add(bubble);
     });
     _scrollToEnd();
     try {
@@ -139,13 +187,27 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
         // clarify: el caso sigue abierto; answer: se cierra y se reinicia.
         _context = reply.needsClarification ? context : [];
       });
+      // Si el estado era «sin conexión» y la consulta ya funciona, se pone al día.
+      if (_mode == _Mode.notConnected || _mode == _Mode.unknown) {
+        _loadStatus();
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _messages.add(_Msg.error(e.message)));
+      final transient = e.statusCode == 0 || e.statusCode >= 500;
+      setState(
+        () => _messages.add(
+          _Msg.error(
+            e.statusCode == 503 ? _pendingLabel : e.message,
+            retry: transient ? again : null,
+          ),
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
       setState(
-        () => _messages.add(_Msg.error('No se pudo completar la consulta.')),
+        () => _messages.add(
+          _Msg.error('No se pudo completar la consulta.', retry: again),
+        ),
       );
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -279,6 +341,14 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
     } catch (_) {}
   }
 
+  /// Repite la consulta que falló, quitando antes el aviso de error.
+  Future<void> _retry(_Msg m) async {
+    final retry = m.retry;
+    if (retry == null || _sending) return;
+    setState(() => _messages.remove(m));
+    await retry();
+  }
+
   void _reset() {
     setState(() {
       _messages.clear();
@@ -303,6 +373,7 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
         child: Column(
           children: [
             _StatusBand(
+              mode: _mode,
               status: _status,
               error: _statusError,
               onRetry: _loadStatus,
@@ -316,9 +387,9 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
                     onStore: _openStore,
                     onLoan: _openLoan,
                     onCollection: () => _sendForm(AdvisorForm.collection()),
-                    enabled: !_sending,
+                    enabled: !_sending && _mode != _Mode.notConnected,
                   ),
-                  if (_status != null && !_status!.llm)
+                  if (_mode == _Mode.formOnly)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
@@ -326,8 +397,19 @@ class _AdvisorScreenState extends State<AdvisorScreen> {
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),
+                  if (_mode == _Mode.notConnected)
+                    _NotConnectedNote(onRetry: _loadStatus),
                   const SizedBox(height: 8),
-                  for (final m in _messages) _Bubble(msg: m),
+                  for (final m in _messages)
+                    _Bubble(
+                      msg: m,
+                      onRetry:
+                          m.retry != null &&
+                              !_sending &&
+                              identical(m, _messages.last)
+                          ? () => _retry(m)
+                          : null,
+                    ),
                   if (_sending) const _Bubble(thinking: true),
                 ],
               ),
@@ -389,11 +471,13 @@ String _summary(AdvisorForm form) {
 
 class _StatusBand extends StatelessWidget {
   const _StatusBand({
+    required this.mode,
     required this.status,
     required this.error,
     required this.onRetry,
   });
 
+  final _Mode mode;
   final AdvisorStatus? status;
   final String? error;
   final VoidCallback onRetry;
@@ -401,14 +485,13 @@ class _StatusBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final String title;
-    if (status != null) {
-      title = status!.label; // tal cual lo devuelve el servidor
-    } else if (error != null) {
-      title = 'Asesor no disponible: $error';
-    } else {
-      title = 'Consultando asesor…';
-    }
+    final String title = switch (mode) {
+      // El texto lo decide el servidor; sin él, el fijo del contrato.
+      _Mode.notConnected => status?.label ?? _pendingLabel,
+      _Mode.formOnly || _Mode.full => status!.label,
+      _Mode.unknown => 'Asesor no disponible: $error',
+      _Mode.checking => 'Consultando asesor…',
+    };
     final style = TextStyle(color: scheme.onSecondaryContainer);
     return Container(
       width: double.infinity,
@@ -425,7 +508,7 @@ class _StatusBand extends StatelessWidget {
                   style: style.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
-              if (error != null && status == null)
+              if (mode == _Mode.unknown)
                 IconButton(
                   icon: const Icon(Icons.refresh),
                   tooltip: 'Reintentar',
@@ -440,6 +523,36 @@ class _StatusBand extends StatelessWidget {
               'Esto es información, no una recomendación de contratar.',
               style: style.copyWith(fontSize: 12),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// El asesor no responde: se dice claro y se ofrece volver a comprobarlo.
+class _NotConnectedNote extends StatelessWidget {
+  const _NotConnectedNote({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'El asesor todavía no está conectado, así que por ahora no se '
+            'pueden enviar consultas. Inténtalo de nuevo en unos minutos.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Reintentar conexión'),
           ),
         ],
       ),
@@ -499,10 +612,13 @@ Color _stripe(String? semaphore) => switch (semaphore) {
 };
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({this.msg, this.thinking = false});
+  const _Bubble({this.msg, this.thinking = false, this.onRetry});
 
   final _Msg? msg;
   final bool thinking;
+
+  /// Solo en el último aviso de error que se puede repetir.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -596,6 +712,15 @@ class _Bubble extends StatelessWidget {
                                 ? TextStyle(color: scheme.onErrorContainer)
                                 : null,
                           ),
+                          if (onRetry != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: TextButton.icon(
+                                onPressed: onRetry,
+                                icon: const Icon(Icons.refresh, size: 18),
+                                label: const Text('Reintentar'),
+                              ),
+                            ),
                           if (warnings.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(top: 4),

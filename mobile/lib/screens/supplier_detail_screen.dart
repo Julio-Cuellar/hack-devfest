@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api_client.dart';
+import '../grants.dart';
 import '../models.dart';
 import '../widgets/destination_diff.dart';
 import '../widgets/labels.dart';
@@ -301,7 +302,10 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
           ),
         );
     }
-    if (_isAccountant && s.isVerified && pending == null) {
+    if (_isAccountant &&
+        widget.session.can(Grants.changesRequest) &&
+        s.isVerified &&
+        pending == null) {
       buttons.add(
         FilledButton.icon(
           onPressed: _busy ? null : _requestChange,

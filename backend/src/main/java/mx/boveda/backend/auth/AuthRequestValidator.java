@@ -35,7 +35,7 @@ public class AuthRequestValidator {
         if (nameCharacters < 2 || nameCharacters > 80) {
             errors.add(new FieldError("displayName", "El nombre debe tener entre 2 y 80 caracteres."));
         }
-        if (!Role.OWNER.value().equals(role) && !Role.ACCOUNTANT.value().equals(role)) {
+        if (!role.isEmpty() && !Role.OWNER.value().equals(role) && !Role.ACCOUNTANT.value().equals(role)) {
             errors.add(new FieldError("role", "Elige un rol válido."));
         }
         return errors;

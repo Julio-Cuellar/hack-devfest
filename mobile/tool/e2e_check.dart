@@ -29,7 +29,7 @@ Future<void> main() async {
   final acct = ApiClient(baseUrl: url, token: env['ACCOUNTANT_TOKEN'] ?? '');
 
   final me = await owner.me();
-  _check('me dueño', me.role == 'owner' && me.permissions.requestReview);
+  _check('me dueño (también puede crear órdenes)', me.role == 'owner' && me.permissions.requestReview && me.permissions.createOrder);
   final meC = await acct.me();
   _check('me contador', meC.role == 'accountant' && meC.permissions.createOrder);
   final integ = await owner.integration();
@@ -49,9 +49,10 @@ Future<void> main() async {
 
   final e403 = await _espera(() => acct.review(b.first.id));
   _check('contador no puede revisar (403)', e403?.statusCode == 403);
-  final e403b = await _espera(() => owner.createOrder(
-      supplierId: sup.id, amount: '1.00', requestedDestination: sup.registeredDestination));
-  _check('dueño no puede crear (403)', e403b?.statusCode == 403);
+  // Contrato «alta por el dueño»: el dueño también puede crear órdenes (antes daba 403).
+  final ordDueno = await owner.createOrder(
+      supplierId: sup.id, amount: '1.00', requestedDestination: sup.registeredDestination);
+  _check('dueño crea una orden con destino coincidente => pending', ordDueno.status == 'pending', ordDueno.status);
 
   final e422 = await _espera(() => acct.createOrder(supplierId: sup.id, amount: '', requestedDestination: ''));
   _check('422 con campos', e422?.statusCode == 422 && e422!.fields.isNotEmpty, e422?.fields.keys.join(',') ?? '');
@@ -153,55 +154,157 @@ Future<void> main() async {
   final eAdv = await _espera(() => acct.advise());
   _check('asesor sin entrada da 422', eAdv?.statusCode == 422, eAdv?.message ?? 'sin error');
 
-  // --- Login y registro ---
-  final correo = 'e2e-${marca.toLowerCase()}@empresa.mx';
-  const clave = 'Clave-segura-2026';
-  final anon = ApiClient(baseUrl: url, token: '');
-  final regSes = await anon.register(email: correo, password: clave, displayName: 'Usuaria E2E', role: 'accountant');
-  _check('registro: token bvs_ y usuario contador',
-      regSes.token.startsWith('bvs_') && regSes.user.role == 'accountant' && regSes.user.email == correo && !regSes.isExpired);
-  final sesion = ApiClient(baseUrl: url, token: regSes.token);
-  final meS = await sesion.me();
-  _check('me con sesión trae el usuario', meS.role == 'accountant' && meS.user?.email == correo);
-  _check('me con token demo no trae usuario', (await acct.me()).user == null);
-  final eMail = await _espera(() => anon.register(
-      email: correo.toUpperCase(), password: clave, displayName: 'Otra', role: 'accountant'));
-  _check('correo repetido (otras mayúsculas) da 422 en email',
-      eMail?.statusCode == 422 && eMail!.fields.containsKey('email'), eMail?.message ?? 'sin error');
-  final eDebil = await _espera(() => anon.register(
-      email: 'debil-${marca.toLowerCase()}@empresa.mx', password: 'corta', displayName: 'D', role: 'accountant'));
-  _check('contraseña débil da 422 en password y displayName',
-      eDebil?.statusCode == 422 && eDebil!.fields.containsKey('password') && eDebil.fields.containsKey('displayName'),
-      eDebil?.fields.keys.join(',') ?? 'sin error');
-  final eMal = await _espera(() => anon.login(email: correo, password: 'otra-clave-123'));
+  // --- Multiempresa: registro, equipo, permisos y aislamiento ---
+  final claveMt = 'Clave-segura-2026';
+  final dosPuntos = RegExp(r'^[^.]+\.[^.]+\.[^.]+$');
+  final anonMt = ApiClient(baseUrl: url, token: '');
+
+  // Dueño de la empresa A: se registra sin rol ni código y crea su empresa.
+  final duenoA = await anonMt.register(
+      email: 'mt-a-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Empresa Alfa $marca');
+  _check('mt: registro sin código crea un dueño con organización',
+      duenoA.user.role == 'owner' && duenoA.organization != null && !duenoA.isExpired);
+  _check('mt: el token es un JWT (tres partes)', dosPuntos.hasMatch(duenoA.token));
+  _check('mt: el dueño recibe los seis permisos', duenoA.grants.length == 6, '${duenoA.grants.length} permisos');
+  final apiA = ApiClient(baseUrl: url, token: duenoA.token);
+  final meA = await apiA.me();
+  _check('mt: me trae organizationId y grants',
+      meA.organizationId == duenoA.organization!.id && meA.grants.length == 6);
+
+  // Contador sin invitación: no se puede.
+  final eSinCodigo = await _espera(() => anonMt.register(
+      email: 'mt-sc-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Sin Codigo', role: 'accountant'));
+  _check('mt: contador sin código da 422 en inviteCode',
+      eSinCodigo?.statusCode == 422 && eSinCodigo!.fields.containsKey('inviteCode'), eSinCodigo?.message ?? 'sin error');
+
+  // Invitación con dos permisos de lectura.
+  final correoCt = 'mt-ct-${marca.toLowerCase()}@empresa.mx';
+  final inv = await apiA.createInvitation(correoCt, ['suppliers.read', 'orders.read']);
+  _check('mt: la invitación entrega el código una sola vez',
+      (inv.code ?? '').isNotEmpty && inv.isPending && inv.permissions.length == 2);
+  final equipo1 = await apiA.team();
+  _check('mt: el listado del equipo no trae códigos y muestra la invitación pendiente',
+      equipo1.invitations.any((i) => i.id == inv.id && i.isPending && i.code == null));
+
+  // Código ajeno a otro correo, y luego el correcto.
+  final eOtroCorreo = await _espera(() => anonMt.register(
+      email: 'mt-otro-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Otra Persona', inviteCode: inv.code));
+  _check('mt: el código con otro correo da 422 en inviteCode',
+      eOtroCorreo?.statusCode == 422 && eOtroCorreo!.fields.containsKey('inviteCode'));
+  final ct = await anonMt.register(
+      email: correoCt, password: claveMt, displayName: 'Contadora Alfa', inviteCode: inv.code);
+  _check('mt: con el código, el contador entra a la organización del dueño con los permisos invitados',
+      ct.user.role == 'accountant' && ct.organization?.id == duenoA.organization!.id &&
+          ct.grants.length == 2 && ct.grants.contains('orders.read'));
+  final eReuso = await _espera(() => anonMt.register(
+      email: correoCt, password: claveMt, displayName: 'Contadora Alfa', inviteCode: inv.code));
+  _check('mt: el código es de un solo uso (422)', eReuso?.statusCode == 422);
+  final apiCt = ApiClient(baseUrl: url, token: ct.token);
+
+  // Permisos por función.
+  _check('mt: el contador con suppliers.read lista proveedores', (await apiCt.suppliers()).isEmpty);
+  final eAltaSinPermiso = await _espera(() => apiCt.createSupplier(
+      name: 'Prov Alfa $marca', network: 'EVM · red de prueba (por confirmar)', asset: 'USDC (prueba)',
+      registeredDestination: '0x7A${'${marca}F'.padLeft(38, '0')}'));
+  _check('mt: sin suppliers.create el alta da 403', eAltaSinPermiso?.statusCode == 403, eAltaSinPermiso?.message ?? 'sin error');
+  final eEquipoCt = await _espera(() => apiCt.team());
+  _check('mt: el contador no ve el equipo (403)', eEquipoCt?.statusCode == 403);
+
+  // El JWT anuncia, la base decide: el cambio aplica al instante con el mismo token.
+  await apiA.updateMemberPermissions(ct.user.id, ['suppliers.read', 'suppliers.create', 'orders.read']);
+  final altaTrasCambio = await _espera(() => apiCt.createSupplier(
+      name: 'Prov Alfa $marca', network: 'EVM · red de prueba (por confirmar)', asset: 'USDC (prueba)',
+      registeredDestination: '0x7A${'${marca}F'.padLeft(38, '0')}'));
+  _check('mt: tras dar suppliers.create, el mismo token ya puede dar de alta', altaTrasCambio == null, altaTrasCambio?.message ?? '');
+  final provA = (await apiCt.suppliers()).firstWhere((p) => p.name == 'Prov Alfa $marca');
+
+  // Aislamiento entre organizaciones.
+  final duenoB = await anonMt.register(
+      email: 'mt-b-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Empresa Beta $marca');
+  final apiB = ApiClient(baseUrl: url, token: duenoB.token);
+  _check('mt: otra organización no ve proveedores ajenos', !(await apiB.suppliers()).any((p) => p.id == provA.id));
+  final e404Prov = await _espera(() => apiB.supplier(provA.id));
+  _check('mt: leer un proveedor ajeno da 404, no 403', e404Prov?.statusCode == 404);
+
+  // Revocar una invitación pendiente.
+  final inv2 = await apiA.createInvitation('mt-rv-${marca.toLowerCase()}@empresa.mx', ['orders.read']);
+  await apiA.revokeInvitation(inv2.id);
+  final equipo2 = await apiA.team();
+  _check('mt: la invitación revocada figura como revocada',
+      equipo2.invitations.any((i) => i.id == inv2.id && i.status == 'revoked'));
+  final eRevocada = await _espera(() => anonMt.register(
+      email: 'mt-rv-${marca.toLowerCase()}@empresa.mx', password: claveMt, displayName: 'Revocada', inviteCode: inv2.code));
+  _check('mt: un código revocado da 422', eRevocada?.statusCode == 422);
+
+  // Quitar al contador cierra sus sesiones; al dueño no se le puede quitar.
+  final eQuitarDueno = await _espera(() => apiA.removeMember(duenoA.user.id));
+  _check('mt: no se puede quitar al dueño (409)', eQuitarDueno?.statusCode == 409);
+  await apiA.removeMember(ct.user.id);
+  final eCtTras = await _espera(() => apiCt.me());
+  _check('mt: el contador quitado pierde la sesión (401)', eCtTras?.statusCode == 401);
+  final eLoginCt = await _espera(() => anonMt.login(email: correoCt, password: claveMt));
+  _check('mt: el contador quitado no puede volver a entrar (401)', eLoginCt?.statusCode == 401);
+  // --- Alta por el dueño: proveedor, verificación y órdenes sin pasar por el contador ---
+  final destDueno = '0x7A${'${marca}D'.padLeft(38, '0')}';
+  final altaDueno = await apiA.createSupplier(
+      name: 'Prov Dueño $marca',
+      network: 'EVM · red de prueba (por confirmar)',
+      asset: 'USDC (prueba)',
+      registeredDestination: destDueno);
+  final provDueno = altaDueno.supplier;
+  _check('dueño: el alta queda pending_verification',
+      provDueno.status == 'pending_verification' && !provDueno.isVerified, provDueno.status);
+  final eOrdSinVer = await _espera(() => apiA.createOrder(
+      supplierId: provDueno.id, amount: '5.00', requestedDestination: destDueno));
+  _check('dueño: orden con su proveedor sin verificar da 422 en supplierId',
+      eOrdSinVer?.statusCode == 422 && eOrdSinVer!.fields.containsKey('supplierId'), eOrdSinVer?.message ?? 'sin error');
+  final verDueno = (await apiA.verifySupplier(provDueno.id)).supplier;
+  _check('dueño: verifica a su proveedor', verDueno.status == 'verified' && verDueno.isVerified, verDueno.status);
+
+  final ordOk = await apiA.createOrder(supplierId: provDueno.id, amount: '12.00', requestedDestination: destDueno);
+  _check('dueño: orden con destino coincidente => pending', ordOk.status == 'pending', ordOk.status);
+  final destAlterado = '${destDueno.substring(0, destDueno.length - 1)}${destDueno.endsWith('0') ? '1' : '0'}';
+  final ordBlk = await apiA.createOrder(supplierId: provDueno.id, amount: '13.00', requestedDestination: destAlterado);
+  _check('dueño: orden con destino alterado => blocked con motivo',
+      ordBlk.status == 'blocked' && (ordBlk.reason ?? '').isNotEmpty, '${ordBlk.status} · ${ordBlk.reason}');
+  final detBlk = await apiA.order(ordBlk.id);
+  _check('dueño: la orden bloqueada conserva ambos destinos (el registrado viene del catálogo)',
+      detBlk.destinationsDiffer &&
+          detBlk.registeredDestinationSnapshot.toLowerCase() == destDueno.toLowerCase() &&
+          detBlk.requestedDestination.toLowerCase() == destAlterado.toLowerCase());
+  final eRevBlk = await _espera(() => apiA.review(ordBlk.id));
+  _check('dueño: pedir revisión de la bloqueada da 409', eRevBlk?.statusCode == 409, eRevBlk?.message ?? 'sin error');
+  final eCambioDueno = await _espera(() => apiA.requestDestinationChange(
+      provDueno.id, newDestination: '0x7A${'${marca}E'.padLeft(38, '0')}', reason: 'Prueba'));
+  _check('dueño: pedir cambio de destino sigue siendo del contador (403)', eCambioDueno?.statusCode == 403,
+      eCambioDueno?.message ?? 'sin error');
+
+  // La empresa B no ve nada de esto.
+  _check('mt: B no ve el proveedor del dueño A', !(await apiB.suppliers()).any((p) => p.id == provDueno.id));
+  _check('mt: B no ve las órdenes del dueño A',
+      !(await apiB.orders()).any((o) => o.id == ordOk.id || o.id == ordBlk.id));
+  final e404ProvDueno = await _espera(() => apiB.supplier(provDueno.id));
+  _check('mt: B lee el proveedor del dueño A y recibe 404', e404ProvDueno?.statusCode == 404);
+  final e404OrdDueno = await _espera(() => apiB.order(ordBlk.id));
+  _check('mt: B lee la orden del dueño A y recibe 404', e404OrdDueno?.statusCode == 404);
+
+  // Login y cierre de sesión con las credenciales del dueño A.
+  final correoA = 'mt-a-${marca.toLowerCase()}@empresa.mx';
+  final eMal = await _espera(() => anonMt.login(email: correoA, password: 'otra-clave-123'));
   _check('login con contraseña mala da 401', eMal?.statusCode == 401, eMal?.message ?? 'sin error');
-  final lg = await anon.login(email: correo, password: clave);
-  _check('login correcto: misma persona, sesión nueva', lg.user.id == regSes.user.id && lg.token != regSes.token);
-
-  // Dueño: se registra como cualquier otra cuenta, sin código.
-  final dueno = await anon.register(
-      email: 'dueno-${marca.toLowerCase()}@empresa.mx', password: clave, displayName: 'Dueña E2E', role: 'owner');
-  _check('dueño se registra sin código', dueno.user.role == 'owner' && dueno.token.startsWith('bvs_'));
-  final sesDueno = ApiClient(baseUrl: url, token: dueno.token);
-  final eAlta = await _espera(() => sesDueno.createSupplier(
-      name: 'Prov sesion dueño $marca',
-      network: 'EVM · red de prueba (por confirmar)',
-      asset: 'USDC (prueba)',
-      registeredDestination: '0x7A${'${marca}D'.padLeft(38, '0')}'));
-  _check('sesión de dueño no puede dar de alta (403)', eAlta?.statusCode == 403);
-  final altaOk = await _espera(() => sesion.createSupplier(
-      name: 'Prov sesion contador $marca',
-      network: 'EVM · red de prueba (por confirmar)',
-      asset: 'USDC (prueba)',
-      registeredDestination: '0x7A${'${marca}E'.padLeft(38, '0')}'));
-  _check('sesión de contador sí puede dar de alta', altaOk == null, altaOk?.message ?? '');
-  await sesDueno.logout();
-
-  await sesion.logout();
-  final eTras = await _espera(() => sesion.me());
+  final eRepetido = await _espera(() => anonMt.register(
+      email: correoA.toUpperCase(), password: claveMt, displayName: 'Otra'));
+  _check('correo repetido (otras mayúsculas) da 422 en email',
+      eRepetido?.statusCode == 422 && eRepetido!.fields.containsKey('email'), eRepetido?.message ?? 'sin error');
+  final lg = await anonMt.login(email: correoA, password: claveMt);
+  _check('login correcto: misma persona, sesión nueva', lg.user.id == duenoA.user.id && lg.token != duenoA.token);
+  _check('me con token demo no trae usuario', (await acct.me()).user == null);
+  await apiA.logout();
+  final eTras = await _espera(() => apiA.me());
   _check('tras cerrar sesión, el token da 401', eTras?.statusCode == 401);
   final eOtra = await _espera(() => ApiClient(baseUrl: url, token: lg.token).me());
   _check('otra sesión de la misma persona sigue válida', eOtra == null);
+  await apiB.logout();
 
   stdout.writeln(_fallos == 0 ? '\nTODO OK' : '\n$_fallos comprobaciones fallaron');
   exit(_fallos == 0 ? 0 : 1);

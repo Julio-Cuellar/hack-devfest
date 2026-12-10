@@ -20,9 +20,9 @@ public class SupplierChangeOrderBlocker {
 
     public int blockPendingOrders(Supplier supplier, String newDestination) {
         int blocked = 0;
-        for (PaymentOrder order : orders.findPendingDestinationMismatches(supplier.getId(), OrderStatus.PENDING,
+        for (PaymentOrder order : orders.findPendingDestinationMismatches(supplier.getId(), supplier.getOrganizationId(), OrderStatus.PENDING,
                 newDestination)) {
-            int changed = orders.transition(order.getId(), OrderStatus.PENDING, OrderStatus.BLOCKED, REASON,
+            int changed = orders.transition(order.getId(), supplier.getOrganizationId(), OrderStatus.PENDING, OrderStatus.BLOCKED, REASON,
                     Instant.now());
             if (changed == 1) {
                 events.save(new OrderEvent(orders.getReferenceById(order.getId()), EventType.ORDER_BLOCKED,

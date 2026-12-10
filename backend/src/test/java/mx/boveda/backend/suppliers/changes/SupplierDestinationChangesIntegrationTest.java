@@ -30,6 +30,7 @@ import mx.boveda.backend.suppliers.SupplierEventRepository;
 import mx.boveda.backend.suppliers.SupplierRepository;
 import mx.boveda.backend.suppliers.SupplierStatus;
 import mx.boveda.backend.support.IntegrationTest;
+import mx.boveda.backend.tenancy.Organization;
 import mx.boveda.backend.tangem.TangemGateway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,8 +77,15 @@ class SupplierDestinationChangesIntegrationTest {
         jdbc.update("delete from suppliers");
     }
 
-    private static RequestPostProcessor owner() { return user("owner-test").roles("OWNER"); }
-    private static RequestPostProcessor accountant() { return user("accountant-test").roles("ACCOUNTANT"); }
+    /** Autenticación de prueba con el mismo contexto de organización que pone el filtro real (organización demo). */
+    private static RequestPostProcessor as(String name, mx.boveda.backend.security.Role role) {
+        var auth = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(name, null,
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(role.authority())));
+        auth.setDetails(mx.boveda.backend.security.TenantContext.demo(role));
+        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(auth);
+    }
+    private static RequestPostProcessor owner() { return as("owner-test", mx.boveda.backend.security.Role.OWNER); }
+    private static RequestPostProcessor accountant() { return as("accountant-test", mx.boveda.backend.security.Role.ACCOUNTANT); }
     private String requestPath() { return "/api/suppliers/" + supplier.getId() + "/destination-changes"; }
     private String body(String destination, String reason) {
         return "{\"newDestination\":\"" + destination + "\",\"reason\":\"" + reason + "\"}";
@@ -131,7 +139,7 @@ class SupplierDestinationChangesIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON).content(body(NEW, REASON))).andReturn().getResponse().getStatus());
             List<Future<Integer>> results = pool.invokeAll(tasks);
             assertThat(results.stream().map(this::statusOf).toList()).containsExactlyInAnyOrder(201, 409, 409, 409, 409, 409, 409, 409);
-            assertThat(changes.findPendingBySupplierId(supplier.getId())).isPresent();
+            assertThat(changes.findPendingBySupplierId(supplier.getId(), Organization.DEMO_ID)).isPresent();
         } finally { pool.shutdownNow(); }
     }
 

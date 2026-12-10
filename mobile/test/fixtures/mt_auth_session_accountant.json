@@ -1,0 +1,1 @@
+{"token":"jwt-sintetico-contador","expiresAt":"2099-12-10T05:30:00Z","user":{"id":"u-acct","email":"ana@empresa.mx","displayName":"Ana Pérez","role":"accountant","createdAt":"2026-05-02T09:00:00Z"},"organization":{"id":"11111111-aaaa-bbbb-cccc-000000000001","name":"Dueña Demo"},"grants":["suppliers.read","orders.read"]}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api_client.dart';
+import '../grants.dart';
 import '../models.dart';
 import '../widgets/supplier_status_chip.dart';
 import 'new_supplier_screen.dart';
@@ -21,15 +22,22 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   String? _error;
   bool _loading = true;
 
-  bool get _isAccountant => widget.session.role == 'accountant';
+  bool get _canRead => widget.session.can(Grants.suppliersRead);
+
+  /// El alta se decide por permiso, no por rol: el dueño los tiene todos y el
+  /// contador, solo los que el dueño le concedió.
+  bool get _canCreate => _canRead && widget.session.can(Grants.suppliersCreate);
 
   @override
   void initState() {
     super.initState();
+    _loading = _canRead;
     _load();
   }
 
   Future<void> _load() async {
+    // Sin permiso para ver proveedores no se pregunta nada al servidor.
+    if (!_canRead) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -65,7 +73,8 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   Future<void> _create() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => NewSupplierScreen(api: widget.api),
+        builder: (_) =>
+            NewSupplierScreen(api: widget.api, isOwner: widget.session.isOwner),
       ),
     );
     if (mounted) _load();
@@ -75,7 +84,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Proveedores')),
-      floatingActionButton: _isAccountant
+      floatingActionButton: _canCreate
           ? FloatingActionButton.extended(
               onPressed: _create,
               icon: const Icon(Icons.add),
@@ -87,6 +96,17 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   }
 
   Widget _body() {
+    if (!_canRead) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'No tienes permiso para ver los proveedores.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     final list = _suppliers;
     if (list == null) {
       if (_loading) return const Center(child: CircularProgressIndicator());
@@ -120,12 +140,66 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
               ),
             ),
           if (list.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: Text('Todavía no hay proveedores.')),
+            _EmptySuppliers(
+              canCreate: _canCreate,
+              isOwner: widget.session.isOwner,
+              onCreate: _create,
             ),
           for (final s in list)
             _SupplierCard(supplier: s, onTap: () => _open(s)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Estado vacío con salida: quien puede dar de alta ve el primer paso; quien
+/// no, sabe a quién pedirlo.
+class _EmptySuppliers extends StatelessWidget {
+  const _EmptySuppliers({
+    required this.canCreate,
+    required this.isOwner,
+    required this.onCreate,
+  });
+
+  final bool canCreate, isOwner;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40),
+      child: Column(
+        children: [
+          const Icon(Icons.storefront_outlined, size: 48),
+          const SizedBox(height: 12),
+          Text(
+            'Todavía no hay proveedores.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          if (canCreate) ...[
+            Text(
+              isOwner
+                  ? 'Primer paso: da de alta un proveedor y verifícalo. '
+                        'Después podrás crear órdenes de pago.'
+                  : 'Da de alta un proveedor; el dueño lo verificará antes '
+                        'de que se puedan crear órdenes.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onCreate,
+              icon: const Icon(Icons.add),
+              label: const Text('Da de alta tu primer proveedor'),
+            ),
+          ] else
+            const Text(
+              'Pide al dueño de la empresa que dé de alta los proveedores.',
+              textAlign: TextAlign.center,
+            ),
         ],
       ),
     );

@@ -51,12 +51,20 @@ abstract class OrderTestBase {
                 REGISTERED));
     }
 
+    /** Autenticación de prueba con el mismo contexto de organización que pone el filtro real (organización demo). */
+    private static RequestPostProcessor as(String name, mx.boveda.backend.security.Role role) {
+        var auth = new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(name, null,
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(role.authority())));
+        auth.setDetails(mx.boveda.backend.security.TenantContext.demo(role));
+        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(auth);
+    }
+
     protected static RequestPostProcessor owner() {
-        return user("dueno-prueba").roles("OWNER");
+        return as("dueno-prueba", mx.boveda.backend.security.Role.OWNER);
     }
 
     protected static RequestPostProcessor accountant() {
-        return user("contador-prueba").roles("ACCOUNTANT");
+        return as("contador-prueba", mx.boveda.backend.security.Role.ACCOUNTANT);
     }
 
     protected String createBody(Object supplierId, String amount, String destination) {
