@@ -1,6 +1,9 @@
 spring:
   application:
     name: boveda-backend
+  autoconfigure:
+    # La autenticación es solo por token Bearer: sin usuario en memoria ni contraseña generada en el log.
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/boveda}
     username: ${DB_USER:boveda}
