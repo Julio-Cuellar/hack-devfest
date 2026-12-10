@@ -153,6 +153,74 @@ Future<void> main() async {
   final eAdv = await _espera(() => acct.advise());
   _check('asesor sin entrada da 422', eAdv?.statusCode == 422, eAdv?.message ?? 'sin error');
 
+  // --- Login y registro ---
+  final correo = 'e2e-${marca.toLowerCase()}@empresa.mx';
+  const clave = 'Clave-segura-2026';
+  final anon = ApiClient(baseUrl: url, token: '');
+  final regSes = await anon.register(email: correo, password: clave, displayName: 'Usuaria E2E', role: 'accountant');
+  _check('registro: token bvs_ y usuario contador',
+      regSes.token.startsWith('bvs_') && regSes.user.role == 'accountant' && regSes.user.email == correo && !regSes.isExpired);
+  final sesion = ApiClient(baseUrl: url, token: regSes.token);
+  final meS = await sesion.me();
+  _check('me con sesión trae el usuario', meS.role == 'accountant' && meS.user?.email == correo);
+  _check('me con token demo no trae usuario', (await acct.me()).user == null);
+  final eMail = await _espera(() => anon.register(
+      email: correo.toUpperCase(), password: clave, displayName: 'Otra', role: 'accountant'));
+  _check('correo repetido (otras mayúsculas) da 422 en email',
+      eMail?.statusCode == 422 && eMail!.fields.containsKey('email'), eMail?.message ?? 'sin error');
+  final eDebil = await _espera(() => anon.register(
+      email: 'debil-${marca.toLowerCase()}@empresa.mx', password: 'corta', displayName: 'D', role: 'accountant'));
+  _check('contraseña débil da 422 en password y displayName',
+      eDebil?.statusCode == 422 && eDebil!.fields.containsKey('password') && eDebil.fields.containsKey('displayName'),
+      eDebil?.fields.keys.join(',') ?? 'sin error');
+  final eMal = await _espera(() => anon.login(email: correo, password: 'otra-clave-123'));
+  _check('login con contraseña mala da 401', eMal?.statusCode == 401, eMal?.message ?? 'sin error');
+  final lg = await anon.login(email: correo, password: clave);
+  _check('login correcto: misma persona, sesión nueva', lg.user.id == regSes.user.id && lg.token != regSes.token);
+
+  final invitacion = env['OWNER_INVITE_CODE'] ?? '';
+  if (invitacion.isEmpty) {
+    stdout.writeln('OMITIDO registro de dueño: falta OWNER_INVITE_CODE en el entorno');
+  } else {
+    final eSin = await _espera(() => anon.register(
+        email: 'dueno-${marca.toLowerCase()}@empresa.mx', password: clave, displayName: 'Dueña E2E', role: 'owner'));
+    _check('dueño sin código da 422 en inviteCode', eSin?.statusCode == 422 && eSin!.fields.containsKey('inviteCode'));
+    final eMalo = await _espera(() => anon.register(
+        email: 'dueno-${marca.toLowerCase()}@empresa.mx',
+        password: clave,
+        displayName: 'Dueña E2E',
+        role: 'owner',
+        inviteCode: 'incorrecto'));
+    _check('dueño con código malo da 403', eMalo?.statusCode == 403, eMalo?.message ?? 'sin error');
+    final dueno = await anon.register(
+        email: 'dueno-${marca.toLowerCase()}@empresa.mx',
+        password: clave,
+        displayName: 'Dueña E2E',
+        role: 'owner',
+        inviteCode: invitacion);
+    _check('dueño con código correcto', dueno.user.role == 'owner');
+    final sesDueno = ApiClient(baseUrl: url, token: dueno.token);
+    final eAlta = await _espera(() => sesDueno.createSupplier(
+        name: 'Prov sesion dueño $marca',
+        network: 'EVM · red de prueba (por confirmar)',
+        asset: 'USDC (prueba)',
+        registeredDestination: '0x7A${'${marca}D'.padLeft(38, '0')}'));
+    _check('sesión de dueño no puede dar de alta (403)', eAlta?.statusCode == 403);
+    final altaOk = await _espera(() => sesion.createSupplier(
+        name: 'Prov sesion contador $marca',
+        network: 'EVM · red de prueba (por confirmar)',
+        asset: 'USDC (prueba)',
+        registeredDestination: '0x7A${'${marca}E'.padLeft(38, '0')}'));
+    _check('sesión de contador sí puede dar de alta', altaOk == null, altaOk?.message ?? '');
+    await sesDueno.logout();
+  }
+
+  await sesion.logout();
+  final eTras = await _espera(() => sesion.me());
+  _check('tras cerrar sesión, el token da 401', eTras?.statusCode == 401);
+  final eOtra = await _espera(() => ApiClient(baseUrl: url, token: lg.token).me());
+  _check('otra sesión de la misma persona sigue válida', eOtra == null);
+
   stdout.writeln(_fallos == 0 ? '\nTODO OK' : '\n$_fallos comprobaciones fallaron');
   exit(_fallos == 0 ? 0 : 1);
 }
