@@ -23,7 +23,7 @@ public class N8nAdvisorGateway implements AdvisorGateway {
         this.baseUri = URI.create(url.endsWith("/") ? url.substring(0, url.length() - 1) : url);
         this.secret = secret;
         this.timeout = timeout;
-        this.client = HttpClient.newBuilder().connectTimeout(timeout).build();
+        this.client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(timeout).build();
     }
 
     @Override public AdvisorStatus status() {
