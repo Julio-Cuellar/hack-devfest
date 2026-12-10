@@ -18,6 +18,20 @@ class AdvisorConfigurationTest {
                 .run(ctx -> assertThat(ctx).hasSingleBean(LocalAdvisorGateway.class));
     }
 
+    @Test void n8nModeRequiresSecretWithoutEchoingIt() {
+        runner.withPropertyValues("boveda.advisor.mode=n8n", "boveda.advisor.n8n.url=http://localhost:5678")
+                .run(ctx -> {
+                    assertThat(ctx).hasFailed();
+                    assertThat(rootMessage(ctx.getStartupFailure())).contains("boveda.advisor.n8n.secret")
+                            .doesNotContain("secret-value");
+                });
+    }
+
+    @Test void n8nModeCreatesGatewayWhenSecretIsConfigured() {
+        runner.withPropertyValues("boveda.advisor.mode=n8n", "boveda.advisor.n8n.secret=secret-value")
+                .run(ctx -> assertThat(ctx).hasSingleBean(N8nAdvisorGateway.class));
+    }
+
     @Test void rejectsUnknownModeWithClearMessage() {
         runner.withPropertyValues("boveda.advisor.mode=wrong")
                 .run(ctx -> assertThat(rootMessage(ctx.getStartupFailure()))
