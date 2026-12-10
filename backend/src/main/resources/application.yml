@@ -38,9 +38,12 @@ boveda:
     # Intentos review_in_progress más viejos que esto pasan a review_unconfirmed al arrancar
     stale-after: 60s
   advisor:
-    # unavailable (503 «Asesor pendiente de conexión») | local (servicio Node de advisor/)
+    # unavailable (503 «Asesor pendiente de conexión») | local (servicio Node) | n8n (webhook del asesor)
     mode: ${ADVISOR_MODE:unavailable}
     url: ${ADVISOR_URL:http://127.0.0.1:8091}
+    n8n:
+      url: ${ADVISOR_N8N_URL:http://127.0.0.1:5678}
+      secret: ${ADVISOR_N8N_SECRET:}
     # Tamaño máximo de la imagen ya decodificada y tiempo máximo de espera al asesor
     max-image-bytes: ${ADVISOR_MAX_IMAGE_BYTES:4194304}
     timeout: ${ADVISOR_TIMEOUT:30s}

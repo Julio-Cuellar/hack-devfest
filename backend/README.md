@@ -32,8 +32,9 @@ set -a; . ../.env; set +a
 | `DEMO_OWNER_TOKEN`, `DEMO_ACCOUNTANT_TOKEN` | Tokens Bearer del dueño y del contador. Vacío = nadie se autentica |
 | `TANGEM_MODE` | `unavailable` (por defecto, responde 503 «Tangem pendiente de conexión») o `simulated` (siempre etiquetado «Simulación»). `real` impide el arranque hasta tener el adaptador autorizado |
 | `TANGEM_OPERATION` | `review_request` o `read_only` |
-| `ADVISOR_MODE` | `unavailable` (por defecto) o `local` para usar el servicio local de asesor |
+| `ADVISOR_MODE` | `unavailable` (por defecto), `local` para el servicio local o `n8n` para el webhook n8n |
 | `ADVISOR_URL` | URL del servicio local (por defecto `http://127.0.0.1:8091`) |
+| `ADVISOR_N8N_URL`, `ADVISOR_N8N_SECRET` | URL del webhook n8n (por defecto `http://127.0.0.1:5678`) y secreto obligatorio para `ADVISOR_MODE=n8n` |
 | `ADVISOR_MAX_IMAGE_BYTES` | Máximo de bytes decodificados para imágenes (por defecto 4 MiB) |
 | `ADVISOR_TIMEOUT` | Tiempo máximo de espera del servicio local (por defecto `30s`) |
 | `CORS_ORIGIN` | Origen del front (por defecto `http://localhost:5173`) |
