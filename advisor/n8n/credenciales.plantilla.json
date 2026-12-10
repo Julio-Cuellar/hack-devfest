@@ -1,0 +1,29 @@
+[
+  {
+    "id": "BovedaWebhookAuth01",
+    "name": "Boveda webhook (X-Boveda-Secret)",
+    "type": "httpHeaderAuth",
+    "data": {
+      "name": "X-Boveda-Secret",
+      "value": "__ADVISOR_N8N_SECRET__"
+    }
+  },
+  {
+    "id": "BovedaAnthropic0001",
+    "name": "Anthropic (Boveda)",
+    "type": "anthropicApi",
+    "data": {
+      "apiKey": "REEMPLAZAR",
+      "url": "https://api.anthropic.com"
+    }
+  },
+  {
+    "id": "BovedaBanxico00001",
+    "name": "Banxico (Boveda)",
+    "type": "httpHeaderAuth",
+    "data": {
+      "name": "Bmx-Token",
+      "value": "REEMPLAZAR"
+    }
+  }
+]

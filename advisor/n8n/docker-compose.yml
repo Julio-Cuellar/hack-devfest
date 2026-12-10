@@ -1,0 +1,57 @@
+# n8n local del asesor de Boveda PyME. Solo escucha en 127.0.0.1:5678.
+# No lleva secretos: la credencial del webhook se importa con arrancar.sh y la clave de
+# Anthropic la pega la persona en la interfaz de n8n (credencial "Anthropic (Boveda)").
+name: boveda-n8n
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.44.5
+    container_name: boveda-n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      N8N_HOST: "127.0.0.1"
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: "http"
+      WEBHOOK_URL: "http://127.0.0.1:5678/"
+      N8N_SECURE_COOKIE: "false"          # acceso por http://127.0.0.1
+      GENERIC_TIMEZONE: "America/Mexico_City"
+      TZ: "America/Mexico_City"
+      # Privacidad: no se guardan ejecuciones (ahi quedarian fotos y textos de las personas).
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: "none"
+      EXECUTIONS_DATA_SAVE_ON_ERROR: "none"
+      EXECUTIONS_DATA_SAVE_ON_PROGRESS: "false"
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+      # Sin telemetria, avisos de version, plantillas en linea ni banners.
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_HIRING_BANNER_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_ANONYMOUS_TELEMETRY: "false"
+      # Los nodos Code no leen variables de entorno ni ejecutan comandos.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      NODES_EXCLUDE: '["n8n-nodes-base.executeCommand","n8n-nodes-base.readWriteFile"]'
+      N8N_RUNNERS_ENABLED: "true"
+    volumes:
+      - boveda_n8n_data:/home/node/.n8n
+    networks:
+      - boveda_n8n_net
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  boveda_n8n_data:
+    name: boveda_n8n_data
+
+# Red propia: ningun otro contenedor comparte red con n8n.
+networks:
+  boveda_n8n_net:
+    name: boveda_n8n_net
