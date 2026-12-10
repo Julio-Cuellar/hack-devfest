@@ -1,0 +1,1 @@
+{"error":{"code":"validation_failed","message":"Hay datos inválidos.","fields":[{"field":"amount","message":"Debe ser un decimal mayor que cero con la precisión del activo."}]}}

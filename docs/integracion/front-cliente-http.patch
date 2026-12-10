@@ -1,0 +1,248 @@
+diff --git a/src/api/client.ts b/src/api/client.ts
+index 5d7ac33..748eed7 100644
+--- a/src/api/client.ts
++++ b/src/api/client.ts
+@@ -1,6 +1,7 @@
+ // Cliente de API del frontend. HOY ES UN MOCK EN MEMORIA que imita las reglas del
+ // servidor (rol, alcance, bloqueo, reclamación atómica). No hay servidor ni Tangem.
+ // Cuando exista el API real, solo cambia esta implementación; las pantallas no.
++import { httpApi } from './http'
+ import { ALTERED_DESTINATION, DEMO_USERS, REGISTERED_DESTINATION, SUPPLIERS, seedOrders } from '../mocks/data'
+ import {
+   ApiError,
+@@ -13,7 +14,8 @@ import {
+   type Supplier,
+ } from '../types.provisional'
+ 
+-export const IS_MOCK = true
++// Con VITE_API_URL el front habla con el API real; sin ella sigue el mock en memoria.
++export const IS_MOCK = !import.meta.env.VITE_API_URL
+ export const MOCK_ACCESS_CODE = 'demo'
+ 
+ export type MockReviewOutcome = 'ok' | 'failed' | 'uncertain' | 'off' | 'simulated'
+@@ -63,7 +65,7 @@ const toSummary = (o: OrderDetail): OrderSummary => ({
+ // Regla de red EVM del mock: sin distinguir mayúsculas. La regla real vive en el servidor.
+ const sameDestination = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+ 
+-export const api = {
++const mockApi = {
+   async getSession(): Promise<SessionUser | null> {
+     await wait(120)
+     return session
+@@ -204,4 +206,6 @@ export const api = {
+   },
+ }
+ 
++export const api: typeof mockApi = IS_MOCK ? mockApi : httpApi
++
+ export { ALTERED_DESTINATION, REGISTERED_DESTINATION }
+diff --git a/src/api/http.ts b/src/api/http.ts
+new file mode 100644
+index 0000000..863aac6
+--- /dev/null
++++ b/src/api/http.ts
+@@ -0,0 +1,204 @@
++// Cliente HTTP real (SPEC-001). Traduce el JSON del backend a los tipos provisionales del front, de modo
++// que las pantallas no cambian. Se activa con VITE_API_URL (por ejemplo http://localhost:8080).
++import { DEMO_USERS, COMPANY_NAME } from '../mocks/data'
++import {
++  ApiError,
++  type ApiErrorCode,
++  type CreateOrderInput,
++  type EventType,
++  type OrderDetail,
++  type OrderEvent,
++  type OrderStatus,
++  type OrderSummary,
++  type Role,
++  type SessionUser,
++  type Supplier,
++} from '../types.provisional'
++
++const BASE = String(import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
++const TOKEN_KEY = 'bp-token'
++
++// El «código de acceso» de cada rol es su token Bearer. Va en sessionStorage: no se empaqueta en el build.
++let token: string | null = sessionStorage.getItem(TOKEN_KEY)
++
++interface ApiOrder {
++  id: string
++  supplier: { id: string; name: string }
++  amount: string
++  network: string
++  asset: string
++  requestedDestination: string
++  registeredDestinationSnapshot: string
++  status: OrderStatus
++  reason: string | null
++  createdAt: string
++  events?: ApiEvent[]
++}
++
++interface ApiEvent {
++  id: string
++  type: string
++  reason: string | null
++  integrationReference: string | null
++  integrationMode: 'real' | 'simulated' | null
++  createdAt: string
++}
++
++const CODE_MAP: Record<string, ApiErrorCode> = {
++  unauthorized: 'unauthenticated',
++  forbidden: 'forbidden',
++  not_found: 'not_found',
++  invalid_state: 'conflict',
++  validation_failed: 'validation',
++  tangem_not_connected: 'tangem_unavailable',
++}
++
++const EVENT_MAP: Record<string, EventType> = {
++  order_created: 'created',
++  order_blocked: 'blocked',
++  order_rejected: 'rejected',
++  review_started: 'review_started',
++  review_requested: 'review_requested',
++  review_read_only: 'review_simulated',
++  review_failed: 'review_failed',
++  review_unconfirmed: 'review_unconfirmed',
++  review_unavailable: 'review_unavailable',
++}
++
++function toApiError(status: number, body: unknown): ApiError {
++  const err = (body as { error?: { code?: string; message?: string; fields?: { field: string; message: string }[] } })?.error
++  const code = CODE_MAP[err?.code ?? ''] ?? (status === 401 ? 'unauthenticated' : 'conflict')
++  const fields = err?.fields ? Object.fromEntries(err.fields.map((f) => [f.field, f.message])) : undefined
++  return new ApiError(status, code, err?.message ?? 'No se pudo completar la operación.', fields)
++}
++
++async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
++  let res: Response
++  try {
++    res = await fetch(`${BASE}/api${path}`, {
++      method,
++      headers: {
++        ...(token ? { Authorization: `Bearer ${token}` } : {}),
++        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
++      },
++      body: body !== undefined ? JSON.stringify(body) : undefined,
++    })
++  } catch {
++    // Sin respuesta del servidor (red caída, CORS o certificado). El front no tiene un código propio para esto.
++    throw new ApiError(503, 'tangem_unavailable', 'No se pudo conectar con el servidor.')
++  }
++  const text = await res.text()
++  const json: unknown = text ? JSON.parse(text) : null
++  if (!res.ok) throw toApiError(res.status, json)
++  return json as T
++}
++
++const mapEvent = (e: ApiEvent): OrderEvent => ({
++  id: e.id,
++  type: EVENT_MAP[e.type] ?? 'review_failed',
++  reason: e.reason,
++  createdAt: e.createdAt,
++  actorName: null, // el servidor aún no registra quién actuó; la pantalla muestra «Servidor»
++  integrationReference: e.integrationReference,
++  simulated: e.integrationMode === 'simulated',
++})
++
++const mapSummary = (o: ApiOrder): OrderSummary => ({
++  id: o.id,
++  supplierName: o.supplier.name,
++  amount: o.amount,
++  asset: o.asset,
++  network: o.network,
++  status: o.status,
++  createdAt: o.createdAt,
++  createdByName: '—', // el servidor aún no registra quién capturó la orden
++  reviewSimulated: (o.events ?? []).some((e) => e.type === 'review_requested' && e.integrationMode === 'simulated'),
++})
++
++const mapDetail = (o: ApiOrder): OrderDetail => ({
++  ...mapSummary(o),
++  registeredDestination: o.registeredDestinationSnapshot,
++  requestedDestination: o.requestedDestination,
++  reason: o.reason,
++  events: (o.events ?? []).map(mapEvent),
++})
++
++const toSession = (role: Role): SessionUser => ({
++  id: `u-${role}`,
++  name: DEMO_USERS[role].name,
++  role,
++  companyName: COMPANY_NAME,
++})
++
++export const httpApi = {
++  async getSession(): Promise<SessionUser | null> {
++    if (!token) return null
++    try {
++      const me = await request<{ role: Role }>('GET', '/me')
++      return toSession(me.role)
++    } catch {
++      token = null
++      sessionStorage.removeItem(TOKEN_KEY)
++      return null
++    }
++  },
++
++  async login(role: Role, code: string): Promise<SessionUser> {
++    token = code.trim()
++    try {
++      const me = await request<{ role: Role }>('GET', '/me')
++      if (me.role !== role) {
++        throw new ApiError(401, 'unauthenticated', 'Ese código no corresponde al rol elegido.', {
++          code: 'Usa el código de este rol.',
++        })
++      }
++      sessionStorage.setItem(TOKEN_KEY, token)
++      return toSession(me.role)
++    } catch (e) {
++      token = null
++      sessionStorage.removeItem(TOKEN_KEY)
++      if (e instanceof ApiError && e.status === 401 && !e.fields) {
++        throw new ApiError(401, 'unauthenticated', 'Código de acceso incorrecto.', { code: 'Revisa el código de acceso.' })
++      }
++      throw e
++    }
++  },
++
++  async logout(): Promise<void> {
++    token = null
++    sessionStorage.removeItem(TOKEN_KEY)
++  },
++
++  async listSuppliers(): Promise<Supplier[]> {
++    const res = await request<{ items: Supplier[] }>('GET', '/suppliers')
++    return res.items.map(({ id, name, network, asset }) => ({ id, name, network, asset }))
++  },
++
++  async listOrders(): Promise<OrderSummary[]> {
++    const res = await request<{ items: ApiOrder[] }>('GET', '/orders')
++    // La lista no trae historial: para saber si una revisión fue simulada se consulta el detalle.
++    return Promise.all(
++      res.items.map(async (o) => {
++        if (o.status !== 'review_requested') return mapSummary(o)
++        return mapSummary(await request<ApiOrder>('GET', `/orders/${o.id}`))
++      }),
++    )
++  },
++
++  async getOrder(id: string): Promise<OrderDetail> {
++    return mapDetail(await request<ApiOrder>('GET', `/orders/${encodeURIComponent(id)}`))
++  },
++
++  async createOrder(input: CreateOrderInput): Promise<OrderDetail> {
++    return mapDetail(await request<ApiOrder>('POST', '/orders', input))
++  },
++
++  async rejectOrder(id: string, reason: string): Promise<OrderDetail> {
++    return mapDetail(await request<ApiOrder>('POST', `/orders/${encodeURIComponent(id)}/reject`, { reason }))
++  },
++
++  async requestReview(id: string): Promise<OrderDetail> {
++    const res = await request<{ order: ApiOrder }>('POST', `/orders/${encodeURIComponent(id)}/review`)
++    return mapDetail(res.order)
++  },
++}

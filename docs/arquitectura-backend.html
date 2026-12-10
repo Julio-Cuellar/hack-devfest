@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backend Bóveda PyME</title>
+<meta name="claude:search" content="Documento de arquitectura backend de Bóveda PyME alineado a la especificación SPEC-001: API REST mínima con PostgreSQL y Spring Boot para órdenes de pago con revisión en Tangem. Incluye contrato JSON por ruta, modelo de tres tablas, estados, diagramas de secuencia, estado actual con evidencia y decisiones pendientes. Aspecto de plano técnico en verde azulado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* dirección: plano técnico de bóveda; verde-azulado sobre neutros fríos; semánticos aparte del acento */
+  --bg:#f2f6f5; --surface:#ffffff; --ink:#132320; --muted:#566864; --line:#d3dedb; --line-strong:#93aaa4;
+  --accent:#0a6d5e; --accent-soft:#d9eee8; --code:#ebf1ef; --note:#fdf3d4;
+  --ok:#1a7b48; --ok-soft:#ddf2e5; --warn:#9c5700; --warn-soft:#fbebd0; --bad:#b0251d; --bad-soft:#fbe2df;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif; --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1715; --surface:#142320; --ink:#e3eeeb; --muted:#92a7a2; --line:#264039; --line-strong:#47695f;
+    --accent:#4fd0b4; --accent-soft:#163a31; --code:#0a1412; --note:#3a3317;
+    --ok:#5fd391; --ok-soft:#133020; --warn:#f0b35a; --warn-soft:#3a2b11; --bad:#ff8c82; --bad-soft:#3d1b18;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1715; --surface:#142320; --ink:#e3eeeb; --muted:#92a7a2; --line:#264039; --line-strong:#47695f;
+  --accent:#4fd0b4; --accent-soft:#163a31; --code:#0a1412; --note:#3a3317;
+  --ok:#5fd391; --ok-soft:#133020; --warn:#f0b35a; --warn-soft:#3a2b11; --bad:#ff8c82; --bad-soft:#3d1b18;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--body)}
+a{color:var(--accent)}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0;max-width:1440px;margin:0 auto}
+nav.side{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px 28px 24px;border-right:1px solid var(--line)}
+nav.side .brand{font:700 18px/1.2 var(--display);margin:0 0 4px}
+nav.side .ver{font:12px var(--mono);color:var(--muted);margin:0 0 20px}
+nav.side a{display:block;padding:5px 8px;margin:1px -8px;border-radius:5px;color:var(--ink);text-decoration:none;font-size:14px}
+nav.side a:hover{background:var(--accent-soft)}
+nav.side a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav.side .grp{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 4px}
+main{padding:36px 32px 80px;min-width:0}
+header.top{padding-bottom:24px;border-bottom:1px solid var(--line);margin-bottom:8px}
+h1{font:700 40px/1.1 var(--display);margin:0 0 10px;text-wrap:balance}
+h2{font:700 27px/1.2 var(--display);margin:48px 0 12px;text-wrap:balance;scroll-margin-top:16px}
+h3{font:600 18px/1.3 var(--display);margin:28px 0 6px;text-wrap:balance;scroll-margin-top:16px}
+p{margin:8px 0;max-width:75ch}
+.lead{font-size:17px;color:var(--muted);max-width:70ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:500 12px var(--mono);padding:3px 9px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface)}
+.chip.hot{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.pill{font:600 11px var(--mono);padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+.pill.q{background:var(--accent-soft);color:var(--accent)}
+.pill.m{background:var(--warn-soft);color:var(--warn)}
+.pill.s{background:var(--ok-soft);color:var(--ok)}
+.pill.mvp{border:1px solid var(--ok);color:var(--ok)}
+.pill.res{border:1px dashed var(--line-strong);color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:12px}
+.scroll svg{display:block}
+figure{margin:12px 0 0}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:8px;max-width:80ch}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line-strong)}
+td code,p code,li code{font:12.5px var(--mono);background:var(--code);padding:1px 5px;border-radius:4px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+ul.tight{padding-left:20px;max-width:80ch}ul.tight li{margin:5px 0}
+.code{position:relative;margin:8px 0}
+.code pre{margin:0;padding:14px 16px;background:var(--code);border:1px solid var(--line);border-radius:8px;overflow:auto;font:12.5px/1.55 var(--mono);max-height:560px}
+.code .lab{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 4px}
+.code button{position:absolute;top:8px;right:8px;font:500 11px var(--mono);padding:3px 8px;border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);color:var(--ink);cursor:pointer}
+.op{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:18px 0;overflow:hidden}
+.op>.hd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.op>.hd .nm{font:600 16px var(--mono)}
+.op>.hd .rl{font-size:13px;color:var(--muted);margin-left:auto}
+.op>.bd{padding:4px 16px 14px}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--surface)}
+details>summary{cursor:pointer;padding:8px 12px;font:500 13.5px var(--body);list-style:none;display:flex;gap:8px;align-items:center}
+details>summary::before{content:"▸";color:var(--accent);font-size:12px}
+details[open]>summary::before{content:"▾"}
+details>.inner{padding:0 12px 10px}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 12px;border-radius:0 6px 6px 0;margin:8px 0;max-width:80ch;font-size:14px}
+.warnbox{border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 12px;border-radius:0 6px 6px 0;margin:8px 0;max-width:80ch;font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 16px}
+.card h4{margin:0 0 4px;font:600 15px var(--display)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:34px;height:8px;overflow:visible}
+/* diagramas */
+.dia{color:var(--ink)}
+.ah{fill:var(--ink)}.ah-m{fill:var(--muted)}.ah-e{fill:var(--accent)}
+.m-call{stroke:var(--ink);stroke-width:1.4;fill:none}
+.m-ret{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:5 4;fill:none}
+.m-evt{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:2 3;fill:none}
+.d-t{font:12px var(--body);fill:var(--ink)}
+.d-tm{font:11.5px var(--body);fill:var(--muted)}
+.d-tb{font:600 12.5px var(--body);fill:var(--ink)}
+.d-tn{font:11.5px var(--body);fill:var(--ink)}
+.d-fl{font:600 11.5px var(--mono);fill:var(--accent)}
+.d-life{stroke:var(--line-strong);stroke-width:1;stroke-dasharray:3 4}
+.d-pbox{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1}
+.d-note{fill:var(--note);stroke:var(--line-strong);stroke-width:1}
+.d-frame{fill:none;stroke:var(--line-strong);stroke-width:1.2}
+.d-else{stroke:var(--line-strong);stroke-width:1;stroke-dasharray:6 4}
+.d-group{fill:none;stroke:var(--line-strong);stroke-dasharray:6 5}
+.er-box{fill:var(--surface);stroke:var(--line-strong)}.er-ref{fill:var(--bg)}.er-dash{stroke-dasharray:5 4}
+.er-head{fill:var(--accent-soft)}
+.er-title{font:600 13px var(--mono);fill:var(--ink)}
+.er-f{font:12px var(--mono);fill:var(--ink)}.er-ty{font:11px var(--mono);fill:var(--muted)}
+.er-tag{font:600 10.5px var(--mono)}.er-tag-pk{fill:var(--accent)}.er-tag-fk{fill:var(--warn)}.er-tag-uq{fill:var(--ok)}
+.er-rel{stroke:var(--line-strong);stroke-width:1.5;fill:none}
+.er-card{font:700 12px var(--mono);fill:var(--accent)}
+.st-box{stroke-width:1.5}.st-neutral{fill:var(--surface);stroke:var(--line-strong)}.st-ok{fill:var(--ok-soft);stroke:var(--ok)}.st-warn{fill:var(--warn-soft);stroke:var(--warn)}.st-bad{fill:var(--bad-soft);stroke:var(--bad)}.st-dot{fill:var(--ink)}
+.cp-box{fill:var(--surface);stroke:var(--line-strong)}.cp-mod{fill:var(--accent-soft);stroke:var(--accent)}.cp-core{stroke-width:2.4}.cp-ext{fill:var(--bg);stroke:var(--line-strong);stroke-dasharray:5 4}
+@media (max-width:900px){
+  .shell{display:block}
+  nav.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:16px}
+  nav.side .links{display:flex;flex-wrap:wrap;gap:4px 10px}
+  nav.side .grp{display:none}
+  main{padding:24px 16px 60px}
+  h1{font-size:30px}
+}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="side" aria-label="Secciones"><p class="brand">Backend<br>Bóveda PyME</p><p class="ver">v0.2 · alineado a SPEC-001</p><div class="links"><a href="#resumen">Resumen</a><a href="#estado">Estado y decisiones</a><a href="#contrato">Contrato de la API</a><a href="#datos">Modelo de datos</a><a href="#estados">Estados</a><a href="#secuencias">Secuencias</a><a href="#pruebas">Pruebas de aceptación</a><a href="#plan">Plan de hoy</a></div></nav>
+<main>
+<header class="top">
+<h1>Backend de Bóveda PyME</h1>
+<p class="lead">API mínima según SPEC-001: captura de órdenes con bloqueo de destinos, revisión en Tangem con un solo intento activo e historial persistente.</p>
+<div class="chips"><span class="chip">Java 21</span><span class="chip">Spring Boot</span><span class="chip">PostgreSQL + JPA</span><span class="chip">API REST</span><span class="chip hot">v0.2 · alcance de hoy</span><span class="chip hot">Corte 16:30 · Entrega 17:30 CDMX</span></div>
+</header>
+
+<section id="resumen">
+<h2>Resumen</h2>
+<p>La especificación SPEC-001 define tres tablas y seis rutas HTTP. Este documento ajusta el backend a esa definición: se descarta lo que la rebasa (GraphQL, WebSockets, cuatro roles, 17 tablas) y se deja un contrato mínimo que el frontend existente puede consumir hoy.</p>
+<div class="warnbox"><strong>Sobre el tiempo.</strong> Hay una API mínima que sí alcanza antes de las 17:30. El plan anterior (GraphQL, WebSockets, Spring Modulith) no alcanza. Punto de corte a las 16:30: si captura, lectura y rechazo no pasan sus pruebas, la demo sigue con el mock actual, etiquetado.</div>
+<h3>Qué cambió respecto al plan anterior</h3>
+<div class="tw"><table><thead><tr><th>Tema</th><th>SPEC-001</th><th>Plan anterior</th><th>Plan de hoy</th></tr></thead><tbody><tr><td>API</td><td>HTTP con rutas REST</td><td>GraphQL + WebSocket</td><td>REST según SPEC-001</td></tr><tr><td>Tablas</td><td>3: suppliers, payment_orders, order_events</td><td>17</td><td>3, más una columna propuesta</td></tr><tr><td>Intento de revisión</td><td>review_attempt_id en la orden</td><td>Tabla review_attempt e idempotency key</td><td>Columna en la orden; sin tabla</td></tr><tr><td>Roles</td><td>Contador y dueño</td><td>OWNER, PARTNER, OPERATOR, ACCOUNTANT con JWT</td><td>Dos roles con token demo por entorno</td></tr><tr><td>Tiempo real</td><td>No lo pide</td><td>Suscripciones por WebSocket</td><td>Fuera de hoy; el front consulta</td></tr><tr><td>Módulos</td><td>No los define</td><td>8 módulos con Spring Modulith</td><td>Paquetes suppliers, orders, tangem y seguridad</td></tr><tr><td>Stack</td><td>PostgreSQL y API HTTP; deja abierta la infraestructura</td><td>Java 21, Spring Boot 3.5, JPA</td><td>Se mantiene; cualquier cambio de stack se decide después de acordar el alcance</td></tr></tbody></table></div>
+</section>
+<section id="estado">
+<h2>Estado actual y decisiones</h2>
+<h3>Lo que existe, con su evidencia</h3>
+<div class="tw"><table><thead><tr><th>Pieza</th><th>Qué hay</th><th>Evidencia</th></tr></thead><tbody><tr><td>Frontend</td><td>Rama feat/frontend-diseno, commit local ac01745: compila, incluye el diseño 1.1 y recorre las órdenes A y B con el mock. A queda bloqueada visualmente y el doble clic en B registra una sola solicitud en el mock.</td><td>Reporte del frontend. No verificado aquí: el commit no está en GitHub ni en este clon.</td></tr><tr><td>Backend</td><td>No existe código ejecutable. El repositorio local solo tiene README.md, plan.md y docs/.</td><td>Verificado en el clon: sin pom.xml, package.json ni archivos .java.</td></tr><tr><td>Base de datos</td><td>No hay PostgreSQL configurado ni esquema creado.</td><td>Verificado en el clon.</td></tr><tr><td>Tangem</td><td>Sin confirmación de operación, wallet, red ni entorno.</td><td>Pendiente con la mesa técnica.</td></tr><tr><td>Pruebas de integración</td><td>Ninguna ejecutada contra un servidor.</td><td>Pendiente.</td></tr></tbody></table></div>
+<h3>Lo que falta y quién lo toma</h3>
+<div class="tw"><table><thead><tr><th>Pendiente</th><th>Responsable según SPEC-001</th></tr></thead><tbody><tr><td>Esqueleto Spring Boot, PostgreSQL con Docker Compose, entidades y datos semilla</td><td>Persona 2 (backend)</td></tr><tr><td>API de órdenes, permisos por rol e historial persistente</td><td>Persona 2</td></tr><tr><td>Flujo de revisión: reclamo atómico, revalidación, puerto Tangem con modos unavailable y simulated</td><td>Persona 2, con Persona 3 para el puerto</td></tr><tr><td>Operación, wallet y red de Tangem; adaptador MCP real si se autoriza</td><td>Persona 3 (integración)</td></tr><tr><td>Pruebas de aceptación y evidencia para Kaggle</td><td>Persona 3</td></tr><tr><td>Subir feat/frontend-diseno y contrastar src/api/client.ts con este contrato; conectar el cliente</td><td>Miguel y quien tiene la Mac</td></tr><tr><td>Safari en iPhone y recorrido por teclado</td><td>Miguel</td></tr></tbody></table></div>
+<h3>Decisiones que se necesitan hoy</h3>
+<div class="tw"><table><thead><tr><th>#</th><th>Decisión</th><th>Quién decide</th></tr></thead><tbody><tr><td>1</td><td>Aprobar la API REST de SPEC-001 como alcance de hoy y dejar GraphQL y WebSockets para después</td><td>Miguel y Persona 2</td></tr><tr><td>2</td><td>Cómo se identifican contador y dueño: dos tokens demo por entorno y un selector de rol en el front</td><td>Miguel y Persona 2</td></tr><tr><td>3</td><td>Dónde corren API y PostgreSQL: local con Docker Compose, o desplegados. Si el despliegue alcanza el MCP, la autenticación es obligatoria</td><td>Persona 2</td></tr><tr><td>4</td><td>Operación, wallet y red de Tangem. Mientras tanto la demo corre en modo simulated o unavailable, siempre etiquetada</td><td>Persona 3 con la mesa técnica</td></tr><tr><td>5</td><td>Agregar la columna integration_mode a order_events para etiquetar la simulación en el historial</td><td>Persona 2</td></tr><tr><td>6</td><td>Subir la rama del frontend o compartir ac01745 para validar nombres de campos</td><td>Miguel</td></tr><tr><td>7</td><td>Confirmar la hora de entrega (se asume 17:30 CDMX)</td><td>Miguel con la organización</td></tr></tbody></table></div>
+</section>
+<section id="contrato">
+<h2>Contrato mínimo de la API</h2>
+<p>Seis rutas de SPEC-001 más dos de apoyo (<code>/api/me</code> y <code>/api/integration/tangem</code>) para que el front sepa qué mostrar.</p>
+<h3>Convenciones</h3>
+<ul class="tight"><li>Base <code>/api</code>, JSON en UTF-8, nombres de campo en camelCase. Los valores de <code>status</code> y de <code>type</code> en minúsculas con guion bajo, como en SPEC-001.</li><li>Autenticación: <code>Authorization: Bearer &lt;token&gt;</code> en cada petición. El servidor deduce el rol del token (<code>accountant</code> u <code>owner</code>) y comprueba el permiso en cada ruta.</li><li>IDs UUID como texto. Fechas ISO-8601 UTC. <code>amount</code> es un decimal en texto, con la precisión del activo.</li><li>Errores con un solo formato: <code>{ "error": { "code", "message", "fields?" }, "order?" }</code>. Cuando el error es de estado, <code>order</code> trae el estado actual para que la pantalla se refresque.</li><li>Red y activo de una orden salen del catálogo, nunca del cliente. Los datos capturados no se modifican.</li><li>Mostrar <code>label</code> tal cual. Con <code>integration.mode = simulated</code>, mostrar «Simulación» junto al resultado. «Revisión solicitada» solo con <code>status = review_requested</code>.</li><li>Los valores de red y activo de los ejemplos (<code>SEPOLIA</code>, <code>USDC</code>) son marcadores hasta que la mesa técnica confirme el entorno de prueba.</li></ul>
+<h3>Rutas</h3>
+<article class="op" id="op-me"><div class="hd"><span class="pill q">GET</span><span class="nm">/api/me</span><span class="rl">Rol: owner, accountant</span></div><div class="bd"><p>Rol del token. El front decide con esto qué acciones muestra; el servidor las vuelve a comprobar en cada petición.</p><details open><summary>Respuesta · 200</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;role&quot;: &quot;owner&quot;,
+  &quot;permissions&quot;: {
+    &quot;createOrder&quot;: false,
+    &quot;rejectOrder&quot;: true,
+    &quot;requestReview&quot;: true
+  }
+}</pre></div></div></details><details><summary>Respuesta · 200 · contador</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;role&quot;: &quot;accountant&quot;,
+  &quot;permissions&quot;: {
+    &quot;createOrder&quot;: true,
+    &quot;rejectOrder&quot;: false,
+    &quot;requestReview&quot;: false
+  }
+}</pre></div></div></details><details><summary>Respuesta · 401</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;unauthorized&quot;,
+    &quot;message&quot;: &quot;Falta el token o no es válido.&quot;
+  }
+}</pre></div></div></details></div></article><article class="op" id="op-tangem"><div class="hd"><span class="pill q">GET</span><span class="nm">/api/integration/tangem</span><span class="rl">Rol: owner, accountant</span></div><div class="bd"><p>Estado de la conexión con Tangem. label se muestra tal cual.</p><details open><summary>Respuesta · 200 · sin conexión</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;status&quot;: &quot;not_connected&quot;,
+  &quot;label&quot;: &quot;Tangem pendiente de conexión&quot;,
+  &quot;operation&quot;: &quot;review_request&quot;,
+  &quot;network&quot;: &quot;SEPOLIA&quot;
+}</pre></div></div></details><details><summary>Respuesta · 200 · simulación</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;status&quot;: &quot;simulated&quot;,
+  &quot;label&quot;: &quot;Simulación&quot;,
+  &quot;operation&quot;: &quot;review_request&quot;,
+  &quot;network&quot;: &quot;SEPOLIA&quot;
+}</pre></div></div></details><details><summary>Respuesta · 200 · conectado</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;status&quot;: &quot;connected&quot;,
+  &quot;label&quot;: &quot;Tangem conectado&quot;,
+  &quot;operation&quot;: &quot;read_only&quot;,
+  &quot;network&quot;: &quot;SEPOLIA&quot;
+}</pre></div></div></details><div class="note">operation indica qué está autorizado: review_request (crea la solicitud) o read_only (solo consulta).</div></div></article><article class="op" id="op-suppliers"><div class="hd"><span class="pill q">GET</span><span class="nm">/api/suppliers</span><span class="rl">Rol: owner, accountant</span></div><div class="bd"><p>Catálogo ficticio para el formulario. La red y el activo de una orden salen de aquí, no del cliente.</p><details open><summary>Respuesta · 200</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;,
+      &quot;network&quot;: &quot;SEPOLIA&quot;,
+      &quot;asset&quot;: &quot;USDC&quot;,
+      &quot;registeredDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;
+    }
+  ]
+}</pre></div></div></details></div></article><article class="op" id="op-create"><div class="hd"><span class="pill m">POST</span><span class="nm">/api/orders</span><span class="rl">Rol: accountant</span></div><div class="bd"><p>Captura la orden. El servidor toma red, activo y la copia del destino registrado del catálogo y compara el destino solicitado. Un destino distinto deja la orden en blocked con su motivo.</p><div class="lab">Cuerpo de la petición</div><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;supplierId&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+  &quot;amount&quot;: &quot;1500.00&quot;,
+  &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;
+}</pre></div><details open><summary>Respuesta · 201 · Orden B, destino coincide</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+  &quot;supplier&quot;: {
+    &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+    &quot;name&quot;: &quot;Distribuidora Norte&quot;
+  },
+  &quot;amount&quot;: &quot;1500.000000&quot;,
+  &quot;network&quot;: &quot;SEPOLIA&quot;,
+  &quot;asset&quot;: &quot;USDC&quot;,
+  &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+  &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;reason&quot;: null,
+  &quot;reviewAttemptId&quot;: null,
+  &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+  &quot;events&quot;: [
+    {
+      &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666603&quot;,
+      &quot;type&quot;: &quot;order_created&quot;,
+      &quot;reason&quot;: null,
+      &quot;integrationReference&quot;: null,
+      &quot;integrationMode&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+    }
+  ]
+}</pre></div></div></details><details><summary>Respuesta · 201 · Orden A, destino alterado</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;id&quot;: &quot;aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&quot;,
+  &quot;supplier&quot;: {
+    &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+    &quot;name&quot;: &quot;Distribuidora Norte&quot;
+  },
+  &quot;amount&quot;: &quot;1500.000000&quot;,
+  &quot;network&quot;: &quot;SEPOLIA&quot;,
+  &quot;asset&quot;: &quot;USDC&quot;,
+  &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000BAD&quot;,
+  &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+  &quot;status&quot;: &quot;blocked&quot;,
+  &quot;reason&quot;: &quot;El destino solicitado no coincide con el destino registrado del proveedor.&quot;,
+  &quot;reviewAttemptId&quot;: null,
+  &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+  &quot;events&quot;: [
+    {
+      &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666601&quot;,
+      &quot;type&quot;: &quot;order_created&quot;,
+      &quot;reason&quot;: null,
+      &quot;integrationReference&quot;: null,
+      &quot;integrationMode&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666602&quot;,
+      &quot;type&quot;: &quot;order_blocked&quot;,
+      &quot;reason&quot;: &quot;El destino solicitado no coincide con el destino registrado del proveedor.&quot;,
+      &quot;integrationReference&quot;: null,
+      &quot;integrationMode&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+    }
+  ]
+}</pre></div></div></details><details><summary>Respuesta · 422</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;validation_failed&quot;,
+    &quot;message&quot;: &quot;Hay datos inválidos.&quot;,
+    &quot;fields&quot;: [
+      {
+        &quot;field&quot;: &quot;amount&quot;,
+        &quot;message&quot;: &quot;Debe ser un decimal mayor que cero con la precisión del activo.&quot;
+      }
+    ]
+  }
+}</pre></div></div></details><details><summary>Respuesta · 403 · rol dueño</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;forbidden&quot;,
+    &quot;message&quot;: &quot;Tu rol no puede capturar órdenes.&quot;
+  }
+}</pre></div></div></details><div class="note">amount viaja como decimal en texto. Los datos capturados son inmutables: para corregir un destino se captura otra orden.</div><div class="note">La orden bloqueada se guarda y se devuelve con 201; no es un error.</div></div></article><article class="op" id="op-list"><div class="hd"><span class="pill q">GET</span><span class="nm">/api/orders</span><span class="rl">Rol: owner, accountant</span></div><div class="bd"><p>Lista desde la más reciente. Sin historial; el detalle lo trae.</p><details open><summary>Respuesta · 200</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+      &quot;supplier&quot;: {
+        &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+        &quot;name&quot;: &quot;Distribuidora Norte&quot;
+      },
+      &quot;amount&quot;: &quot;1500.000000&quot;,
+      &quot;network&quot;: &quot;SEPOLIA&quot;,
+      &quot;asset&quot;: &quot;USDC&quot;,
+      &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+      &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+      &quot;status&quot;: &quot;pending&quot;,
+      &quot;reason&quot;: null,
+      &quot;reviewAttemptId&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+      &quot;updatedAt&quot;: &quot;2026-12-09T21:12:30Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&quot;,
+      &quot;supplier&quot;: {
+        &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+        &quot;name&quot;: &quot;Distribuidora Norte&quot;
+      },
+      &quot;amount&quot;: &quot;1500.000000&quot;,
+      &quot;network&quot;: &quot;SEPOLIA&quot;,
+      &quot;asset&quot;: &quot;USDC&quot;,
+      &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000BAD&quot;,
+      &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+      &quot;status&quot;: &quot;blocked&quot;,
+      &quot;reason&quot;: &quot;El destino solicitado no coincide con el destino registrado del proveedor.&quot;,
+      &quot;reviewAttemptId&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+      &quot;updatedAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+    }
+  ]
+}</pre></div></div></details></div></article><article class="op" id="op-detail"><div class="hd"><span class="pill q">GET</span><span class="nm">/api/orders/{id}</span><span class="rl">Rol: owner, accountant</span></div><div class="bd"><p>Ambos destinos, importe, red, activo, estado, motivo e historial en orden cronológico. Tras recargar devuelve lo mismo.</p><details open><summary>Respuesta · 200 · Orden A</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;id&quot;: &quot;aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&quot;,
+  &quot;supplier&quot;: {
+    &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+    &quot;name&quot;: &quot;Distribuidora Norte&quot;
+  },
+  &quot;amount&quot;: &quot;1500.000000&quot;,
+  &quot;network&quot;: &quot;SEPOLIA&quot;,
+  &quot;asset&quot;: &quot;USDC&quot;,
+  &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000BAD&quot;,
+  &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+  &quot;status&quot;: &quot;blocked&quot;,
+  &quot;reason&quot;: &quot;El destino solicitado no coincide con el destino registrado del proveedor.&quot;,
+  &quot;reviewAttemptId&quot;: null,
+  &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+  &quot;events&quot;: [
+    {
+      &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666601&quot;,
+      &quot;type&quot;: &quot;order_created&quot;,
+      &quot;reason&quot;: null,
+      &quot;integrationReference&quot;: null,
+      &quot;integrationMode&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666602&quot;,
+      &quot;type&quot;: &quot;order_blocked&quot;,
+      &quot;reason&quot;: &quot;El destino solicitado no coincide con el destino registrado del proveedor.&quot;,
+      &quot;integrationReference&quot;: null,
+      &quot;integrationMode&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+    }
+  ]
+}</pre></div></div></details><details><summary>Respuesta · 404</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;not_found&quot;,
+    &quot;message&quot;: &quot;La orden no existe.&quot;
+  }
+}</pre></div></div></details></div></article><article class="op" id="op-reject"><div class="hd"><span class="pill m">POST</span><span class="nm">/api/orders/{id}/reject</span><span class="rl">Rol: owner</span></div><div class="bd"><p>Rechaza con motivo, solo desde pending.</p><div class="lab">Cuerpo de la petición</div><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;reason&quot;: &quot;El proveedor no confirmó la cuenta por teléfono.&quot;
+}</pre></div><details open><summary>Respuesta · 200</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+  &quot;supplier&quot;: {
+    &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+    &quot;name&quot;: &quot;Distribuidora Norte&quot;
+  },
+  &quot;amount&quot;: &quot;1500.000000&quot;,
+  &quot;network&quot;: &quot;SEPOLIA&quot;,
+  &quot;asset&quot;: &quot;USDC&quot;,
+  &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+  &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+  &quot;status&quot;: &quot;rejected&quot;,
+  &quot;reason&quot;: &quot;El proveedor no confirmó la cuenta por teléfono.&quot;,
+  &quot;reviewAttemptId&quot;: null,
+  &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-09T21:12:30Z&quot;,
+  &quot;events&quot;: [
+    {
+      &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666603&quot;,
+      &quot;type&quot;: &quot;order_created&quot;,
+      &quot;reason&quot;: null,
+      &quot;integrationReference&quot;: null,
+      &quot;integrationMode&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+    },
+    {
+      &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666604&quot;,
+      &quot;type&quot;: &quot;order_rejected&quot;,
+      &quot;reason&quot;: &quot;El proveedor no confirmó la cuenta por teléfono.&quot;,
+      &quot;integrationReference&quot;: null,
+      &quot;integrationMode&quot;: null,
+      &quot;createdAt&quot;: &quot;2026-12-09T21:12:30Z&quot;
+    }
+  ]
+}</pre></div></div></details><details><summary>Respuesta · 409</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;invalid_state&quot;,
+    &quot;message&quot;: &quot;Solo se puede rechazar una orden pendiente.&quot;
+  },
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;review_requested&quot;,
+    &quot;reason&quot;: null,
+    &quot;reviewAttemptId&quot;: &quot;55555555-5555-4555-8555-555555555501&quot;,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:31Z&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 422</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;validation_failed&quot;,
+    &quot;message&quot;: &quot;Hay datos inválidos.&quot;,
+    &quot;fields&quot;: [
+      {
+        &quot;field&quot;: &quot;reason&quot;,
+        &quot;message&quot;: &quot;El motivo es obligatorio.&quot;
+      }
+    ]
+  }
+}</pre></div></div></details><details><summary>Respuesta · 404</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;not_found&quot;,
+    &quot;message&quot;: &quot;La orden no existe.&quot;
+  }
+}</pre></div></div></details></div></article><article class="op" id="op-review"><div class="hd"><span class="pill m">POST</span><span class="nm">/api/orders/{id}/review</span><span class="rl">Rol: owner</span></div><div class="bd"><p>Solicita la revisión a Tangem desde pending. No lleva cuerpo: el servidor usa únicamente los datos persistidos y vuelve a verificar el destino antes de llamar. Reclama la orden con una actualización atómica pending → review_in_progress.</p><details open><summary>Respuesta · 200 · confirmado</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;review_requested&quot;,
+    &quot;reason&quot;: null,
+    &quot;reviewAttemptId&quot;: &quot;55555555-5555-4555-8555-555555555501&quot;,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:31Z&quot;,
+    &quot;events&quot;: [
+      {
+        &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666603&quot;,
+        &quot;type&quot;: &quot;order_created&quot;,
+        &quot;reason&quot;: null,
+        &quot;integrationReference&quot;: null,
+        &quot;integrationMode&quot;: null,
+        &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+      },
+      {
+        &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666605&quot;,
+        &quot;type&quot;: &quot;review_started&quot;,
+        &quot;reason&quot;: null,
+        &quot;integrationReference&quot;: null,
+        &quot;integrationMode&quot;: null,
+        &quot;createdAt&quot;: &quot;2026-12-09T21:12:30Z&quot;
+      },
+      {
+        &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666606&quot;,
+        &quot;type&quot;: &quot;review_requested&quot;,
+        &quot;reason&quot;: null,
+        &quot;integrationReference&quot;: &quot;tgm-req-0001&quot;,
+        &quot;integrationMode&quot;: &quot;real&quot;,
+        &quot;createdAt&quot;: &quot;2026-12-09T21:12:31Z&quot;
+      }
+    ]
+  },
+  &quot;outcome&quot;: &quot;confirmed&quot;,
+  &quot;integration&quot;: {
+    &quot;mode&quot;: &quot;real&quot;,
+    &quot;label&quot;: &quot;Tangem conectado&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 200 · confirmado en simulación</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;review_requested&quot;,
+    &quot;reason&quot;: null,
+    &quot;reviewAttemptId&quot;: &quot;55555555-5555-4555-8555-555555555501&quot;,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:31Z&quot;
+  },
+  &quot;outcome&quot;: &quot;confirmed&quot;,
+  &quot;integration&quot;: {
+    &quot;mode&quot;: &quot;simulated&quot;,
+    &quot;label&quot;: &quot;Simulación&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 200 · solo lectura (conserva pending)</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;pending&quot;,
+    &quot;reason&quot;: null,
+    &quot;reviewAttemptId&quot;: &quot;55555555-5555-4555-8555-555555555501&quot;,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:31Z&quot;
+  },
+  &quot;outcome&quot;: &quot;read_only&quot;,
+  &quot;result&quot;: &quot;Consulta de solo lectura aceptada. No se creó ninguna solicitud.&quot;,
+  &quot;integration&quot;: {
+    &quot;mode&quot;: &quot;real&quot;,
+    &quot;label&quot;: &quot;Tangem conectado&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 200 · fallo confirmado (vuelve a pending)</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;pending&quot;,
+    &quot;reason&quot;: null,
+    &quot;reviewAttemptId&quot;: &quot;55555555-5555-4555-8555-555555555501&quot;,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:31Z&quot;
+  },
+  &quot;outcome&quot;: &quot;failed&quot;,
+  &quot;result&quot;: &quot;Tangem rechazó la solicitud.&quot;,
+  &quot;integration&quot;: {
+    &quot;mode&quot;: &quot;real&quot;,
+    &quot;label&quot;: &quot;Tangem conectado&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 200 · resultado incierto</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;review_unconfirmed&quot;,
+    &quot;reason&quot;: null,
+    &quot;reviewAttemptId&quot;: &quot;55555555-5555-4555-8555-555555555501&quot;,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:31Z&quot;
+  },
+  &quot;outcome&quot;: &quot;uncertain&quot;,
+  &quot;result&quot;: &quot;No se pudo confirmar la solicitud. El equipo debe verificar el intento.&quot;,
+  &quot;integration&quot;: {
+    &quot;mode&quot;: &quot;real&quot;,
+    &quot;label&quot;: &quot;Tangem conectado&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 409 · Orden A, destino alterado, 0 llamadas a Tangem</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;invalid_state&quot;,
+    &quot;message&quot;: &quot;La orden está bloqueada: El destino solicitado no coincide con el destino registrado del proveedor.&quot;
+  },
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000BAD&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;blocked&quot;,
+    &quot;reason&quot;: &quot;El destino solicitado no coincide con el destino registrado del proveedor.&quot;,
+    &quot;reviewAttemptId&quot;: null,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;events&quot;: [
+      {
+        &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666601&quot;,
+        &quot;type&quot;: &quot;order_created&quot;,
+        &quot;reason&quot;: null,
+        &quot;integrationReference&quot;: null,
+        &quot;integrationMode&quot;: null,
+        &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+      },
+      {
+        &quot;id&quot;: &quot;66666666-6666-4666-8666-666666666602&quot;,
+        &quot;type&quot;: &quot;order_blocked&quot;,
+        &quot;reason&quot;: &quot;El destino solicitado no coincide con el destino registrado del proveedor.&quot;,
+        &quot;integrationReference&quot;: null,
+        &quot;integrationMode&quot;: null,
+        &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+      }
+    ]
+  }
+}</pre></div></div></details><details><summary>Respuesta · 409 · segunda petición concurrente</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;invalid_state&quot;,
+    &quot;message&quot;: &quot;Ya hay una solicitud en curso para esta orden.&quot;
+  },
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;review_in_progress&quot;,
+    &quot;reason&quot;: null,
+    &quot;reviewAttemptId&quot;: &quot;55555555-5555-4555-8555-555555555501&quot;,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:30Z&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 503 · sin conexión</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;tangem_not_connected&quot;,
+    &quot;message&quot;: &quot;Tangem pendiente de conexión&quot;
+  },
+  &quot;order&quot;: {
+    &quot;id&quot;: &quot;bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&quot;,
+    &quot;supplier&quot;: {
+      &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333301&quot;,
+      &quot;name&quot;: &quot;Distribuidora Norte&quot;
+    },
+    &quot;amount&quot;: &quot;1500.000000&quot;,
+    &quot;network&quot;: &quot;SEPOLIA&quot;,
+    &quot;asset&quot;: &quot;USDC&quot;,
+    &quot;requestedDestination&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;registeredDestinationSnapshot&quot;: &quot;0x7A00000000000000000000000000000000000B01&quot;,
+    &quot;status&quot;: &quot;pending&quot;,
+    &quot;reason&quot;: null,
+    &quot;reviewAttemptId&quot;: null,
+    &quot;createdAt&quot;: &quot;2026-12-09T21:12:00Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-09T21:12:00Z&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 403 · rol contador</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;forbidden&quot;,
+    &quot;message&quot;: &quot;Solo el dueño autorizado puede solicitar revisión.&quot;
+  }
+}</pre></div></div></details><details><summary>Respuesta · 404</summary><div class="inner"><div class="code"><button type="button" data-copy>Copiar</button><pre>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;not_found&quot;,
+    &quot;message&quot;: &quot;La orden no existe.&quot;
+  }
+}</pre></div></div></details><div class="note">«Revisión solicitada» solo se muestra con order.status = review_requested. Si integration.mode es simulated, mostrar también «Simulación».</div><div class="note">«Solicitud en curso» corresponde a review_in_progress. Con review_unconfirmed no se habilita otro intento hasta que el equipo verifique el anterior.</div><div class="note">outcome read_only demuestra que la consulta fue aceptada por Tangem; no demuestra que se creara una solicitud.</div></div></article>
+<h3>Códigos de error</h3>
+<div class="tw"><table><thead><tr><th>HTTP</th><th>code</th><th>Cuándo</th><th>Qué hace el front</th></tr></thead><tbody><tr><td>401</td><td><code>unauthorized</code></td><td>Falta el token o no es válido</td><td>Volver a elegir rol</td></tr><tr><td>403</td><td><code>forbidden</code></td><td>El rol no puede ejecutar la acción</td><td>Ocultar el control; si llega, mostrar el mensaje</td></tr><tr><td>404</td><td><code>not_found</code></td><td>La orden o el proveedor no existe</td><td>Refrescar la lista</td></tr><tr><td>409</td><td><code>invalid_state</code></td><td>El estado actual no admite la acción (incluye bloqueada, en curso y doble clic)</td><td>Mostrar la order devuelta</td></tr><tr><td>422</td><td><code>validation_failed</code></td><td>Datos inválidos; fields indica cuáles</td><td>Marcar los campos</td></tr><tr><td>503</td><td><code>tangem_not_connected</code></td><td>Tangem sin conexión; la orden sigue pending</td><td>Mostrar «Tangem pendiente de conexión»</td></tr></tbody></table></div>
+<h3>Permisos</h3>
+<div class="tw"><table><thead><tr><th>Ruta</th><th>accountant (contador)</th><th>owner (dueño)</th></tr></thead><tbody><tr><td>GET /api/me · /api/suppliers · /api/orders · /api/orders/{id} · /api/integration/tangem</td><td>sí</td><td>sí</td></tr><tr><td>POST /api/orders</td><td>sí</td><td>no</td></tr><tr><td>POST /api/orders/{id}/reject</td><td>no</td><td>sí</td></tr><tr><td>POST /api/orders/{id}/review</td><td>no</td><td>sí</td></tr></tbody></table></div>
+<div class="note">Propuesta para aprobar: contador captura y consulta; dueño consulta, rechaza y solicita revisión. «Dueño autorizado» equivale al token <code>owner</code>.</div>
+</section>
+<section id="datos">
+<h2>Modelo de datos</h2>
+<figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 300" width="1400" height="300" role="img" aria-label="Tablas de SPEC-001" class="dia">
+<defs>
+<marker id="er-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="er-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="er-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<path d="M400,34 H450.0 V34 H500" class="er-rel"/>
+<text x="406" y="28" class="er-card">1</text>
+<text x="494" y="28" text-anchor="end" class="er-card">N</text>
+<path d="M880,34 H930.0 V34 H980" class="er-rel"/>
+<text x="886" y="28" class="er-card">1</text>
+<text x="974" y="28" text-anchor="end" class="er-card">N</text>
+<rect x="20" y="20" width="380" height="126" rx="5" class="er-box"/>
+<rect x="20" y="20" width="380" height="28" rx="5" class="er-head"/>
+<rect x="20" y="42" width="380" height="6" class="er-head"/>
+<text x="30" y="39" class="er-title">suppliers</text>
+<text x="30" y="62" class="er-f">id</text>
+<text x="270" y="62" class="er-ty">UUID</text>
+<text x="390" y="62" text-anchor="end" class="er-tag er-tag-pk">PK</text>
+<text x="30" y="80" class="er-f">name</text>
+<text x="270" y="80" class="er-ty">TEXT</text>
+<text x="30" y="98" class="er-f">network</text>
+<text x="270" y="98" class="er-ty">TEXT</text>
+<text x="30" y="116" class="er-f">asset</text>
+<text x="270" y="116" class="er-ty">TEXT</text>
+<text x="30" y="134" class="er-f">registered_destination</text>
+<text x="270" y="134" class="er-ty">TEXT</text>
+<rect x="500" y="20" width="380" height="252" rx="5" class="er-box"/>
+<rect x="500" y="20" width="380" height="28" rx="5" class="er-head"/>
+<rect x="500" y="42" width="380" height="6" class="er-head"/>
+<text x="510" y="39" class="er-title">payment_orders</text>
+<text x="510" y="62" class="er-f">id</text>
+<text x="750" y="62" class="er-ty">UUID</text>
+<text x="870" y="62" text-anchor="end" class="er-tag er-tag-pk">PK</text>
+<text x="510" y="80" class="er-f">supplier_id</text>
+<text x="750" y="80" class="er-ty">UUID</text>
+<text x="870" y="80" text-anchor="end" class="er-tag er-tag-fk">FK</text>
+<text x="510" y="98" class="er-f">amount</text>
+<text x="750" y="98" class="er-ty">NUMERIC(38,18)</text>
+<text x="510" y="116" class="er-f">network</text>
+<text x="750" y="116" class="er-ty">TEXT</text>
+<text x="510" y="134" class="er-f">asset</text>
+<text x="750" y="134" class="er-ty">TEXT</text>
+<text x="510" y="152" class="er-f">requested_destination</text>
+<text x="750" y="152" class="er-ty">TEXT</text>
+<text x="510" y="170" class="er-f">registered_destination_snapshot</text>
+<text x="750" y="170" class="er-ty">TEXT</text>
+<text x="510" y="188" class="er-f">status</text>
+<text x="750" y="188" class="er-ty">TEXT</text>
+<text x="510" y="206" class="er-f">reason</text>
+<text x="750" y="206" class="er-ty">TEXT</text>
+<text x="510" y="224" class="er-f">review_attempt_id</text>
+<text x="750" y="224" class="er-ty">UUID</text>
+<text x="510" y="242" class="er-f">created_at</text>
+<text x="750" y="242" class="er-ty">TIMESTAMPTZ</text>
+<text x="510" y="260" class="er-f">updated_at</text>
+<text x="750" y="260" class="er-ty">TIMESTAMPTZ</text>
+<rect x="980" y="20" width="380" height="162" rx="5" class="er-box"/>
+<rect x="980" y="20" width="380" height="28" rx="5" class="er-head"/>
+<rect x="980" y="42" width="380" height="6" class="er-head"/>
+<text x="990" y="39" class="er-title">order_events</text>
+<text x="1350" y="39" text-anchor="end" class="d-tm">+ integration_mode (propuesta)</text>
+<text x="990" y="62" class="er-f">id</text>
+<text x="1230" y="62" class="er-ty">UUID</text>
+<text x="1350" y="62" text-anchor="end" class="er-tag er-tag-pk">PK</text>
+<text x="990" y="80" class="er-f">order_id</text>
+<text x="1230" y="80" class="er-ty">UUID</text>
+<text x="1350" y="80" text-anchor="end" class="er-tag er-tag-fk">FK</text>
+<text x="990" y="98" class="er-f">type</text>
+<text x="1230" y="98" class="er-ty">TEXT</text>
+<text x="990" y="116" class="er-f">reason</text>
+<text x="1230" y="116" class="er-ty">TEXT</text>
+<text x="990" y="134" class="er-f">integration_reference</text>
+<text x="1230" y="134" class="er-ty">TEXT</text>
+<text x="990" y="152" class="er-f">integration_mode</text>
+<text x="1230" y="152" class="er-ty">TEXT</text>
+<text x="990" y="170" class="er-f">created_at</text>
+<text x="1230" y="170" class="er-ty">TIMESTAMPTZ</text>
+</svg></div><figcaption>payment_orders guarda una copia del destino registrado al capturarse. Cada cambio de estado deja una fila en order_events.</figcaption></figure>
+<ul class="tight"><li>Las tres tablas son las de SPEC-001. UUID, claves foráneas y fechas con zona horaria. Hibernate crea el esquema con <code>ddl-auto=update</code>.</li><li>Única adición propuesta: <code>order_events.integration_mode</code> (real o simulated, nulo si no aplica), para que el historial identifique la simulación. Requiere aprobación.</li><li><code>review_attempt_id</code> reemplaza la tabla de intentos del plan anterior: se guarda antes de llamar al MCP y se conserva tras un resultado incierto.</li><li>El reclamo atómico es <code>UPDATE payment_orders SET status = 'review_in_progress', review_attempt_id = :uuid WHERE id = :id AND status = 'pending'</code>; se mira el número de filas afectadas. No hace falta un índice parcial.</li><li>Estado y evento se escriben en la misma transacción. La llamada a Tangem nunca va dentro de una transacción.</li><li>El servidor valida el formato del destino y lo compara según la red. Hasta confirmar la red se usa formato de dirección tipo EVM (<code>0x</code> más 40 hexadecimales, sin distinguir mayúsculas).</li><li>El importe es positivo y su escala no supera la del activo. Los decimales por activo viven en configuración.</li><li>Datos semilla: un proveedor ficticio (<code>33333333-3333-4333-8333-333333333301</code>) y las órdenes A (<code>aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa</code>) y B (<code>bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb</code>), creadas por el mismo servicio que usa la API.</li></ul>
+<h3>Configuración del servidor</h3>
+<div class="tw"><table><thead><tr><th>Variable</th><th>Uso</th></tr></thead><tbody><tr><td><code>DB_URL · DB_USER · DB_PASSWORD</code></td><td>Conexión a PostgreSQL</td></tr><tr><td><code>DEMO_OWNER_TOKEN · DEMO_ACCOUNTANT_TOKEN</code></td><td>Tokens demo; no se versionan</td></tr><tr><td><code>TANGEM_MODE</code></td><td>unavailable, simulated o real</td></tr><tr><td><code>TANGEM_OPERATION</code></td><td>review_request o read_only</td></tr><tr><td><code>CORS_ORIGIN</code></td><td>Origen del front (por ejemplo el de Vite en desarrollo)</td></tr></tbody></table></div>
+<p>Ningún valor se versiona. Estructura del proyecto: <code>config</code>, <code>security</code> (filtro de token y roles), <code>suppliers</code>, <code>orders</code>, <code>tangem</code> (puerto, modo unavailable, modo simulated y adaptador MCP real si se autoriza).</p>
+</section>
+<section id="estados">
+<h2>Estados de la orden</h2>
+<figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 400" width="1060" height="400" role="img" aria-label="Estados de la orden de pago según SPEC-001" class="dia">
+<defs>
+<marker id="st-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="st-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="st-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<rect x="20" y="90" width="190" height="50" rx="22" class="st-box st-bad"/>
+<text x="115.0" y="112.0" text-anchor="middle" class="d-tb">blocked</text>
+<text x="115.0" y="127.0" text-anchor="middle" class="d-tm">motivo guardado</text>
+<rect x="290" y="90" width="190" height="50" rx="22" class="st-box st-neutral"/>
+<text x="385.0" y="119.0" text-anchor="middle" class="d-tb">pending</text>
+<rect x="560" y="90" width="190" height="50" rx="22" class="st-box st-warn"/>
+<text x="655.0" y="112.0" text-anchor="middle" class="d-tb">review_in_progress</text>
+<text x="655.0" y="127.0" text-anchor="middle" class="d-tm">Solicitud en curso</text>
+<rect x="830" y="90" width="200" height="50" rx="22" class="st-box st-ok"/>
+<text x="930.0" y="112.0" text-anchor="middle" class="d-tb">review_requested</text>
+<text x="930.0" y="127.0" text-anchor="middle" class="d-tm">Revisión solicitada</text>
+<rect x="560" y="250" width="190" height="50" rx="22" class="st-box st-warn"/>
+<text x="655.0" y="272.0" text-anchor="middle" class="d-tb">review_unconfirmed</text>
+<text x="655.0" y="287.0" text-anchor="middle" class="d-tm">verifica el equipo</text>
+<rect x="290" y="250" width="190" height="50" rx="22" class="st-box st-neutral"/>
+<text x="385.0" y="279.0" text-anchor="middle" class="d-tb">rejected</text>
+<circle cx="385" cy="28" r="6" class="st-dot"/>
+<path d="M385,34 V90" class="m-call" marker-end="url(#st-a)"/>
+<text x="396" y="52" text-anchor="start" class="d-t">POST /api/orders</text>
+<text x="396" y="68" text-anchor="start" class="d-tm">destino coincide</text>
+<circle cx="115" cy="28" r="6" class="st-dot"/>
+<path d="M115,34 V90" class="m-call" marker-end="url(#st-a)"/>
+<text x="126" y="52" text-anchor="start" class="d-t">POST /api/orders</text>
+<text x="126" y="68" text-anchor="start" class="d-tm">destino distinto (Orden A)</text>
+<path d="M290,104 H210" class="m-call" marker-end="url(#st-a)"/>
+<text x="250" y="98" text-anchor="middle" class="d-tm">revalida: ≠</text>
+<path d="M480,106 H560" class="m-call" marker-end="url(#st-a)"/>
+<text x="520" y="100" text-anchor="middle" class="d-t">review</text>
+<path d="M560,126 H480" class="m-ret" marker-end="url(#st-m)"/>
+<text x="520" y="142" text-anchor="middle" class="d-tm">fallo</text>
+<path d="M750,115 H830" class="m-call" marker-end="url(#st-a)"/>
+<text x="790" y="108" text-anchor="middle" class="d-t">confirmado</text>
+<path d="M655,140 V250" class="m-call" marker-end="url(#st-a)"/>
+<text x="666" y="200" text-anchor="start" class="d-t">incierto</text>
+<path d="M385,140 V250" class="m-call" marker-end="url(#st-a)"/>
+<text x="396" y="200" text-anchor="start" class="d-t">reject (solo desde pending)</text>
+<text x="770" y="275" text-anchor="start" class="d-tm">salida manual: el equipo verifica el intento</text>
+<text x="770" y="291" text-anchor="start" class="d-tm">sin endpoint hoy</text>
+</svg></div><figcaption>Seis estados de SPEC-001. review_unconfirmed no tiene salida por la API hoy: el equipo verifica el intento y decide.</figcaption></figure>
+<h3>Transiciones</h3>
+<div class="tw"><table><thead><tr><th>Transición</th><th>Disparador</th><th>Condición</th><th>Efecto</th></tr></thead><tbody><tr><td>— → pending</td><td>POST /api/orders</td><td>destino coincide con el registrado</td><td>Eventos: order_created</td></tr><tr><td>— → blocked</td><td>POST /api/orders</td><td>destino distinto al registrado</td><td>Eventos: order_created, order_blocked; motivo guardado</td></tr><tr><td>pending → blocked</td><td>POST /api/orders/{id}/review</td><td>la revalidación del destino falla</td><td>Evento order_blocked; 0 llamadas a Tangem</td></tr><tr><td>pending → review_in_progress</td><td>POST /api/orders/{id}/review</td><td>UPDATE condicional afecta 1 fila</td><td>Guarda review_attempt_id; evento review_started</td></tr><tr><td>review_in_progress → review_requested</td><td>resultado confirmed</td><td>Tangem confirmó que creó la solicitud</td><td>Evento review_requested con integration_reference</td></tr><tr><td>review_in_progress → pending</td><td>resultado read_only o failed</td><td>consulta aceptada o fallo confirmado</td><td>Evento review_read_only o review_failed</td></tr><tr><td>review_in_progress → review_unconfirmed</td><td>resultado uncertain, o arranque con intento colgado (&gt;60 s)</td><td>no se puede afirmar si la solicitud existe</td><td>Evento review_unconfirmed</td></tr><tr><td>review_unconfirmed → pending / review_requested</td><td>verificación del equipo</td><td>se comprueba el intento en Tangem</td><td>Sin endpoint hoy</td></tr><tr><td>pending → rejected</td><td>POST /api/orders/{id}/reject</td><td>rol owner, motivo no vacío</td><td>Evento order_rejected</td></tr></tbody></table></div>
+</section>
+<section id="secuencias">
+<h2>Diagramas de secuencia</h2>
+<p>Uno por ruta. TX1 y TX2 son las dos transacciones de una solicitud de revisión.</p>
+<div class="legend">
+<span><svg viewBox="0 0 34 8"><line x1="0" y1="4" x2="34" y2="4" class="m-call"/></svg>llamada</span>
+<span><svg viewBox="0 0 34 8"><line x1="0" y1="4" x2="34" y2="4" class="m-ret"/></svg>respuesta</span>
+</div>
+<h3 id="q-create">1. POST /api/orders · captura (Orden B y Orden A)</h3><figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 664" width="890" height="664" role="img" aria-label="POST /api/orders · captura (Orden B y Orden A)" class="dia">
+<defs>
+<marker id="sq1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="sq1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="sq1-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<line x1="105" y1="44" x2="105" y2="656" class="d-life"/>
+<line x1="275" y1="44" x2="275" y2="656" class="d-life"/>
+<line x1="445" y1="44" x2="445" y2="656" class="d-life"/>
+<line x1="615" y1="44" x2="615" y2="656" class="d-life"/>
+<line x1="785" y1="44" x2="785" y2="656" class="d-life"/>
+<rect x="33" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="105" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="105" y="35" text-anchor="middle" class="d-tm">cliente</text>
+<rect x="203" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="275" y="21" text-anchor="middle" class="d-tb">API REST</text>
+<text x="275" y="35" text-anchor="middle" class="d-tm">filtro de token</text>
+<rect x="373" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="445" y="21" text-anchor="middle" class="d-tb">orders</text>
+<text x="445" y="35" text-anchor="middle" class="d-tm">servicio</text>
+<rect x="543" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="615" y="21" text-anchor="middle" class="d-tb">suppliers</text>
+<text x="615" y="35" text-anchor="middle" class="d-tm">servicio</text>
+<rect x="713" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="785" y="29" text-anchor="middle" class="d-tb">PostgreSQL</text>
+<rect x="14" y="410" width="862" height="226" rx="4" class="d-frame"/>
+<text x="22" y="426" class="d-fl">alt · coincide (Orden B)</text>
+<rect x="8" y="312" width="874" height="332" rx="4" class="d-frame"/>
+<text x="16" y="328" class="d-fl">alt · datos inválidos (importe, escala del activo, formato del destino por red, proveedor)</text>
+<text x="190" y="75" text-anchor="middle" class="d-t">1. POST /api/orders {</text>
+<text x="190" y="89" text-anchor="middle" class="d-t">supplierId, amount,</text>
+<text x="190" y="103" text-anchor="middle" class="d-t">requestedDestination }</text>
+<line x1="105" y1="112" x2="274" y2="112" class="m-call" marker-end="url(#sq1-a)"/>
+<rect x="170" y="124" width="210" height="38" rx="3" class="d-note"/>
+<text x="178" y="139" class="d-tn">Bearer → rol. Solo accountant;</text>
+<text x="178" y="153" class="d-tn">si no, 401 o 403.</text>
+<text x="360" y="183" text-anchor="middle" class="d-t">2. create(cmd)</text>
+<line x1="275" y1="192" x2="444" y2="192" class="m-call" marker-end="url(#sq1-a)"/>
+<text x="530" y="215" text-anchor="middle" class="d-t">3. findById(supplierId)</text>
+<line x1="445" y1="224" x2="614" y2="224" class="m-call" marker-end="url(#sq1-a)"/>
+<text x="700" y="247" text-anchor="middle" class="d-t">4. SELECT proveedor</text>
+<line x1="615" y1="256" x2="784" y2="256" class="m-call" marker-end="url(#sq1-a)"/>
+<text x="530" y="279" text-anchor="middle" class="d-t">red, activo, destino</text>
+<text x="530" y="293" text-anchor="middle" class="d-t">registrado</text>
+<line x1="615" y1="302" x2="446" y2="302" class="m-ret" marker-end="url(#sq1-m)"/>
+<text x="190" y="351" text-anchor="middle" class="d-t">422 validation_failed +</text>
+<text x="190" y="365" text-anchor="middle" class="d-t">fields</text>
+<line x1="275" y1="374" x2="106" y2="374" class="m-ret" marker-end="url(#sq1-m)"/>
+<line x1="8" y1="388" x2="882" y2="388" class="d-else"/>
+<text x="16" y="403" class="d-fl">datos válidos: compara destino solicitado con el registrado</text>
+<text x="615" y="449" text-anchor="middle" class="d-t">5. INSERT orden pending + copia del destino + evento</text>
+<text x="615" y="463" text-anchor="middle" class="d-t">order_created (1 transacción)</text>
+<line x1="445" y1="472" x2="784" y2="472" class="m-call" marker-end="url(#sq1-a)"/>
+<text x="190" y="495" text-anchor="middle" class="d-t">201 { order pending }</text>
+<line x1="275" y1="504" x2="106" y2="504" class="m-ret" marker-end="url(#sq1-m)"/>
+<line x1="14" y1="518" x2="876" y2="518" class="d-else"/>
+<text x="22" y="533" class="d-fl">distinto (Orden A)</text>
+<text x="615" y="553" text-anchor="middle" class="d-t">6. INSERT orden blocked + reason + eventos</text>
+<text x="615" y="567" text-anchor="middle" class="d-t">order_created y order_blocked (1 transacción)</text>
+<line x1="445" y1="576" x2="784" y2="576" class="m-call" marker-end="url(#sq1-a)"/>
+<text x="190" y="599" text-anchor="middle" class="d-t">201 { order blocked,</text>
+<text x="190" y="613" text-anchor="middle" class="d-t">reason }</text>
+<line x1="275" y1="622" x2="106" y2="622" class="m-ret" marker-end="url(#sq1-m)"/>
+</svg></div><figcaption>El servidor valida, toma red, activo y destino registrado del catálogo, y compara. Un destino distinto se guarda como blocked con su motivo; Tangem no interviene.</figcaption></figure><h3 id="q-review">2. POST /api/orders/{id}/review · camino confirmado (Orden B)</h3><figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 768" width="940" height="768" role="img" aria-label="POST /api/orders/{id}/review · camino confirmado (Orden B)" class="dia">
+<defs>
+<marker id="sq2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="sq2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="sq2-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<line x1="95" y1="44" x2="95" y2="760" class="d-life"/>
+<line x1="245" y1="44" x2="245" y2="760" class="d-life"/>
+<line x1="395" y1="44" x2="395" y2="760" class="d-life"/>
+<line x1="545" y1="44" x2="545" y2="760" class="d-life"/>
+<line x1="695" y1="44" x2="695" y2="760" class="d-life"/>
+<line x1="845" y1="44" x2="845" y2="760" class="d-life"/>
+<rect x="33" y="6" width="124" height="36" rx="5" class="d-pbox"/>
+<text x="95" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="95" y="35" text-anchor="middle" class="d-tm">cliente</text>
+<rect x="183" y="6" width="124" height="36" rx="5" class="d-pbox"/>
+<text x="245" y="21" text-anchor="middle" class="d-tb">API REST</text>
+<text x="245" y="35" text-anchor="middle" class="d-tm">filtro de token</text>
+<rect x="333" y="6" width="124" height="36" rx="5" class="d-pbox"/>
+<text x="395" y="21" text-anchor="middle" class="d-tb">orders</text>
+<text x="395" y="35" text-anchor="middle" class="d-tm">servicio</text>
+<rect x="483" y="6" width="124" height="36" rx="5" class="d-pbox"/>
+<text x="545" y="21" text-anchor="middle" class="d-tb">tangem</text>
+<text x="545" y="35" text-anchor="middle" class="d-tm">puerto + adaptador</text>
+<rect x="633" y="6" width="124" height="36" rx="5" class="d-pbox"/>
+<text x="695" y="21" text-anchor="middle" class="d-tb">Tangem MCP</text>
+<text x="695" y="35" text-anchor="middle" class="d-tm">externo</text>
+<rect x="783" y="6" width="124" height="36" rx="5" class="d-pbox"/>
+<text x="845" y="29" text-anchor="middle" class="d-tb">PostgreSQL</text>
+<text x="170" y="75" text-anchor="middle" class="d-t">1. POST</text>
+<text x="170" y="89" text-anchor="middle" class="d-t">/api/orders/{id}/review</text>
+<line x1="95" y1="98" x2="244" y2="98" class="m-call" marker-end="url(#sq2-a)"/>
+<rect x="140" y="110" width="210" height="38" rx="3" class="d-note"/>
+<text x="148" y="125" class="d-tn">Rol owner. Con accountant</text>
+<text x="148" y="139" class="d-tn">responde 403.</text>
+<text x="320" y="169" text-anchor="middle" class="d-t">2. requestReview(id)</text>
+<line x1="245" y1="178" x2="394" y2="178" class="m-call" marker-end="url(#sq2-a)"/>
+<text x="620" y="201" text-anchor="middle" class="d-t">3. SELECT orden (404 si no existe)</text>
+<line x1="395" y1="210" x2="844" y2="210" class="m-call" marker-end="url(#sq2-a)"/>
+<path d="M395,228 H425 V244 H397" class="m-call" marker-end="url(#sq2-a)"/>
+<text x="433" y="233" class="d-t">4. revalida: destino</text>
+<text x="433" y="247" class="d-t">solicitado = copia del</text>
+<text x="433" y="261" class="d-t">registrado</text>
+<text x="470" y="289" text-anchor="middle" class="d-t">5. status()</text>
+<line x1="395" y1="298" x2="544" y2="298" class="m-call" marker-end="url(#sq2-a)"/>
+<text x="470" y="321" text-anchor="middle" class="d-t">connected o simulated</text>
+<line x1="545" y1="330" x2="396" y2="330" class="m-ret" marker-end="url(#sq2-m)"/>
+<rect x="290" y="342" width="642" height="24" rx="3" class="d-note"/>
+<text x="298" y="357" class="d-tn">TX1 · reclamo atómico, sin llamadas externas dentro.</text>
+<text x="620" y="387" text-anchor="middle" class="d-t">6. UPDATE orden SET status = &#x27;review_in_progress&#x27;, review_attempt_id =</text>
+<text x="620" y="401" text-anchor="middle" class="d-t">:uuid WHERE id AND status = &#x27;pending&#x27; (1 fila) · evento review_started</text>
+<line x1="395" y1="410" x2="844" y2="410" class="m-call" marker-end="url(#sq2-a)"/>
+<text x="470" y="433" text-anchor="middle" class="d-t">7. requestReview(datos</text>
+<text x="470" y="447" text-anchor="middle" class="d-t">persistidos de la</text>
+<text x="470" y="461" text-anchor="middle" class="d-t">orden)</text>
+<line x1="395" y1="470" x2="544" y2="470" class="m-call" marker-end="url(#sq2-a)"/>
+<text x="620" y="493" text-anchor="middle" class="d-t">8. tool call desde el</text>
+<text x="620" y="507" text-anchor="middle" class="d-t">servidor</text>
+<line x1="545" y1="516" x2="694" y2="516" class="m-call" marker-end="url(#sq2-a)"/>
+<text x="620" y="539" text-anchor="middle" class="d-t">solicitud creada +</text>
+<text x="620" y="553" text-anchor="middle" class="d-t">referencia</text>
+<line x1="695" y1="562" x2="546" y2="562" class="m-ret" marker-end="url(#sq2-m)"/>
+<text x="470" y="585" text-anchor="middle" class="d-t">Confirmed(referencia,</text>
+<text x="470" y="599" text-anchor="middle" class="d-t">modo)</text>
+<line x1="545" y1="608" x2="396" y2="608" class="m-ret" marker-end="url(#sq2-m)"/>
+<text x="620" y="631" text-anchor="middle" class="d-t">9. TX2 · UPDATE … SET status = &#x27;review_requested&#x27; WHERE id AND</text>
+<text x="620" y="645" text-anchor="middle" class="d-t">review_attempt_id = :uuid · evento review_requested</text>
+<text x="620" y="659" text-anchor="middle" class="d-t">(integration_reference)</text>
+<line x1="395" y1="668" x2="844" y2="668" class="m-call" marker-end="url(#sq2-a)"/>
+<text x="170" y="691" text-anchor="middle" class="d-t">200 { order</text>
+<text x="170" y="705" text-anchor="middle" class="d-t">review_requested,</text>
+<text x="170" y="719" text-anchor="middle" class="d-t">outcome confirmed,</text>
+<text x="170" y="733" text-anchor="middle" class="d-t">integration }</text>
+<line x1="245" y1="742" x2="96" y2="742" class="m-ret" marker-end="url(#sq2-m)"/>
+</svg></div><figcaption>Revalida, reclama el intento con una actualización atómica (TX1), llama a Tangem fuera de la transacción y guarda el resultado (TX2).</figcaption></figure><h3 id="q-blocked">3. POST /api/orders/{id}/review · Orden A, 0 llamadas a Tangem</h3><figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 490" width="890" height="490" role="img" aria-label="POST /api/orders/{id}/review · Orden A, 0 llamadas a Tangem" class="dia">
+<defs>
+<marker id="sq3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="sq3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="sq3-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<line x1="105" y1="44" x2="105" y2="482" class="d-life"/>
+<line x1="275" y1="44" x2="275" y2="482" class="d-life"/>
+<line x1="445" y1="44" x2="445" y2="482" class="d-life"/>
+<line x1="615" y1="44" x2="615" y2="482" class="d-life"/>
+<line x1="785" y1="44" x2="785" y2="482" class="d-life"/>
+<rect x="33" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="105" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="105" y="35" text-anchor="middle" class="d-tm">cliente</text>
+<rect x="203" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="275" y="21" text-anchor="middle" class="d-tb">API REST</text>
+<text x="275" y="35" text-anchor="middle" class="d-tm">filtro de token</text>
+<rect x="373" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="445" y="21" text-anchor="middle" class="d-tb">orders</text>
+<text x="445" y="35" text-anchor="middle" class="d-tm">servicio</text>
+<rect x="543" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="615" y="29" text-anchor="middle" class="d-tb">PostgreSQL</text>
+<rect x="713" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="785" y="21" text-anchor="middle" class="d-tb">tangem</text>
+<text x="785" y="35" text-anchor="middle" class="d-tm">puerto + adaptador</text>
+<rect x="8" y="186" width="874" height="236" rx="4" class="d-frame"/>
+<text x="16" y="202" class="d-fl">alt · la orden ya está blocked (caso habitual de la Orden A)</text>
+<text x="190" y="75" text-anchor="middle" class="d-t">1. POST</text>
+<text x="190" y="89" text-anchor="middle" class="d-t">/api/orders/{id}/review</text>
+<text x="190" y="103" text-anchor="middle" class="d-t">(Orden A)</text>
+<line x1="105" y1="112" x2="274" y2="112" class="m-call" marker-end="url(#sq3-a)"/>
+<text x="360" y="135" text-anchor="middle" class="d-t">2. requestReview(id)</text>
+<line x1="275" y1="144" x2="444" y2="144" class="m-call" marker-end="url(#sq3-a)"/>
+<text x="530" y="167" text-anchor="middle" class="d-t">3. SELECT orden</text>
+<line x1="445" y1="176" x2="614" y2="176" class="m-call" marker-end="url(#sq3-a)"/>
+<text x="190" y="225" text-anchor="middle" class="d-t">409 invalid_state + order</text>
+<text x="190" y="239" text-anchor="middle" class="d-t">blocked + reason</text>
+<line x1="275" y1="248" x2="106" y2="248" class="m-ret" marker-end="url(#sq3-m)"/>
+<line x1="8" y1="262" x2="882" y2="262" class="d-else"/>
+<text x="16" y="277" class="d-fl">pending, pero la revalidación del destino falla</text>
+<text x="530" y="297" text-anchor="middle" class="d-t">4. UPDATE … SET status =</text>
+<text x="530" y="311" text-anchor="middle" class="d-t">&#x27;blocked&#x27;, reason = …</text>
+<text x="530" y="325" text-anchor="middle" class="d-t">WHERE id AND status =</text>
+<text x="530" y="339" text-anchor="middle" class="d-t">&#x27;pending&#x27; · evento</text>
+<text x="530" y="353" text-anchor="middle" class="d-t">order_blocked</text>
+<line x1="445" y1="362" x2="614" y2="362" class="m-call" marker-end="url(#sq3-a)"/>
+<text x="190" y="385" text-anchor="middle" class="d-t">409 invalid_state + order</text>
+<text x="190" y="399" text-anchor="middle" class="d-t">blocked + reason</text>
+<line x1="275" y1="408" x2="106" y2="408" class="m-ret" marker-end="url(#sq3-m)"/>
+<rect x="680" y="428" width="202" height="38" rx="3" class="d-note"/>
+<text x="688" y="443" class="d-tn">Puerto Tangem: 0 llamadas. La</text>
+<text x="688" y="457" class="d-tn">prueba lo verifica con never().</text>
+</svg></div><figcaption>Si la orden ya está blocked, o la revalidación falla, el servidor responde 409 sin tocar el puerto Tangem. El bloqueo queda en la base.</figcaption></figure><h3 id="q-concurrent">4. POST /api/orders/{id}/review · dos clics (Orden B)</h3><figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 620" width="1060" height="620" role="img" aria-label="POST /api/orders/{id}/review · dos clics (Orden B)" class="dia">
+<defs>
+<marker id="sq4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="sq4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="sq4-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<line x1="105" y1="44" x2="105" y2="612" class="d-life"/>
+<line x1="275" y1="44" x2="275" y2="612" class="d-life"/>
+<line x1="445" y1="44" x2="445" y2="612" class="d-life"/>
+<line x1="615" y1="44" x2="615" y2="612" class="d-life"/>
+<line x1="785" y1="44" x2="785" y2="612" class="d-life"/>
+<line x1="955" y1="44" x2="955" y2="612" class="d-life"/>
+<rect x="33" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="105" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="105" y="35" text-anchor="middle" class="d-tm">clic 1</text>
+<rect x="203" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="275" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="275" y="35" text-anchor="middle" class="d-tm">clic 2</text>
+<rect x="373" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="445" y="21" text-anchor="middle" class="d-tb">API REST</text>
+<text x="445" y="35" text-anchor="middle" class="d-tm">filtro de token</text>
+<rect x="543" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="615" y="21" text-anchor="middle" class="d-tb">orders</text>
+<text x="615" y="35" text-anchor="middle" class="d-tm">servicio</text>
+<rect x="713" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="785" y="29" text-anchor="middle" class="d-tb">PostgreSQL</text>
+<rect x="883" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="955" y="21" text-anchor="middle" class="d-tb">tangem</text>
+<text x="955" y="35" text-anchor="middle" class="d-tm">puerto + adaptador</text>
+<text x="275" y="75" text-anchor="middle" class="d-t">1. POST /api/orders/{id}/review</text>
+<line x1="105" y1="84" x2="444" y2="84" class="m-call" marker-end="url(#sq4-a)"/>
+<text x="360" y="107" text-anchor="middle" class="d-t">2. POST</text>
+<text x="360" y="121" text-anchor="middle" class="d-t">/api/orders/{id}/review</text>
+<line x1="275" y1="130" x2="444" y2="130" class="m-call" marker-end="url(#sq4-a)"/>
+<text x="530" y="153" text-anchor="middle" class="d-t">3. hilo 1 · requestReview</text>
+<line x1="445" y1="162" x2="614" y2="162" class="m-call" marker-end="url(#sq4-a)"/>
+<text x="530" y="185" text-anchor="middle" class="d-t">4. hilo 2 · requestReview</text>
+<line x1="445" y1="194" x2="614" y2="194" class="m-call" marker-end="url(#sq4-a)"/>
+<text x="700" y="217" text-anchor="middle" class="d-t">5. hilo 1 · UPDATE … WHERE</text>
+<text x="700" y="231" text-anchor="middle" class="d-t">status = &#x27;pending&#x27; → 1</text>
+<text x="700" y="245" text-anchor="middle" class="d-t">fila</text>
+<line x1="615" y1="254" x2="784" y2="254" class="m-call" marker-end="url(#sq4-a)"/>
+<text x="700" y="277" text-anchor="middle" class="d-t">6. hilo 2 · UPDATE … WHERE</text>
+<text x="700" y="291" text-anchor="middle" class="d-t">status = &#x27;pending&#x27; (espera</text>
+<text x="700" y="305" text-anchor="middle" class="d-t">el bloqueo de fila)</text>
+<line x1="615" y1="314" x2="784" y2="314" class="m-call" marker-end="url(#sq4-a)"/>
+<rect x="680" y="326" width="210" height="66" rx="3" class="d-note"/>
+<text x="688" y="341" class="d-tn">Tras el commit del hilo 1, el</text>
+<text x="688" y="355" class="d-tn">hilo 2 reevalúa el WHERE: el</text>
+<text x="688" y="369" class="d-tn">estado ya es review_in_progress</text>
+<text x="688" y="383" class="d-tn">y afecta 0 filas.</text>
+<text x="700" y="413" text-anchor="middle" class="d-t">hilo 2 · 0 filas</text>
+<line x1="785" y1="422" x2="616" y2="422" class="m-ret" marker-end="url(#sq4-m)"/>
+<text x="360" y="445" text-anchor="middle" class="d-t">409 invalid_state + order</text>
+<text x="360" y="459" text-anchor="middle" class="d-t">review_in_progress</text>
+<line x1="445" y1="468" x2="276" y2="468" class="m-ret" marker-end="url(#sq4-m)"/>
+<text x="785" y="491" text-anchor="middle" class="d-t">7. hilo 1 · requestReview (única llamada)</text>
+<line x1="615" y1="500" x2="954" y2="500" class="m-call" marker-end="url(#sq4-a)"/>
+<text x="275" y="523" text-anchor="middle" class="d-t">200 { order review_requested, outcome confirmed }</text>
+<line x1="445" y1="532" x2="106" y2="532" class="m-ret" marker-end="url(#sq4-m)"/>
+<rect x="850" y="544" width="202" height="52" rx="3" class="d-note"/>
+<text x="858" y="559" class="d-tn">Resultado esperado: una</text>
+<text x="858" y="573" class="d-tn">solicitud activa y una llamada</text>
+<text x="858" y="587" class="d-tn">al puerto.</text>
+</svg></div><figcaption>La segunda actualización espera el bloqueo de fila, reevalúa el WHERE y afecta 0 filas. Resultado: una solicitud activa y una llamada al puerto.</figcaption></figure><h3 id="q-outcomes">5. POST /api/orders/{id}/review · resultados alternos</h3><figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 938" width="800" height="938" role="img" aria-label="POST /api/orders/{id}/review · resultados alternos" class="dia">
+<defs>
+<marker id="sq5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="sq5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="sq5-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<line x1="115" y1="44" x2="115" y2="930" class="d-life"/>
+<line x1="305" y1="44" x2="305" y2="930" class="d-life"/>
+<line x1="495" y1="44" x2="495" y2="930" class="d-life"/>
+<line x1="685" y1="44" x2="685" y2="930" class="d-life"/>
+<rect x="33" y="6" width="164" height="36" rx="5" class="d-pbox"/>
+<text x="115" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="115" y="35" text-anchor="middle" class="d-tm">cliente</text>
+<rect x="223" y="6" width="164" height="36" rx="5" class="d-pbox"/>
+<text x="305" y="21" text-anchor="middle" class="d-tb">orders</text>
+<text x="305" y="35" text-anchor="middle" class="d-tm">servicio</text>
+<rect x="413" y="6" width="164" height="36" rx="5" class="d-pbox"/>
+<text x="495" y="21" text-anchor="middle" class="d-tb">tangem</text>
+<text x="495" y="35" text-anchor="middle" class="d-tm">puerto + adaptador</text>
+<rect x="603" y="6" width="164" height="36" rx="5" class="d-pbox"/>
+<text x="685" y="29" text-anchor="middle" class="d-tb">PostgreSQL</text>
+<rect x="8" y="62" width="784" height="258" rx="4" class="d-frame"/>
+<text x="16" y="78" class="d-fl">alt · Tangem sin conexión (TANGEM_MODE = unavailable)</text>
+<rect x="8" y="370" width="784" height="364" rx="4" class="d-frame"/>
+<text x="16" y="386" class="d-fl">alt · confirmado</text>
+<text x="400" y="101" text-anchor="middle" class="d-t">1. status()</text>
+<line x1="305" y1="110" x2="494" y2="110" class="m-call" marker-end="url(#sq5-a)"/>
+<text x="400" y="133" text-anchor="middle" class="d-t">not_connected</text>
+<line x1="495" y1="142" x2="306" y2="142" class="m-ret" marker-end="url(#sq5-m)"/>
+<text x="495" y="165" text-anchor="middle" class="d-t">2. INSERT evento review_unavailable «Tangem pendiente de</text>
+<text x="495" y="179" text-anchor="middle" class="d-t">conexión» (la orden sigue pending)</text>
+<line x1="305" y1="188" x2="684" y2="188" class="m-call" marker-end="url(#sq5-a)"/>
+<text x="210" y="211" text-anchor="middle" class="d-t">503 tangem_not_connected +</text>
+<text x="210" y="225" text-anchor="middle" class="d-t">order pending</text>
+<line x1="305" y1="234" x2="116" y2="234" class="m-ret" marker-end="url(#sq5-m)"/>
+<line x1="8" y1="248" x2="792" y2="248" class="d-else"/>
+<text x="16" y="263" class="d-fl">conectado o simulado: TX1 reclama el intento</text>
+<text x="495" y="283" text-anchor="middle" class="d-t">3. UPDATE … WHERE status = &#x27;pending&#x27; → review_in_progress ·</text>
+<text x="495" y="297" text-anchor="middle" class="d-t">evento review_started</text>
+<line x1="305" y1="306" x2="684" y2="306" class="m-call" marker-end="url(#sq5-a)"/>
+<text x="400" y="337" text-anchor="middle" class="d-t">4. requestReview(orden</text>
+<text x="400" y="351" text-anchor="middle" class="d-t">persistida)</text>
+<line x1="305" y1="360" x2="494" y2="360" class="m-call" marker-end="url(#sq5-a)"/>
+<text x="400" y="409" text-anchor="middle" class="d-t">Confirmed(referencia, modo)</text>
+<line x1="495" y1="418" x2="306" y2="418" class="m-ret" marker-end="url(#sq5-m)"/>
+<text x="495" y="441" text-anchor="middle" class="d-t">5. TX2 · review_requested · evento review_requested</text>
+<line x1="305" y1="450" x2="684" y2="450" class="m-call" marker-end="url(#sq5-a)"/>
+<line x1="8" y1="464" x2="792" y2="464" class="d-else"/>
+<text x="16" y="479" class="d-fl">solo lectura (la operación autorizada es una consulta)</text>
+<text x="400" y="499" text-anchor="middle" class="d-t">ReadOnly(resultado)</text>
+<line x1="495" y1="508" x2="306" y2="508" class="m-ret" marker-end="url(#sq5-m)"/>
+<text x="495" y="531" text-anchor="middle" class="d-t">6. TX2 · pending · evento review_read_only con el resultado</text>
+<line x1="305" y1="540" x2="684" y2="540" class="m-call" marker-end="url(#sq5-a)"/>
+<line x1="8" y1="554" x2="792" y2="554" class="d-else"/>
+<text x="16" y="569" class="d-fl">fallo confirmado (rechazo o conexión no establecida)</text>
+<text x="400" y="589" text-anchor="middle" class="d-t">Failed(motivo)</text>
+<line x1="495" y1="598" x2="306" y2="598" class="m-ret" marker-end="url(#sq5-m)"/>
+<text x="495" y="621" text-anchor="middle" class="d-t">7. TX2 · pending · evento review_failed</text>
+<line x1="305" y1="630" x2="684" y2="630" class="m-call" marker-end="url(#sq5-a)"/>
+<line x1="8" y1="644" x2="792" y2="644" class="d-else"/>
+<text x="16" y="659" class="d-fl">incierto (timeout tras enviar o respuesta ilegible)</text>
+<text x="400" y="679" text-anchor="middle" class="d-t">Uncertain</text>
+<line x1="495" y1="688" x2="306" y2="688" class="m-ret" marker-end="url(#sq5-m)"/>
+<text x="495" y="711" text-anchor="middle" class="d-t">8. TX2 · review_unconfirmed · evento review_unconfirmed</text>
+<line x1="305" y1="720" x2="684" y2="720" class="m-call" marker-end="url(#sq5-a)"/>
+<text x="210" y="751" text-anchor="middle" class="d-t">200 { order, outcome,</text>
+<text x="210" y="765" text-anchor="middle" class="d-t">integration } (salvo el 503 de</text>
+<text x="210" y="779" text-anchor="middle" class="d-t">arriba)</text>
+<line x1="305" y1="788" x2="116" y2="788" class="m-ret" marker-end="url(#sq5-m)"/>
+<rect x="390" y="800" width="210" height="52" rx="3" class="d-note"/>
+<text x="398" y="815" class="d-tn">Modo simulated: mismo flujo,</text>
+<text x="398" y="829" class="d-tn">integration.mode = simulated y</text>
+<text x="398" y="843" class="d-tn">la UI muestra «Simulación».</text>
+<rect x="580" y="862" width="210" height="52" rx="3" class="d-note"/>
+<text x="588" y="877" class="d-tn">Si el proceso cae tras TX1, al</text>
+<text x="588" y="891" class="d-tn">arrancar los intentos con más de</text>
+<text x="588" y="905" class="d-tn">60 s pasan a review_unconfirmed.</text>
+</svg></div><figcaption>Sin conexión, confirmado, solo lectura, fallo confirmado e incierto. Cada rama deja el estado y el evento que el front debe mostrar.</figcaption></figure><h3 id="q-reject">6. POST /api/orders/{id}/reject</h3><figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 536" width="720" height="536" role="img" aria-label="POST /api/orders/{id}/reject" class="dia">
+<defs>
+<marker id="sq6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="sq6-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="sq6-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<line x1="105" y1="44" x2="105" y2="528" class="d-life"/>
+<line x1="275" y1="44" x2="275" y2="528" class="d-life"/>
+<line x1="445" y1="44" x2="445" y2="528" class="d-life"/>
+<line x1="615" y1="44" x2="615" y2="528" class="d-life"/>
+<rect x="33" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="105" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="105" y="35" text-anchor="middle" class="d-tm">cliente</text>
+<rect x="203" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="275" y="21" text-anchor="middle" class="d-tb">API REST</text>
+<text x="275" y="35" text-anchor="middle" class="d-tm">filtro de token</text>
+<rect x="373" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="445" y="21" text-anchor="middle" class="d-tb">orders</text>
+<text x="445" y="35" text-anchor="middle" class="d-tm">servicio</text>
+<rect x="543" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="615" y="29" text-anchor="middle" class="d-tb">PostgreSQL</text>
+<rect x="8" y="276" width="704" height="240" rx="4" class="d-frame"/>
+<text x="16" y="292" class="d-fl">alt · 1 fila</text>
+<text x="190" y="75" text-anchor="middle" class="d-t">1. POST</text>
+<text x="190" y="89" text-anchor="middle" class="d-t">/api/orders/{id}/reject {</text>
+<text x="190" y="103" text-anchor="middle" class="d-t">reason }</text>
+<line x1="105" y1="112" x2="274" y2="112" class="m-call" marker-end="url(#sq6-a)"/>
+<rect x="170" y="124" width="210" height="38" rx="3" class="d-note"/>
+<text x="178" y="139" class="d-tn">Rol owner. reason no vacío o</text>
+<text x="178" y="153" class="d-tn">422.</text>
+<text x="360" y="183" text-anchor="middle" class="d-t">2. reject(id, reason)</text>
+<line x1="275" y1="192" x2="444" y2="192" class="m-call" marker-end="url(#sq6-a)"/>
+<text x="530" y="215" text-anchor="middle" class="d-t">3. UPDATE … SET status =</text>
+<text x="530" y="229" text-anchor="middle" class="d-t">&#x27;rejected&#x27;, reason =</text>
+<text x="530" y="243" text-anchor="middle" class="d-t">:reason WHERE id AND</text>
+<text x="530" y="257" text-anchor="middle" class="d-t">status = &#x27;pending&#x27;</text>
+<line x1="445" y1="266" x2="614" y2="266" class="m-call" marker-end="url(#sq6-a)"/>
+<text x="530" y="315" text-anchor="middle" class="d-t">4. INSERT evento</text>
+<text x="530" y="329" text-anchor="middle" class="d-t">order_rejected (misma</text>
+<text x="530" y="343" text-anchor="middle" class="d-t">transacción)</text>
+<line x1="445" y1="352" x2="614" y2="352" class="m-call" marker-end="url(#sq6-a)"/>
+<text x="190" y="375" text-anchor="middle" class="d-t">200 { order rejected }</text>
+<line x1="275" y1="384" x2="106" y2="384" class="m-ret" marker-end="url(#sq6-m)"/>
+<line x1="8" y1="398" x2="712" y2="398" class="d-else"/>
+<text x="16" y="413" class="d-fl">0 filas</text>
+<text x="530" y="433" text-anchor="middle" class="d-t">5. SELECT orden</text>
+<line x1="445" y1="442" x2="614" y2="442" class="m-call" marker-end="url(#sq6-a)"/>
+<text x="190" y="465" text-anchor="middle" class="d-t">404 not_found, o 409</text>
+<text x="190" y="479" text-anchor="middle" class="d-t">invalid_state con la order</text>
+<text x="190" y="493" text-anchor="middle" class="d-t">actual</text>
+<line x1="275" y1="502" x2="106" y2="502" class="m-ret" marker-end="url(#sq6-m)"/>
+</svg></div><figcaption>El rechazo solo existe desde pending y se resuelve con una actualización condicional.</figcaption></figure><h3 id="q-reads">7. GET /api/orders · GET /api/orders/{id}</h3><figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 468" width="720" height="468" role="img" aria-label="GET /api/orders · GET /api/orders/{id}" class="dia">
+<defs>
+<marker id="sq7-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="sq7-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="sq7-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<line x1="105" y1="44" x2="105" y2="460" class="d-life"/>
+<line x1="275" y1="44" x2="275" y2="460" class="d-life"/>
+<line x1="445" y1="44" x2="445" y2="460" class="d-life"/>
+<line x1="615" y1="44" x2="615" y2="460" class="d-life"/>
+<rect x="33" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="105" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="105" y="35" text-anchor="middle" class="d-tm">cliente</text>
+<rect x="203" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="275" y="21" text-anchor="middle" class="d-tb">API REST</text>
+<text x="275" y="35" text-anchor="middle" class="d-tm">filtro de token</text>
+<rect x="373" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="445" y="21" text-anchor="middle" class="d-tb">orders</text>
+<text x="445" y="35" text-anchor="middle" class="d-tm">servicio</text>
+<rect x="543" y="6" width="144" height="36" rx="5" class="d-pbox"/>
+<text x="615" y="29" text-anchor="middle" class="d-tb">PostgreSQL</text>
+<rect x="8" y="328" width="704" height="120" rx="4" class="d-frame"/>
+<text x="16" y="344" class="d-fl">alt · no existe</text>
+<text x="190" y="75" text-anchor="middle" class="d-t">1. GET /api/orders</text>
+<line x1="105" y1="84" x2="274" y2="84" class="m-call" marker-end="url(#sq7-a)"/>
+<text x="360" y="107" text-anchor="middle" class="d-t">2. list()</text>
+<line x1="275" y1="116" x2="444" y2="116" class="m-call" marker-end="url(#sq7-a)"/>
+<text x="530" y="139" text-anchor="middle" class="d-t">3. SELECT … ORDER BY</text>
+<text x="530" y="153" text-anchor="middle" class="d-t">created_at DESC</text>
+<line x1="445" y1="162" x2="614" y2="162" class="m-call" marker-end="url(#sq7-a)"/>
+<text x="190" y="185" text-anchor="middle" class="d-t">200 { items }</text>
+<line x1="275" y1="194" x2="106" y2="194" class="m-ret" marker-end="url(#sq7-m)"/>
+<text x="190" y="217" text-anchor="middle" class="d-t">4. GET /api/orders/{id}</text>
+<line x1="105" y1="226" x2="274" y2="226" class="m-call" marker-end="url(#sq7-a)"/>
+<text x="360" y="249" text-anchor="middle" class="d-t">5. detail(id)</text>
+<line x1="275" y1="258" x2="444" y2="258" class="m-call" marker-end="url(#sq7-a)"/>
+<text x="530" y="281" text-anchor="middle" class="d-t">6. SELECT orden +</text>
+<text x="530" y="295" text-anchor="middle" class="d-t">proveedor + eventos ORDER</text>
+<text x="530" y="309" text-anchor="middle" class="d-t">BY created_at</text>
+<line x1="445" y1="318" x2="614" y2="318" class="m-call" marker-end="url(#sq7-a)"/>
+<text x="190" y="367" text-anchor="middle" class="d-t">404 not_found</text>
+<line x1="275" y1="376" x2="106" y2="376" class="m-ret" marker-end="url(#sq7-m)"/>
+<line x1="8" y1="390" x2="712" y2="390" class="d-else"/>
+<text x="16" y="405" class="d-fl">existe</text>
+<text x="190" y="425" text-anchor="middle" class="d-t">200 { order con events }</text>
+<line x1="275" y1="434" x2="106" y2="434" class="m-ret" marker-end="url(#sq7-m)"/>
+</svg></div><figcaption>La bandeja y el detalle salen siempre de la base, por eso decisión y eventos sobreviven a recargar.</figcaption></figure><h3 id="q-status">8. GET /api/me · GET /api/integration/tangem</h3><figure><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 430" width="610" height="430" role="img" aria-label="GET /api/me · GET /api/integration/tangem" class="dia">
+<defs>
+<marker id="sq8-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah"/></marker>
+<marker id="sq8-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-m"/></marker>
+<marker id="sq8-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="ah-e"/></marker>
+</defs>
+<line x1="115" y1="44" x2="115" y2="422" class="d-life"/>
+<line x1="305" y1="44" x2="305" y2="422" class="d-life"/>
+<line x1="495" y1="44" x2="495" y2="422" class="d-life"/>
+<rect x="33" y="6" width="164" height="36" rx="5" class="d-pbox"/>
+<text x="115" y="21" text-anchor="middle" class="d-tb">Front</text>
+<text x="115" y="35" text-anchor="middle" class="d-tm">cliente</text>
+<rect x="223" y="6" width="164" height="36" rx="5" class="d-pbox"/>
+<text x="305" y="21" text-anchor="middle" class="d-tb">API REST</text>
+<text x="305" y="35" text-anchor="middle" class="d-tm">filtro de token</text>
+<rect x="413" y="6" width="164" height="36" rx="5" class="d-pbox"/>
+<text x="495" y="21" text-anchor="middle" class="d-tb">tangem</text>
+<text x="495" y="35" text-anchor="middle" class="d-tm">puerto + adaptador</text>
+<text x="210" y="75" text-anchor="middle" class="d-t">1. GET /api/me</text>
+<line x1="115" y1="84" x2="304" y2="84" class="m-call" marker-end="url(#sq8-a)"/>
+<path d="M305,102 H335 V118 H307" class="m-call" marker-end="url(#sq8-a)"/>
+<text x="343" y="107" class="d-t">2. token → rol (accountant</text>
+<text x="343" y="121" class="d-t">u owner)</text>
+<text x="210" y="149" text-anchor="middle" class="d-t">200 { role, permissions }</text>
+<line x1="305" y1="158" x2="116" y2="158" class="m-ret" marker-end="url(#sq8-m)"/>
+<text x="210" y="181" text-anchor="middle" class="d-t">3. GET /api/integration/tangem</text>
+<line x1="115" y1="190" x2="304" y2="190" class="m-call" marker-end="url(#sq8-a)"/>
+<text x="400" y="213" text-anchor="middle" class="d-t">4. status()</text>
+<line x1="305" y1="222" x2="494" y2="222" class="m-call" marker-end="url(#sq8-a)"/>
+<text x="400" y="245" text-anchor="middle" class="d-t">según TANGEM_MODE:</text>
+<text x="400" y="259" text-anchor="middle" class="d-t">not_connected, simulated o</text>
+<text x="400" y="273" text-anchor="middle" class="d-t">connected</text>
+<line x1="495" y1="282" x2="306" y2="282" class="m-ret" marker-end="url(#sq8-m)"/>
+<text x="210" y="305" text-anchor="middle" class="d-t">200 { status, label,</text>
+<text x="210" y="319" text-anchor="middle" class="d-t">operation, network }</text>
+<line x1="305" y1="328" x2="116" y2="328" class="m-ret" marker-end="url(#sq8-m)"/>
+<rect x="390" y="340" width="210" height="66" rx="3" class="d-note"/>
+<text x="398" y="355" class="d-tn">label se muestra sin</text>
+<text x="398" y="369" class="d-tn">reescribirlo: «Tangem pendiente</text>
+<text x="398" y="383" class="d-tn">de conexión», «Simulación» o</text>
+<text x="398" y="397" class="d-tn">«Tangem conectado».</text>
+</svg></div><figcaption>El rol sale del token y el estado de Tangem del modo configurado en el servidor.</figcaption></figure>
+</section>
+<section id="pruebas">
+<h2>Pruebas de aceptación de SPEC-001</h2>
+<div class="tw"><table><thead><tr><th>Aceptación</th><th>Cómo se verifica en el backend</th><th>Evidencia hoy</th></tr></thead><tbody><tr><td>Mismo proveedor, red, activo e importe; solo cambia el destino</td><td>Semilla con las órdenes A y B creadas por el mismo servicio</td><td>Pendiente: no hay backend</td></tr><tr><td>Destino alterado: se ven ambos destinos, se guarda el motivo, nunca llama al MCP</td><td>Prueba de aceptación con verificación de cero llamadas al puerto Tangem</td><td>Front: bloqueo visual con mock, según el reporte. Servidor: pendiente</td></tr><tr><td>Destino coincidente: se guarda, el dueño solicita revisión, el historial registra el resultado real o pendiente</td><td>Prueba de aceptación con el simulador y con TANGEM_MODE=unavailable</td><td>Pendiente: no hay backend ni acceso a Tangem</td></tr><tr><td>Dos clics generan como máximo una solicitud activa</td><td>Prueba concurrente: N peticiones simultáneas, una respuesta 200 y el resto 409, una llamada al puerto</td><td>Front: una solicitud en el mock, según el reporte. Servidor: pendiente</td></tr><tr><td>Tras recargar se conservan decisión y eventos</td><td>Prueba que consulta el detalle desde una transacción nueva y tras reiniciar la aplicación</td><td>Pendiente: no hay backend</td></tr></tbody></table></div>
+</section>
+<section id="plan">
+<h2>Plan de hoy</h2>
+<p>El detalle por tareas está en <code>plan.md</code>. La implementación empieza cuando el equipo apruebe el alcance.</p>
+<div class="tw"><table><thead><tr><th>Hora (CDMX)</th><th>Entregable</th><th>Salida</th></tr></thead><tbody><tr><td>15:20–15:45</td><td>Esqueleto Spring Boot, Docker Compose con PostgreSQL, entidades, semilla (proveedor y órdenes A y B)</td><td>La app arranca y la semilla carga</td></tr><tr><td>15:45–16:15</td><td>REST de proveedores y órdenes, filtro de token y roles, captura con bloqueo, rechazo, historial</td><td>Pruebas de captura A y B, rechazo y recarga en verde</td></tr><tr><td>16:15–16:45</td><td>Revisión: reclamo atómico, revalidación, puerto Tangem (unavailable y simulated), resultados y eventos</td><td>Pruebas de revisión y concurrencia en verde</td></tr><tr><td>16:30</td><td>Punto de decisión y revisión de integracion</td><td>Si captura, lectura y rechazo no pasan sus pruebas, la demo sigue con el mock etiquetado</td></tr><tr><td>16:45–17:10</td><td>Conectar el front, CORS, ensayo del recorrido A y B</td><td>Recorrido completo contra el backend</td></tr><tr><td>17:10–17:30</td><td>README de arranque, clon limpio, ensayo final</td><td>Entrega</td></tr></tbody></table></div>
+<h3>Fuera de alcance hoy</h3>
+<p>GraphQL, WebSockets, Spring Modulith, roles adicionales, alta y verificación de proveedores, cambio de cuenta de proveedor, endpoint de verificación de intentos y firma o envío de fondos.</p>
+<h3>Riesgos</h3>
+<div class="tw"><table><thead><tr><th>Riesgo</th><th>Probabilidad</th><th>Mitigación</th></tr></thead><tbody><tr><td>Contrato y front no coinciden (no vi src/api/client.ts)</td><td>Alta</td><td>Contrastar hoy; ajustar un mapeo en el cliente del front y no ampliar el backend</td></tr><tr><td>Sin acceso a Tangem</td><td>Alta</td><td>Modos unavailable y simulated, siempre etiquetados; el resultado mostrado corresponde a la operación probada</td></tr><tr><td>Tiempo</td><td>Alta</td><td>Punto de corte a las 16:30; la demo actual con mock queda lista</td></tr><tr><td>Demo desplegada que alcanza el MCP sin autenticación</td><td>Alta</td><td>Tokens por entorno, fuera del repositorio; sin token no se llega al puerto Tangem</td></tr><tr><td>El formato del destino depende de la red</td><td>Media</td><td>Validador por red; formato de dirección tipo EVM como valor por defecto hasta confirmar la red</td></tr><tr><td>Caída con la orden en review_in_progress</td><td>Media</td><td>Al arrancar, los intentos de más de 60 s pasan a review_unconfirmed</td></tr><tr><td>Docker o PostgreSQL no disponibles en la máquina de la demo</td><td>Media</td><td>Plan B con PostgreSQL local; mismo esquema por ddl-auto</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var t = b.parentElement.querySelector('pre').innerText;
+    var done = function(m){ b.textContent = m; setTimeout(function(){ b.textContent = 'Copiar'; }, 1400); };
+    try { navigator.clipboard.writeText(t).then(function(){ done('Copiado'); }).catch(function(){ done('Selecciona y copia'); }); }
+    catch(e){ done('Selecciona y copia'); }
+  });
+});
+</script>
+</body>
+</html>
